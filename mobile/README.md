@@ -83,6 +83,12 @@ Expo Go only supports the current SDK, and iOS clients cannot be downgraded, so
 keep `expo` in step with the store build (`npx expo-doctor` warns on drift). The
 project is on SDK 58, which matches the SDK 58 Expo Go.
 
+`react-native-keyboard-controller` is pinned ahead of Expo's SDK 58 version
+(1.24.0 instead of 1.22.7) because 1.22.8+ fixes `KeyboardGestureArea` losing
+input focus after an iOS swipe-back and not cleaning up its registry on Fabric.
+The package is listed in `expo.install.exclude` so the intentional drift does
+not fail dependency validation.
+
 1. `cd mobile && cp .env.example .env` - use the staging `EXPO_PUBLIC_SUPABASE_URL` + publishable key first.
 2. `npm install`
 3. `npm run sync:db-types` - refresh `database.types.ts` and the generated helpers (see [Generated vs hand-written code](#generated-vs-hand-written-code)).
