@@ -19,6 +19,7 @@ import { ReportModal } from '../../../src/components/ReportModal'
 import { LinkifiedText } from '../../../src/components/LinkifiedText'
 import { PostCard } from '../../../src/components/PostCard'
 import { MuteButton } from '../../../src/components/MuteButton'
+import { BlockButton } from '../../../src/components/BlockButton'
 import { countryName } from '../../../src/lib/countries'
 import { isValidTimeZone } from '../../../src/lib/timezones'
 import { radii } from '../../../src/lib/theme-tokens'
@@ -201,6 +202,9 @@ function ProfileScreenContent() {
             <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
               <View style={{ flex: 1 }}>
                 <MuteButton targetUserId={member.id} targetName={member.display_name} fill />
+              </View>
+              <View style={{ flex: 1 }}>
+                <BlockButton targetUserId={member.id} targetName={member.display_name} fill />
               </View>
               <Pressable
                 onPress={() => setReportOpen(true)}

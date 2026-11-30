@@ -265,8 +265,8 @@ export function useSetLocalAgePrefs() {
     mutationFn: async ({ min, max }: { min: number | null; max: number | null }) => {
       const supabase = requireSupabase()
       const { error } = await supabase.rpc('set_local_age_prefs', {
-        p_min: min,
-        p_max: max,
+        p_min: min ?? undefined,
+        p_max: max ?? undefined,
       })
       if (error) throw error
     },
@@ -290,8 +290,8 @@ export function useSetOpenMixAgePrefs() {
     mutationFn: async ({ min, max }: { min: number | null; max: number | null }) => {
       const supabase = requireSupabase()
       const { error } = await supabase.rpc('set_open_mix_age_prefs', {
-        p_min: min,
-        p_max: max,
+        p_min: min ?? undefined,
+        p_max: max ?? undefined,
       })
       if (error) throw error
     },
@@ -326,8 +326,8 @@ export function useCompatibleCount(
       const supabase = requireSupabase()
       const { data, error } = await supabase.rpc(compatibleCountRpc(mode), {
         p_queue_key: queueKey,
-        p_min: min,
-        p_max: max,
+        p_min: min ?? undefined,
+        p_max: max ?? undefined,
       })
       if (error) throw error
       return data ?? 0

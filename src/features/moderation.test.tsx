@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { requireSupabase } from '../lib/supabase'
 import { useAuth } from '../app/auth-context'
 import { makeSupabaseClient, initialMockResult, asError, type MockSupabaseResult } from '../test/supabase-client'
-import { REPORT_REASONS, isMutedAuthor, mutedIds, toggleRevealedId, useDeleteAccount, useMuteUser, useMyMutes, useMyReports, useReportMember, useUnmuteUser } from './moderation'
+import { REPORT_REASONS, blockedIds, isBlockedAuthor, isMutedAuthor, mutedIds, toggleRevealedId, useBlockUser, useDeleteAccount, useIsBlocked, useMuteUser, useMyBlocks, useMyMutes, useMyReports, useReportMember, useUnblockUser, useUnmuteUser } from './moderation'
 
 vi.mock('../lib/supabase', () => ({ requireSupabase: vi.fn() }))
 vi.mock('../app/auth-context', () => ({ useAuth: vi.fn() }))
@@ -249,6 +249,77 @@ describe('moderation', () => {
     const client = requireSupabaseMock.mock.results[0].value
     expect(client.from('user_mutes').eq).toHaveBeenCalledWith('user_id', 'u1')
     expect(client.from('user_mutes').eq).toHaveBeenCalledWith('muted_user_id', 'u2')
+  })
+
+  it('isBlockedAuthor matches only blocked ids', () => {
+    const blocked = new Set(['u2'])
+    expect(isBlockedAuthor(blocked, 'u2')).toBe(true)
+    expect(isBlockedAuthor(blocked, 'u3')).toBe(false)
+  })
+
+  it('blockedIds maps rows to an id set', () => {
+    expect(blockedIds([{ blocked_id: 'u2', display_name: 'Bo', avatar_url: null }])).toEqual(new Set(['u2']))
+    expect(blockedIds(undefined)).toEqual(new Set())
+  })
+
+  it('useMyBlocks returns blocked users with profile data', async () => {
+    const rows = [
+      { blocked_id: 'u2', display_name: 'Bo', avatar_url: null },
+      { blocked_id: 'u3', display_name: null, avatar_url: null },
+    ]
+    mockResult.value = { data: rows, error: null }
+    const { result } = renderHook(() => useMyBlocks(), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toEqual(rows)
+    expect(requireSupabaseMock.mock.results[0].value.rpc).toHaveBeenCalledWith('get_my_blocks')
+  })
+
+  it('useMyBlocks is disabled while signed out', () => {
+    useAuthMock.mockReturnValue({ state: 'signedOut' })
+    const { result } = renderHook(() => useMyBlocks(), { wrapper })
+    expect(result.current.fetchStatus).toBe('idle')
+  })
+
+  it('useIsBlocked reports membership from the block list', async () => {
+    mockResult.value = { data: [{ blocked_id: 'u2', display_name: 'Bo', avatar_url: null }], error: null }
+    const { result } = renderHook(() => useIsBlocked('u2'), { wrapper })
+    await waitFor(() => expect(result.current).toBe(true))
+  })
+
+  it('block inserts and updates the cache optimistically', async () => {
+    queryClient.setQueryData(['my-blocks', 'u1'], [])
+    const { result } = renderHook(() => useBlockUser(), { wrapper })
+    result.current.mutate({ targetUserId: 'u2', displayName: 'Bo' })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(queryClient.getQueryData(['my-blocks', 'u1'])).toEqual([
+      { blocked_id: 'u2', display_name: 'Bo', avatar_url: '' },
+    ])
+  })
+
+  it('block rejects self-block without a network call', async () => {
+    const { result } = renderHook(() => useBlockUser(), { wrapper })
+    result.current.mutate({ targetUserId: 'u1' })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(String(result.current.error)).toContain('cannot_block_self')
+  })
+
+  it('unblock removes the id from the cache', async () => {
+    queryClient.setQueryData(
+      ['my-blocks', 'u1'],
+      [
+        { blocked_id: 'u2', display_name: 'Bo', avatar_url: null },
+        { blocked_id: 'u3', display_name: null, avatar_url: null },
+      ],
+    )
+    const { result } = renderHook(() => useUnblockUser(), { wrapper })
+    result.current.mutate({ targetUserId: 'u2' })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(queryClient.getQueryData(['my-blocks', 'u1'])).toEqual([
+      { blocked_id: 'u3', display_name: null, avatar_url: null },
+    ])
+    const client = requireSupabaseMock.mock.results[0].value
+    expect(client.from('user_blocks').eq).toHaveBeenCalledWith('blocker_id', 'u1')
+    expect(client.from('user_blocks').eq).toHaveBeenCalledWith('blocked_id', 'u2')
   })
 
   it('useMyReports calls get_my_reports_v2', async () => {

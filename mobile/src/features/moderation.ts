@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useAuth } from '../auth-context'
 import type { Database } from '../lib/database.types'
 import { requireSupabase } from '../lib/supabase'
@@ -119,6 +119,129 @@ export function useUnmuteUser() {
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: ['my-mutes', userId ?? 'signed-out'] })
+    },
+  })
+}
+
+export type BlockedUser = Database['public']['Functions']['get_my_blocks']['Returns'][number]
+
+export function blockedIds(blocks: BlockedUser[] | undefined): Set<string> {
+  return new Set((blocks ?? []).map((b) => b.blocked_id))
+}
+
+export function isBlockedAuthor(blocked: Set<string>, authorId: string): boolean {
+  return blocked.has(authorId)
+}
+
+export function useMyBlocks(enabled = true) {
+  const auth = useAuth()
+  const userId = auth.state === 'signedIn' ? auth.userId : null
+
+  return useQuery({
+    queryKey: ['my-blocks', userId ?? 'signed-out'],
+    enabled: enabled && userId !== null,
+    queryFn: async () => {
+      if (!userId) throw new Error('Not signed in')
+      const supabase = requireSupabase()
+      const { data, error } = await supabase.rpc('get_my_blocks')
+      if (error) throw error
+      return (data ?? []) as BlockedUser[]
+    },
+  })
+}
+
+export function useIsBlocked(userId: string | null | undefined): boolean {
+  const blocks = useMyBlocks(userId != null)
+  if (!userId) return false
+  return (blocks.data ?? []).some((b) => b.blocked_id === userId)
+}
+
+function invalidateBlockAffected(queryClient: QueryClient, userId: string | null) {
+  const keys = [
+    ['my-blocks', userId ?? 'signed-out'],
+    ['messages'],
+    ['posts'],
+    ['post-comments'],
+    ['notifications'],
+    ['unread-chat-counts'],
+    ['post-counts'],
+    ['signal-replies'],
+  ]
+  for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey })
+}
+
+export function useBlockUser() {
+  const auth = useAuth()
+  const userId = auth.state === 'signedIn' ? auth.userId : null
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ targetUserId }: { targetUserId: string; displayName?: string; avatarUrl?: string }) => {
+      if (!userId) throw new Error('Not signed in')
+      if (targetUserId === userId) throw new Error('cannot_block_self')
+      const supabase = requireSupabase()
+      const { error } = await supabase
+        .from('user_blocks')
+        .insert({ blocker_id: userId, blocked_id: targetUserId })
+      if (error && error.code !== '23505') throw error
+    },
+    onMutate: async ({ targetUserId, displayName, avatarUrl }) => {
+      const key = ['my-blocks', userId ?? 'signed-out']
+      await queryClient.cancelQueries({ queryKey: key })
+      const previous = queryClient.getQueryData<BlockedUser[]>(key)
+      queryClient.setQueryData<BlockedUser[]>(key, (existing) =>
+        existing && existing.some((b) => b.blocked_id === targetUserId)
+          ? existing
+          : [
+              ...(existing ?? []),
+              { blocked_id: targetUserId, display_name: displayName ?? '', avatar_url: avatarUrl ?? '' },
+            ],
+      )
+      return { previous }
+    },
+    onError: (_e, _v, context) => {
+      if (context?.previous !== undefined) {
+        queryClient.setQueryData(['my-blocks', userId ?? 'signed-out'], context.previous)
+      }
+    },
+    onSettled: () => {
+      invalidateBlockAffected(queryClient, userId)
+    },
+  })
+}
+
+export function useUnblockUser() {
+  const auth = useAuth()
+  const userId = auth.state === 'signedIn' ? auth.userId : null
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ targetUserId }: { targetUserId: string }) => {
+      if (!userId) throw new Error('Not signed in')
+      const supabase = requireSupabase()
+      const { error } = await supabase
+        .from('user_blocks')
+        .delete()
+        .eq('blocker_id', userId)
+        .eq('blocked_id', targetUserId)
+      if (error) throw error
+    },
+    onMutate: async ({ targetUserId }) => {
+      const key = ['my-blocks', userId ?? 'signed-out']
+      await queryClient.cancelQueries({ queryKey: key })
+      const previous = queryClient.getQueryData<BlockedUser[]>(key)
+      queryClient.setQueryData<BlockedUser[]>(key, (existing) =>
+        (existing ?? []).filter((b) => b.blocked_id !== targetUserId),
+      )
+      return { previous }
+    },
+    onError: (_e, _v, context) => {
+      if (context?.previous !== undefined) {
+        queryClient.setQueryData(['my-blocks', userId ?? 'signed-out'], context.previous)
+      }
+    },
+    onSettled: () => {
+      invalidateBlockAffected(queryClient, userId)
     },
   })
 }

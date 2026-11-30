@@ -18,6 +18,8 @@ import {
   type PrefToggle,
 } from '../../../src/features/notifications'
 import { Avatar } from '../../../src/components/Avatar'
+import { BlockButton } from '../../../src/components/BlockButton'
+import { useMyBlocks } from '../../../src/features/moderation'
 import { ConfirmDialog } from '../../../src/components/ConfirmDialog'
 import { useThemeChoice, type ThemeChoice } from '../../../src/lib/theme-choice'
 import { radii, shadowShape } from '../../../src/lib/theme-tokens'
@@ -302,6 +304,8 @@ function AppearanceSection() {
 
 function SafetySection() {
   const t = useTheme()
+  const blocks = useMyBlocks()
+  const blocked = blocks.data ?? []
 
   return (
     <Card>
@@ -335,6 +339,25 @@ function SafetySection() {
           </Pressable>
         </Link>
       </View>
+      {blocked.length > 0 ? (
+        <View style={{ marginTop: 16, gap: 8 }}>
+          <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>Blocked members</Text>
+          {blocked.map((b) => (
+            <View
+              key={b.blocked_id}
+              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.md, paddingHorizontal: 16, paddingVertical: 10 }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
+                <Avatar name={b.display_name ?? 'Member'} src={b.avatar_url} size={32} />
+                <Text style={{ fontSize: 14, color: t.onSurface }} numberOfLines={1}>
+                  {b.display_name ?? 'Member'}
+                </Text>
+              </View>
+              <BlockButton targetUserId={b.blocked_id} targetName={b.display_name ?? 'Member'} />
+            </View>
+          ))}
+        </View>
+      ) : null}
     </Card>
   )
 }

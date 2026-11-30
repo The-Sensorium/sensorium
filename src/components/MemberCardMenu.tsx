@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { Flag, MoreVertical, User } from 'lucide-react'
 import { MuteButton } from './MuteButton'
+import { BlockButton } from './BlockButton'
 import { cn } from '../lib/utils'
 
 const rowClass =
@@ -103,6 +104,14 @@ export function MemberCardMenu({
             </Link>
             {!isSelf && (
               <MuteButton
+                targetUserId={member.id}
+                targetName={member.display_name}
+                menuItem
+                onDialogClose={onClose}
+              />
+            )}
+            {!isSelf && (
+              <BlockButton
                 targetUserId={member.id}
                 targetName={member.display_name}
                 menuItem

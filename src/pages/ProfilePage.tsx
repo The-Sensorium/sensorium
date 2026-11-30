@@ -30,6 +30,7 @@ import { PronounBadge } from '../components/PronounBadge'
 import { LinkifiedText } from '../components/LinkifiedText'
 import { ReportModal } from '../components/ReportModal'
 import { MuteButton } from '../components/MuteButton'
+import { BlockButton } from '../components/BlockButton'
 import { countryName } from '../lib/countries'
 import { isValidTimeZone } from '../lib/timezones'
 import { cn } from '../lib/utils'
@@ -190,8 +191,9 @@ function MemberProfile({ clusterId, userId }: { clusterId: string; userId: strin
             >
               Message {member.display_name}
             </Link>
-            <div className="mt-2 grid grid-cols-2 gap-2">
+            <div className="mt-2 grid grid-cols-3 gap-2">
               <MuteButton targetUserId={member.id} targetName={member.display_name} fullWidth />
+              <BlockButton targetUserId={member.id} targetName={member.display_name} fullWidth />
               <button
                 type="button"
                 onClick={() => setReportOpen(true)}

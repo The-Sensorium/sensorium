@@ -41,6 +41,13 @@ vi.mock('../../components/MuteButton', () => ({
     </button>
   ),
 }))
+vi.mock('../../components/BlockButton', () => ({
+  BlockButton: ({ targetName }: { targetName: string }) => (
+    <button type="button" role="menuitem">
+      Block {targetName}
+    </button>
+  ),
+}))
 vi.mock('../../components/ReportModal', () => ({ ReportModal: () => null }))
 vi.mock('../../components/IntroChecklistBanner', () => ({ IntroChecklistBanner: () => null }))
 
@@ -154,7 +161,7 @@ describe('MembersView', () => {
     expect(container.querySelectorAll('span.w-px')).toHaveLength(1)
   })
 
-  it('opens a menu with profile, mute, and report actions', () => {
+  it('opens a menu with profile, mute, block, and report actions', () => {
     renderPage()
     fireEvent.click(screen.getByRole('button', { name: 'Member options for Bo' }))
     expect(screen.getByRole('menuitem', { name: 'View profile' })).toHaveAttribute(
@@ -162,8 +169,8 @@ describe('MembersView', () => {
       '/profile/m1?cluster=c1',
     )
     expect(screen.getByRole('menuitem', { name: 'Mute Bo' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'Block Bo' })).toBeInTheDocument()
     expect(screen.getByRole('menuitem', { name: 'Report' })).toBeInTheDocument()
-    expect(screen.queryByRole('menuitem', { name: /block/i })).not.toBeInTheDocument()
   })
 
   it('shows the created pending banner and invitees for the creator', () => {

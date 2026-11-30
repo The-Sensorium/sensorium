@@ -2,6 +2,7 @@ import { Dimensions, Modal, Pressable, Text, View, type GestureResponderEvent } 
 import { router } from 'expo-router'
 import { Flag, MoreVertical, User } from 'lucide-react-native'
 import { MuteButton } from './MuteButton'
+import { BlockButton } from './BlockButton'
 import { radii, shadowShape } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 
@@ -120,6 +121,12 @@ export function MemberMenuPopover({
             <>
               <View style={{ height: 1, marginHorizontal: 12, backgroundColor: t.outlineVariant, opacity: 0.4 }} />
               <MuteButton
+                targetUserId={target.id}
+                targetName={target.name}
+                menuItem
+                onDialogClose={onClose}
+              />
+              <BlockButton
                 targetUserId={target.id}
                 targetName={target.name}
                 menuItem

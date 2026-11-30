@@ -3,7 +3,7 @@ import { Pressable, Text, TextInput, View } from 'react-native'
 import { CheckCircle2 } from 'lucide-react-native'
 import { useAuth } from '../auth-context'
 import { Modal } from './Modal'
-import { REPORT_REASONS, useIsMuted, useMuteUser, useReportMember, type ReportReason } from '../features/moderation'
+import { REPORT_REASONS, useBlockUser, useIsBlocked, useIsMuted, useMuteUser, useReportMember, type ReportReason } from '../features/moderation'
 import { useReportComment, useReportPost } from '../features/posts'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
@@ -49,6 +49,8 @@ export function ReportModal({
   const isSelf = selfId !== null && target.id === selfId
   const muted = useIsMuted(contentTarget ? null : target.id)
   const muteUser = useMuteUser()
+  const blocked = useIsBlocked(contentTarget ? null : target.id)
+  const blockUser = useBlockUser()
   const title = contentTarget ? `Report ${contentTarget.kind}` : 'Report member'
 
   // The scroll view only guarantees the focused input stays visible, so the
@@ -133,6 +135,33 @@ export function ReportModal({
           {muteUser.isError ? (
             <Text style={{ fontSize: 12, lineHeight: 16, color: t.error }}>
               Couldn’t mute {target.name}. Try again.
+            </Text>
+          ) : null}
+          {!blocked && !isSelf ? (
+            <Pressable
+              disabled={blockUser.isPending}
+              onPress={() => blockUser.mutate({ targetUserId: target.id, displayName: target.name })}
+              accessibilityRole="button"
+              accessibilityLabel={`Also block ${target.name}`}
+              style={{
+                borderWidth: 1,
+                borderColor: t.outlineVariant,
+                borderRadius: radii.pill,
+                paddingHorizontal: 16,
+                paddingVertical: 12,
+                minHeight: 48,
+                justifyContent: 'center',
+                opacity: blockUser.isPending ? 0.6 : 1,
+              }}
+            >
+              <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurfaceVariant }}>
+                Also block {target.name}
+              </Text>
+            </Pressable>
+          ) : null}
+          {blockUser.isError ? (
+            <Text style={{ fontSize: 12, lineHeight: 16, color: t.error }}>
+              Couldn’t block {target.name}. Try again.
             </Text>
           ) : null}
         </View>
