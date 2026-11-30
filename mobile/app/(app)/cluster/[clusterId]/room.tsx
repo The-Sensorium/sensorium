@@ -105,11 +105,8 @@ const JUMP_UNAVAILABLE = 'That message is no longer available.'
 const JUMP_LOADING = 'That message is still loading. Try again in a moment.'
 const JUMP_ERRORS = new Set([JUMP_TOO_OLD, JUMP_UNAVAILABLE, JUMP_LOADING])
 
-// Chat chrome metrics. GESTURE_OFFSET is the baseline input height the
-// gesture area uses, matching the keyboard-controller chat guide.
-// CHAT_MARGIN is the visual gap around the sticky composer.
+// Chat chrome metrics. CHAT_MARGIN is the visual gap around the sticky composer.
 const CHAT_MARGIN = 8
-const CHAT_GESTURE_OFFSET = 42
 const CHAT_INPUT_NATIVE_ID = 'cluster-chat-input'
 
 // Member strip metrics. Avatars are fixed-size, so the strip measures its
@@ -143,7 +140,7 @@ function RoomScreenContent() {
   const extraContentPadding = useSharedValue(0)
   const [gifPickerOpen, setGifPickerOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [composerInputFocused, setComposerInputFocused] = useState(false)
+  const [composerInputHeight, setComposerInputHeight] = useState(0)
   const [stripWidth, setStripWidth] = useState(0)
   const composerBaselineRef = useRef<number | null>(null)
   const handlePickerOpenChange = useCallback((open: boolean) => {
@@ -159,6 +156,9 @@ function RoomScreenContent() {
   const handleComposerInputLayout = useCallback(
     (e: LayoutChangeEvent) => {
       const height = e.nativeEvent.layout.height
+      // The gesture area's offset is the input's real height, so measure it
+      // instead of assuming a base size that text scaling can outgrow.
+      setComposerInputHeight(Math.round(height))
       if (composerBaselineRef.current === null) composerBaselineRef.current = height
       const baseline = composerBaselineRef.current ?? height
       extraContentPadding.value = withTiming(Math.max(height - baseline, 0), { duration: 250 })
@@ -207,14 +207,9 @@ function RoomScreenContent() {
       setSuppressedPushCluster(clusterId || null)
       if (clusterId) void clearClusterPushNotifications(clusterId)
       return () => {
-        // The sticky composer and keyboard gesture area can keep focus while
-        // the tab stays mounted, so resign the keyboard as soon as the room
-        // blurs instead of relying on the route-change dismissal alone.
-        Keyboard.dismiss()
         // Never hand the next focus a lingering panel.
         setGifPickerOpen(false)
         setMenuOpen(false)
-        setComposerInputFocused(false)
         if (getSuppressedPushCluster() === (clusterId || null)) setSuppressedPushCluster(null)
       }
     }, [clusterId]),
@@ -222,10 +217,10 @@ function RoomScreenContent() {
   // Hardware Back closes open composer panels first, then dismisses the
   // keyboard, then lets the native stack perform the pop. Check actual
   // keyboard visibility rather than input focus: Android's IME can consume
-  // the back itself to hide the keyboard without blurring the input, so
-  // composerInputFocused stays true and one extra press would dismiss an
-  // already-hidden keyboard. Returning false on the final path keeps the
-  // stack's own back handling and predictive-back animation.
+  // the back itself to hide the keyboard without blurring the input, so one
+  // extra press would dismiss an already-hidden keyboard. Returning false on
+  // the final path keeps the stack's own back handling and predictive-back
+  // animation.
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -235,7 +230,6 @@ function RoomScreenContent() {
         }
         if (Keyboard.isVisible()) {
           Keyboard.dismiss()
-          setComposerInputFocused(false)
           return true
         }
         if (!router.canGoBack()) {
@@ -247,13 +241,6 @@ function RoomScreenContent() {
       return () => sub.remove()
     }, [panelsOpen, closeComposerPanels]),
   )
-  // Keep the focus flag honest when the keyboard hides by any route (IME back
-  // gesture, app backgrounding, panel dismissal), so the sticky composer
-  // disables instead of trusting a blur that may never arrive.
-  useEffect(() => {
-    const sub = Keyboard.addListener('keyboardDidHide', () => setComposerInputFocused(false))
-    return () => sub.remove()
-  }, [])
   const cluster = useCluster(authedClusterId)
   const messages = useClusterMessages(authedClusterId)
   const loadedMessageIds = useMemo(() => (messages.data ?? []).map((m) => m.id), [messages.data])
@@ -363,7 +350,6 @@ function RoomScreenContent() {
     jumpFailureRef.current = null
     setGifPickerOpen(false)
     setMenuOpen(false)
-    setComposerInputFocused(false)
     composerBaselineRef.current = null
     extraContentPadding.value = 0
     if (jumpTimer.current) {
@@ -818,9 +804,7 @@ function RoomScreenContent() {
     if (!focused || !clusterId) return
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'background') {
-        Keyboard.dismiss()
         closeComposerPanels()
-        setComposerInputFocused(false)
         if (!pinned || auth.state !== 'signedIn') return
         clearMarkTimer()
         fireMark(clusterId)
@@ -1308,7 +1292,7 @@ function RoomScreenContent() {
 
         <KeyboardGestureArea
           interpolator="ios"
-          offset={CHAT_GESTURE_OFFSET}
+          offset={composerInputHeight}
           style={{ flex: 1 }}
           textInputNativeID={CHAT_INPUT_NATIVE_ID}
         >
@@ -1521,13 +1505,9 @@ function RoomScreenContent() {
         </View>
 
         <KeyboardStickyView
-          // Stays enabled while a composer panel is open so the GIF search
-          // keyboard still lifts the picker grid into view. The search field
-          // is a separate input, so focus-only gating drops the sticky the
-          // moment the main input blurs and the keyboard covers the results.
-          // Closed panels plus a blurred input still disable the sticky, so
-          // the app-switcher float fix is preserved.
-          enabled={composerInputFocused || panelsOpen}
+          // Always enabled so the composer follows the native keyboard on
+          // every input, including the GIF search field. Focus-gated enablement
+          // could desync from the IME and strand the composer in place.
           offset={{ closed: 0, opened: bottom }}
           style={{
             backgroundColor: roomBg,
@@ -1547,7 +1527,6 @@ function RoomScreenContent() {
             menuOpen={menuOpen}
             onMenuOpenChange={setMenuOpen}
             onInputLayout={handleComposerInputLayout}
-            onInputFocusChange={setComposerInputFocused}
             pending={send.isPending}
             raisePending={raise.isPending}
             error={error}

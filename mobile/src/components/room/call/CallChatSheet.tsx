@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { Keyboard, Platform, Pressable, Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
+import { KeyboardStickyView } from 'react-native-keyboard-controller'
 import { X } from 'lucide-react-native'
 import { InCallChat } from './InCallChat'
 import { radii } from '../../../lib/theme-tokens'
@@ -21,24 +21,6 @@ export function CallChatSheet({
   onUnreadChange?: (count: number) => void
 }) {
   const t = useTheme()
-  // `KeyboardAvoidingView` derives its offset from its own layout frame, which
-  // resolves to nothing inside this absolutely-positioned, display-toggled
-  // overlay on Android — the input stayed under the keyboard. Tracking the
-  // keyboard directly and lifting the sheet is deterministic on both platforms.
-  const [keyboardHeight, setKeyboardHeight] = useState(0)
-
-  useEffect(() => {
-    const showEvent = Platform.OS === 'ios' ? 'keyboardWillChangeFrame' : 'keyboardDidShow'
-    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide'
-    const showSub = Keyboard.addListener(showEvent, (e) =>
-      setKeyboardHeight(e.endCoordinates.height),
-    )
-    const hideSub = Keyboard.addListener(hideEvent, () => setKeyboardHeight(0))
-    return () => {
-      showSub.remove()
-      hideSub.remove()
-    }
-  }, [])
 
   return (
     <View
@@ -65,11 +47,16 @@ export function CallChatSheet({
           backgroundColor: 'rgba(0,0,0,0.5)',
         }}
       />
-      <View
+      <KeyboardStickyView
+        // The sheet rides the native keyboard frame instead of tracking
+        // keyboard events and shifting with margin, which jumped on Android
+        // and missed floating keyboards. The negative opened offset tucks the
+        // sheet's bottom padding under the keyboard so the input row sits
+        // flush above it.
+        offset={{ opened: -16 }}
         style={{
           height: '60%',
           flexShrink: 1,
-          marginBottom: keyboardHeight,
           backgroundColor: t.surface,
           borderTopLeftRadius: radii.xl,
           borderTopRightRadius: radii.xl,
@@ -101,7 +88,7 @@ export function CallChatSheet({
           </Pressable>
         </View>
         <InCallChat open={open} onUnreadChange={onUnreadChange} />
-      </View>
+      </KeyboardStickyView>
     </View>
   )
 }
