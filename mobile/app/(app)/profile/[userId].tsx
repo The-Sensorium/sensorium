@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Link, router, useLocalSearchParams } from 'expo-router'
-import { ArrowLeft, Briefcase, Cake, Flag, Heart, Sparkles, Target, Telescope, Users } from 'lucide-react-native'
+import { ArrowLeft, Briefcase, Cake, Heart, Sparkles, Target, Telescope, Users } from 'lucide-react-native'
 import { useClusterMembers, useMyClusters } from '../../../src/features/matching'
 import { useMemberIntroAnswers, useIntroQuestionMap } from '../../../src/features/cluster'
 import {
@@ -16,10 +16,9 @@ import { CountryFlag } from '../../../src/components/CountryFlag'
 import { MemberLocalTime } from '../../../src/components/MemberLocalTime'
 import { PronounBadge } from '../../../src/components/PronounBadge'
 import { ReportModal } from '../../../src/components/ReportModal'
+import { MemberMenuButton, MemberMenuPopover, type MemberMenuTarget } from '../../../src/components/MemberCardMenu'
 import { LinkifiedText } from '../../../src/components/LinkifiedText'
 import { PostCard } from '../../../src/components/PostCard'
-import { MuteButton } from '../../../src/components/MuteButton'
-import { BlockButton } from '../../../src/components/BlockButton'
 import { countryName } from '../../../src/lib/countries'
 import { isValidTimeZone } from '../../../src/lib/timezones'
 import { radii } from '../../../src/lib/theme-tokens'
@@ -58,6 +57,7 @@ function ProfileScreenContent() {
   const selfId = auth.state === 'signedIn' ? auth.userId : null
   const isSelf = selfId !== null && selfId === userId
   const [reportOpen, setReportOpen] = useState(false)
+  const [menuTarget, setMenuTarget] = useState<MemberMenuTarget | null>(null)
   const userPosts = useUserPosts(userId || null)
   const profilePostIds = useMemo(
     () => [...new Set((userPosts.data ?? []).map((p) => p.id))],
@@ -146,6 +146,11 @@ function ProfileScreenContent() {
       </Pressable>
 
       <Card>
+        {!isSelf ? (
+          <View style={{ position: 'absolute', top: 4, right: 4, zIndex: 2 }}>
+            <MemberMenuButton member={member} onOpen={setMenuTarget} />
+          </View>
+        ) : null}
         <View style={{ alignItems: 'center' }}>
           <AvatarViewer name={member.display_name} src={member.avatar_url} thumbSrc={member.avatar_thumb_url ?? member.avatar_url} size={128} />
           {member.pronouns ? (
@@ -199,25 +204,6 @@ function ProfileScreenContent() {
                 </Text>
               </Pressable>
             </Link>
-            <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-              <View style={{ flex: 1 }}>
-                <MuteButton targetUserId={member.id} targetName={member.display_name} fill />
-              </View>
-              <View style={{ flex: 1 }}>
-                <BlockButton targetUserId={member.id} targetName={member.display_name} fill />
-              </View>
-              <Pressable
-                onPress={() => setReportOpen(true)}
-                accessibilityRole="button"
-                accessibilityLabel="Report member"
-                style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 12, minHeight: 48 }}
-              >
-                <Flag size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
-                <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onSurfaceVariant }}>
-                  Report
-                </Text>
-              </Pressable>
-            </View>
           </View>
         ) : (
           <Link href="/settings/profile" asChild>
@@ -289,6 +275,18 @@ function ProfileScreenContent() {
           </View>
         </Card>
       ) : null}
+
+      <MemberMenuPopover
+        target={menuTarget}
+        clusterId={clusterId}
+        isSelf={isSelf}
+        showProfileLink={false}
+        onClose={() => setMenuTarget(null)}
+        onReport={() => {
+          setMenuTarget(null)
+          setReportOpen(true)
+        }}
+      />
 
       <ReportModal
         open={reportOpen}
