@@ -2,6 +2,7 @@ import { Dimensions, Modal, Pressable, Text, View, type GestureResponderEvent } 
 import { router } from 'expo-router'
 import { Flag, MoreVertical, User } from 'lucide-react-native'
 import { MuteButton } from './MuteButton'
+import { BlockButton } from './BlockButton'
 import { radii, shadowShape } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 
@@ -56,18 +57,20 @@ export function MemberMenuPopover({
   target,
   clusterId,
   isSelf,
+  showProfileLink = true,
   onClose,
   onReport,
 }: {
   target: MemberMenuTarget | null
   clusterId: string
   isSelf: boolean
+  showProfileLink?: boolean
   onClose: () => void
   onReport: (target: { id: string; name: string }) => void
 }) {
   const t = useTheme()
   if (!target) return null
-  const itemCount = isSelf ? 1 : 3
+  const itemCount = isSelf ? 1 : showProfileLink ? 4 : 3
   const { left, top } = menuPosition(target.x, target.y, itemCount)
 
   return (
@@ -102,24 +105,34 @@ export function MemberMenuPopover({
             shadowColor: t.shadowColor,
           }}
         >
-          <Pressable
-            onPress={() => {
-              onClose()
-              router.push({ pathname: '/profile/[userId]', params: { userId: target.id, cluster: clusterId } })
-            }}
-            accessibilityLabel={`View ${target.name}'s profile`}
-            accessibilityRole="button"
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 12, minHeight: 52 }}
-          >
-            <User size={18} color={t.onSurface} strokeWidth={1.5} />
-            <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}>
-              View profile
-            </Text>
-          </Pressable>
+          {showProfileLink ? (
+            <Pressable
+              onPress={() => {
+                onClose()
+                router.push({ pathname: '/profile/[userId]', params: { userId: target.id, cluster: clusterId } })
+              }}
+              accessibilityLabel={`View ${target.name}'s profile`}
+              accessibilityRole="button"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 12, minHeight: 52 }}
+            >
+              <User size={18} color={t.onSurface} strokeWidth={1.5} />
+              <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}>
+                View profile
+              </Text>
+            </Pressable>
+          ) : null}
           {!isSelf ? (
             <>
-              <View style={{ height: 1, marginHorizontal: 12, backgroundColor: t.outlineVariant, opacity: 0.4 }} />
+              {showProfileLink ? (
+                <View style={{ height: 1, marginHorizontal: 12, backgroundColor: t.outlineVariant, opacity: 0.4 }} />
+              ) : null}
               <MuteButton
+                targetUserId={target.id}
+                targetName={target.name}
+                menuItem
+                onDialogClose={onClose}
+              />
+              <BlockButton
                 targetUserId={target.id}
                 targetName={target.name}
                 menuItem

@@ -83,6 +83,12 @@ Expo Go only supports the current SDK, and iOS clients cannot be downgraded, so
 keep `expo` in step with the store build (`npx expo-doctor` warns on drift). The
 project is on SDK 58, which matches the SDK 58 Expo Go.
 
+`react-native-keyboard-controller` is pinned ahead of Expo's SDK 58 version
+(1.24.0 instead of 1.22.7) because 1.22.8+ fixes `KeyboardGestureArea` losing
+input focus after an iOS swipe-back and not cleaning up its registry on Fabric.
+The package is listed in `expo.install.exclude` so the intentional drift does
+not fail dependency validation.
+
 1. `cd mobile && cp .env.example .env` - use the staging `EXPO_PUBLIC_SUPABASE_URL` + publishable key first.
 2. `npm install`
 3. `npm run sync:db-types` - refresh `database.types.ts` and the generated helpers (see [Generated vs hand-written code](#generated-vs-hand-written-code)).
@@ -148,6 +154,12 @@ Calls are LiveKit rooms scoped to a cluster, started from the room.
   the token comes from the `create-call-token` Edge Function.
 - The screen is `app/(app)/cluster/[clusterId]/call.tsx`, with pre-join and
   permissions in `src/components/room/call/`.
+- `src/components/IncomingCallOverlay.tsx` rings app-wide for a `ringing` call
+  via `useRingingCall` and `assets/incoming-call.wav`. It is mounted above the
+  app stack; Join seats the user with `join_call` before opening the call
+  screen.
+- `start_call` writes an `incoming_call` push for the other members. The OS
+  push handles the background case; a tap joins and routes to the call screen.
 
 ## Push notifications
 
@@ -155,7 +167,7 @@ Calls are LiveKit rooms scoped to a cluster, started from the room.
   registers it via the `register_push_token` / `unregister_push_token` RPCs on
   sign-in; it is refreshed on foreground and removed on sign-out
   ([`src/lib/push.ts`](src/lib/push.ts)).
-- Android channels: `messages`, `mentions`, `invites`, `governance`.
+- Android channels: `messages`, `mentions`, `invites`, `governance`, `calls`.
   `messages` and `mentions` use private lockscreen visibility; `invites` and
   `governance` stay public.
 - Cold-start taps are routed via `getLaunchPushData()` in

@@ -2160,6 +2160,39 @@ export type Database = {
           },
         ]
       }
+      user_blocks: {
+        Row: {
+          blocked_id: string
+          blocker_id: string
+          created_at: string
+        }
+        Insert: {
+          blocked_id: string
+          blocker_id: string
+          created_at?: string
+        }
+        Update: {
+          blocked_id?: string
+          blocker_id?: string
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_blocks_blocked_id_fkey"
+            columns: ["blocked_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_blocks_blocker_id_fkey"
+            columns: ["blocker_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_mutes: {
         Row: {
           created_at: string
@@ -2366,6 +2399,7 @@ export type Database = {
         Args: { p_cluster_id: string; p_user_id: string }
         Returns: undefined
       }
+      age_of: { Args: { p_dob: string }; Returns: number }
       app_url: { Args: never; Returns: string }
       apply_account_restriction: {
         Args: {
@@ -2798,6 +2832,10 @@ export type Database = {
           prompt: string
         }[]
       }
+      get_local_compatible_count: {
+        Args: { p_max?: number; p_min?: number; p_queue_key: string }
+        Returns: number
+      }
       get_meetup_state: { Args: { p_meetup_id: string }; Returns: Json }
       get_member_profiles: {
         Args: { p_cluster_id: string }
@@ -3048,6 +3086,14 @@ export type Database = {
           status: Database["public"]["Enums"]["appeal_status"]
         }[]
       }
+      get_my_blocks: {
+        Args: never
+        Returns: {
+          avatar_url: string
+          blocked_id: string
+          display_name: string
+        }[]
+      }
       get_my_clusters: {
         Args: never
         Returns: {
@@ -3141,16 +3187,9 @@ export type Database = {
           path: string
         }[]
       }
-      get_storage_objects_for_account: {
-        Args: {
-          p_limit?: number
-          p_offset?: number
-          p_user_id: string
-        }
-        Returns: {
-          bucket: string
-          path: string
-        }[]
+      get_open_mix_compatible_count: {
+        Args: { p_max?: number; p_min?: number; p_queue_key: string }
+        Returns: number
       }
       get_pending_invitations: {
         Args: never
@@ -3188,22 +3227,6 @@ export type Database = {
           cluster_count: number
           mode: Database["public"]["Enums"]["matching_mode"]
         }[]
-      }
-      get_local_compatible_count: {
-        Args: {
-          p_max?: number | null
-          p_min?: number | null
-          p_queue_key: string
-        }
-        Returns: number
-      }
-      get_open_mix_compatible_count: {
-        Args: {
-          p_max?: number | null
-          p_min?: number | null
-          p_queue_key: string
-        }
-        Returns: number
       }
       get_queue_count: {
         Args: {
@@ -3287,6 +3310,13 @@ export type Database = {
           reports: number
         }[]
       }
+      get_storage_objects_for_account: {
+        Args: { p_limit?: number; p_offset?: number; p_user_id: string }
+        Returns: {
+          bucket: string
+          path: string
+        }[]
+      }
       get_unread_chat_counts: {
         Args: never
         Returns: {
@@ -3345,6 +3375,7 @@ export type Database = {
         Returns: boolean
       }
       is_active_member: { Args: { p_cluster_id: string }; Returns: boolean }
+      is_blocked: { Args: { a: string; b: string }; Returns: boolean }
       is_mentioned: {
         Args: { p_content: string; p_display_name: string }
         Returns: boolean
@@ -3469,6 +3500,17 @@ export type Database = {
           total_count: number
           user_id: string
         }[]
+      }
+      local_age_compatible: {
+        Args: {
+          p_other_age: number
+          p_other_max: number
+          p_other_min: number
+          p_seeker_age: number
+          p_seeker_max: number
+          p_seeker_min: number
+        }
+        Returns: boolean
       }
       mark_all_read: { Args: never; Returns: undefined }
       mark_cluster_read: { Args: { p_cluster_id: string }; Returns: undefined }
@@ -3660,10 +3702,7 @@ export type Database = {
         Returns: string
       }
       set_local_age_prefs: {
-        Args: {
-          p_max?: number | null
-          p_min?: number | null
-        }
+        Args: { p_max?: number; p_min?: number }
         Returns: undefined
       }
       set_moderation_case_severity: {
@@ -3675,10 +3714,7 @@ export type Database = {
         Returns: undefined
       }
       set_open_mix_age_prefs: {
-        Args: {
-          p_max?: number | null
-          p_min?: number | null
-        }
+        Args: { p_max?: number; p_min?: number }
         Returns: undefined
       }
       set_signal_status: {
@@ -3794,8 +3830,6 @@ export type Database = {
         | "cluster_formed"
         | "invitation_received"
         | "signal_new"
-        | "signal_reply"
-        | "signal_status"
         | "replacement"
         | "unlocked"
         | "queue_update"
@@ -3809,6 +3843,9 @@ export type Database = {
         | "meetup_reminder_24h"
         | "meetup_reminder_15m"
         | "meetup_starting"
+        | "signal_reply"
+        | "signal_status"
+        | "incoming_call"
       outbound_email_template:
         | "message-hidden"
         | "warning-issued"
@@ -4027,8 +4064,6 @@ export const Constants = {
         "cluster_formed",
         "invitation_received",
         "signal_new",
-        "signal_reply",
-        "signal_status",
         "replacement",
         "unlocked",
         "queue_update",
@@ -4042,6 +4077,9 @@ export const Constants = {
         "meetup_reminder_24h",
         "meetup_reminder_15m",
         "meetup_starting",
+        "signal_reply",
+        "signal_status",
+        "incoming_call",
       ],
       outbound_email_template: [
         "message-hidden",

@@ -56,6 +56,30 @@ export default function TermsScreen() {
                   </View>
                 )
               }
+              if (b.kind === 'table') {
+                return (
+                  <View key={i} style={{ marginTop: 8, gap: 10 }}>
+                    {b.rows.map((row, rowIndex) => (
+                      <View
+                        key={rowIndex}
+                        style={{
+                          borderTopWidth: rowIndex === 0 ? 0 : 1,
+                          borderTopColor: t.outlineVariant,
+                          paddingTop: rowIndex === 0 ? 0 : 10,
+                          gap: 2,
+                        }}
+                      >
+                        {row.map((cell, cellIndex) => (
+                          <Text key={cellIndex} style={{ fontSize: 14, lineHeight: 22, color: t.onSurfaceVariant }}>
+                            <Text style={{ fontWeight: '600', color: t.onSurface }}>{b.columns[cellIndex]}: </Text>
+                            {cell}
+                          </Text>
+                        ))}
+                      </View>
+                    ))}
+                  </View>
+                )
+              }
               return (
                 <Text key={i} style={{ marginTop: 8, fontSize: 14, lineHeight: 22, color: t.onSurfaceVariant }}>
                   {b.before}

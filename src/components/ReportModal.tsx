@@ -4,7 +4,7 @@ import { CheckCircle2, Loader2 } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { useAuth } from '../app/auth-context'
 import { Modal } from './Modal'
-import { REPORT_REASONS, useIsMuted, useMuteUser, useReportMember, type ReportReason } from '../features/moderation'
+import { REPORT_REASONS, useBlockUser, useIsBlocked, useIsMuted, useMuteUser, useReportMember, type ReportReason } from '../features/moderation'
 import { useReportComment, useReportPost } from '../features/posts'
 
 const REPORT_ERRORS: Record<string, string> = {
@@ -45,6 +45,8 @@ export function ReportModal({
   const isSelf = selfId !== null && target.id === selfId
   const muted = useIsMuted(target.id)
   const muteUser = useMuteUser()
+  const blocked = useIsBlocked(target.id)
+  const blockUser = useBlockUser()
   const active =
     contentTarget?.kind === 'post' ? reportPost : contentTarget?.kind === 'comment' ? reportComment : reportMember
   const resetRef = useRef(false)
@@ -122,6 +124,21 @@ export function ReportModal({
             {muteUser.isError && (
               <p role="alert" className="w-full text-center text-xs text-error">
                 Couldn’t mute {target.name}. Try again.
+              </p>
+            )}
+            {!blocked && !isSelf && (
+              <button
+                type="button"
+                disabled={blockUser.isPending}
+                onClick={() => blockUser.mutate({ targetUserId: target.id, displayName: target.name })}
+                className="inline-flex items-center rounded-pill border border-outline-variant/60 px-4 py-1.5 text-sm font-semibold text-on-surface-variant transition-colors hover:bg-surface-container disabled:opacity-60"
+              >
+                Also block {target.name}
+              </button>
+            )}
+            {blockUser.isError && (
+              <p role="alert" className="w-full text-center text-xs text-error">
+                Couldn’t block {target.name}. Try again.
               </p>
             )}
           </div>

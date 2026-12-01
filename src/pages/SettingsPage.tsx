@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { AlertTriangle, BellRing, Check, ChevronDown, ChevronRight, Loader2, LogOut, Monitor, Moon, Pencil, ShieldCheck, Sun, Trash2 } from 'lucide-react'
+import { AlertTriangle, BellRing, Check, ChevronDown, ChevronRight, Loader2, LogOut, Monitor, Moon, Pencil, ShieldCheck, Sun, Trash2, UserCog } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { useDocumentTitle } from '../lib/use-document-title'
 import { useTheme, type ThemeMode } from '../lib/theme'
 import { useProfile } from '../lib/use-profile'
 import { toErrorMessage } from '../lib/error'
 import { useMyClusters } from '../features/matching'
-import { useDeleteAccount, useMyMutes } from '../features/moderation'
+import { useDeleteAccount, useMyBlocks, useMyMutes } from '../features/moderation'
 import { hasCapability, useMyAccess } from '../features/access'
 import { useMfaStatus } from '../features/staff-mfa'
 import { isMobileDevice } from '../lib/device'
@@ -20,6 +20,7 @@ import {
 } from '../features/notifications'
 import { Avatar } from '../components/Avatar'
 import { MuteButton } from '../components/MuteButton'
+import { BlockButton } from '../components/BlockButton'
 import { Modal } from '../components/Modal'
 import { SignOutModal } from '../components/SignOutModal'
 
@@ -60,13 +61,16 @@ export function SettingsPage() {
       <SafetySection />
 
       <section aria-label="Account" className="rounded-2xl border border-outline-variant/60 bg-surface p-5 shadow-soft">
-        <h2 className="font-display text-lg font-semibold text-on-surface">Account</h2>
+        <div className="flex items-center gap-2">
+          <UserCog className="h-5 w-5 text-primary" strokeWidth={1.5} aria-hidden />
+          <h2 className="font-display text-lg font-semibold text-on-surface">Account</h2>
+        </div>
         <MfaRow />
         <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
           <button
             type="button"
             onClick={() => setDeleteOpen(true)}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-pill border border-error/40 px-5 py-2.5 text-sm font-semibold text-error transition-colors hover:bg-error/5 sm:flex-1"
+            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-pill border border-outline-variant/60 px-5 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container sm:flex-1"
           >
             <Trash2 className="h-4 w-4" strokeWidth={1.5} aria-hidden />
             Delete account
@@ -251,7 +255,8 @@ function SafetySection() {
         <h2 className="font-display text-lg font-semibold text-on-surface">Safety</h2>
       </div>
       <p className="mt-1 text-sm text-on-surface-variant">
-        Muted members are hidden for you only. They are never told.
+        Muted members are hidden for you only. Blocked members are hidden both ways. Neither
+        person is told.
       </p>
       <Link
         to="/settings/reports"
@@ -297,7 +302,57 @@ function SafetySection() {
           )}
         </div>
       )}
+      <BlockedMembers />
     </section>
+  )
+}
+
+function BlockedMembers() {
+  const blocks = useMyBlocks()
+  const blocked = blocks.data ?? []
+
+  if (!blocks.isLoading && !blocks.isError && blocked.length === 0) return null
+
+  return (
+    <div className="mt-5 border-t border-outline-variant/40 pt-4">
+      <h3 className="text-sm font-semibold text-on-surface">Blocked members</h3>
+      <p className="mt-1 text-sm text-on-surface-variant">
+        You and a blocked member do not see each other’s messages, posts, comments, or signals.
+      </p>
+      {blocks.isLoading ? (
+        <p className="mt-3 flex items-center gap-2 text-sm text-on-surface-variant">
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…
+        </p>
+      ) : blocks.isError ? (
+        <div role="alert" className="mt-3 flex items-center gap-3 rounded-xl border border-error/30 bg-error/10 px-4 py-2.5 text-sm text-error">
+          <span className="min-w-0 flex-1">Couldn’t load your blocked members. Please try again.</span>
+          <button
+            type="button"
+            onClick={() => void blocks.refetch()}
+            className="shrink-0 rounded-lg px-3 py-2 text-[13px] font-semibold text-primary hover:underline min-h-[44px]"
+          >
+            Try again
+          </button>
+        </div>
+      ) : (
+        <ul className="mt-3 space-y-2">
+          {blocked.map((b) => (
+            <li key={b.blocked_id} className="flex items-center justify-between gap-4 rounded-xl border border-outline-variant/60 px-4 py-2.5">
+              <span className="flex min-w-0 items-center gap-3">
+                <Avatar
+                  name={b.display_name ?? 'Member'}
+                  src={b.avatar_url}
+                  className="h-8 w-8"
+                  textClassName="text-sm"
+                />
+                <span className="truncate text-sm text-on-surface">{b.display_name ?? 'Member'}</span>
+              </span>
+              <BlockButton targetUserId={b.blocked_id} targetName={b.display_name ?? 'Member'} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   )
 }
 

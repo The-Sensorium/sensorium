@@ -38,6 +38,7 @@ vi.mock('../features/posts', () => ({
 vi.mock('../features/avatars', () => ({ useAvatarUrl: hooks.useAvatarUrl, useAvatarThumbUrl: hooks.useAvatarUrl, useAvatarFullUrl: hooks.useAvatarUrl, avatarThumbFor: (s: string | null | undefined) => s ?? null, avatarFullFor: (s: string | null | undefined) => s ?? null }))
 vi.mock('../components/ReportModal', () => ({ ReportModal: () => null }))
 vi.mock('../components/MuteButton', () => ({ MuteButton: () => null }))
+vi.mock('../components/BlockButton', () => ({ BlockButton: () => null }))
 
 const member = {
   id: 'm1',

@@ -65,6 +65,41 @@ export function LegalBlocks({ blocks }: { blocks: LegalBlock[] }) {
             </p>
           )
         }
+        if (block.kind === 'table') {
+          return (
+            <div key={index} className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-[13px] leading-6">
+                <thead>
+                  <tr>
+                    {block.columns.map((column) => (
+                      <th
+                        key={column}
+                        scope="col"
+                        className="border-b border-outline-variant/60 py-2 pr-4 align-bottom font-semibold text-on-surface"
+                      >
+                        {column}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {block.rows.map((row, rowIndex) => (
+                    <tr key={rowIndex} className="align-top">
+                      {row.map((cell, cellIndex) => (
+                        <td
+                          key={cellIndex}
+                          className="border-b border-outline-variant/30 py-2 pr-4 text-on-surface-variant"
+                        >
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        }
         return <p key={index}>{block.text}</p>
       })}
     </>

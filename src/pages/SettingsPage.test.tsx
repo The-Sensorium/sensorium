@@ -26,7 +26,7 @@ const hooks = vi.hoisted(() => ({
 
 vi.mock('../lib/use-profile', () => ({ useProfile: hooks.useProfile }))
 vi.mock('../features/cluster', () => ({ useUpdateProfile: hooks.useUpdateProfile }))
-vi.mock('../features/moderation', () => ({ useDeleteAccount: hooks.useDeleteAccount, useMyMutes: hooks.useMyMutes, useUnmuteUser: hooks.useUnmuteUser }))
+vi.mock('../features/moderation', () => ({ useDeleteAccount: hooks.useDeleteAccount, useMyMutes: hooks.useMyMutes, useMyBlocks: () => ({ data: [], isLoading: false, isError: false, refetch: () => {} }), useUnmuteUser: hooks.useUnmuteUser }))
 vi.mock('../features/matching', () => ({ useMyClusters: hooks.useMyClusters }))
 vi.mock('../features/avatars', () => ({
   useAvatarUrl: hooks.useAvatarUrl,

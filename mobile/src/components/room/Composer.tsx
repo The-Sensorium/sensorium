@@ -57,7 +57,6 @@ export function Composer({
   menuOpen,
   onMenuOpenChange,
   onInputLayout,
-  onInputFocusChange,
 }: {
   members: MentionMember[]
   selfId: string | null
@@ -74,7 +73,6 @@ export function Composer({
   menuOpen: boolean
   onMenuOpenChange?(open: boolean): void
   onInputLayout?(e: LayoutChangeEvent): void
-  onInputFocusChange?(focused: boolean): void
   onError(message: string | null): void
   onSend(content: string): Promise<void>
   onSaveEdit(content: string): void
@@ -578,11 +576,9 @@ export function Composer({
             onSelectionChange={(e) => handleSelectionChange(e.nativeEvent.selection.start)}
             onFocus={() => {
               focusedRef.current = true
-              onInputFocusChange?.(true)
             }}
             onBlur={() => {
               focusedRef.current = false
-              onInputFocusChange?.(false)
               setMention(null)
             }}
             placeholder={editing ? 'Edit message…' : stagedImage ? 'Add a caption…' : 'Message…'}
