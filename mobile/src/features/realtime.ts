@@ -310,8 +310,10 @@ export function useClusterChannel(clusterId: string | null) {  const queryClient
     const votesKey = ['cluster-votes', clusterId]
     const postsKey = ['cluster-posts', clusterId]
 
+    // Private: only active members may join (realtime.messages policy, 0219),
+    // and only the database broadcasts message_deleted.
     const channel = supabase
-      .channel(`cluster:${clusterId}`)
+      .channel(`cluster:${clusterId}`, { config: { private: true } })
       .on(
         'postgres_changes',
         {
@@ -341,8 +343,8 @@ export function useClusterChannel(clusterId: string | null) {  const queryClient
       )
       .on('broadcast', { event: 'message_deleted' }, ({ payload }) => {
         // Soft-deletes never arrive as postgres_changes: the deleted row fails
-        // the SELECT policy, so the server filters the event out. The deleter
-        // broadcasts explicitly instead (see useDeleteMessage).
+        // the SELECT policy, so the server filters the event out. The database
+        // broadcasts message_deleted on this private channel instead (0219).
         const id = (payload as { message_id?: unknown } | null)?.message_id
         if (typeof id === 'string') {
           queryClient.setQueryData<Message[]>(messagesKey, (cur) =>
