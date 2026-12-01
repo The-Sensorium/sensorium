@@ -7,6 +7,7 @@
 // the DB is the source of truth, this function is a worker.
 
 import { renderEmail } from '../_shared/templates.ts'
+import { hasBearerSecret } from '../_shared/auth.ts'
 
 const RESEND_API_URL = 'https://api.resend.com/emails'
 
@@ -78,13 +79,6 @@ async function sendViaResend(
   }
 }
 
-// Cron polls with no JWT; the shared secret is the only credential. Verify
-// it before doing anything.
-function authorized(request: Request, secret: string | undefined): boolean {
-  if (!secret) return false
-  const header = request.headers.get('authorization') ?? ''
-  return header === `Bearer ${secret}`
-}
 
 Deno.serve(async (request) => {
   const secret = Deno.env.get('SENSORIUM_EMAIL_SECRET')
@@ -93,7 +87,8 @@ Deno.serve(async (request) => {
   const resendKey = Deno.env.get('RESEND_API_KEY')
   const from = Deno.env.get('RESEND_FROM') ?? 'no-reply@thesensoriumapp.com'
 
-  if (!authorized(request, secret)) {
+  // Cron polls with no JWT; the shared secret is the only credential.
+  if (!(await hasBearerSecret(request, secret))) {
     return new Response('unauthorized', { status: 401 })
   }
   if (!supabaseUrl || !supabaseKey || !resendKey) {

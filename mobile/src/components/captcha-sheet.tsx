@@ -7,7 +7,7 @@ import {
   type WebViewMessageEvent,
 } from 'react-native-webview'
 import { useTheme } from '../lib/use-theme'
-import { isAllowedChallengeNavigation, parseChallengeToken } from '../lib/captcha'
+import { isAllowedChallengeNavigation, isSafeExternalUrl, parseChallengeToken } from '../lib/captcha'
 import { radii, spacing } from '../lib/theme-tokens'
 
 type WebViewHandle = { clearCache: (includeDiskFiles: boolean) => void }
@@ -62,7 +62,7 @@ export function CaptchaSheet({
   function shouldStartLoad(event: { url: string }): boolean {
     if (allowedOrigin && isAllowedChallengeNavigation(event.url, allowedOrigin)) return true
     if (!allowedOrigin) return false
-    void Linking.openURL(event.url).catch(() => {})
+    if (isSafeExternalUrl(event.url)) void Linking.openURL(event.url).catch(() => {})
     return false
   }
 
