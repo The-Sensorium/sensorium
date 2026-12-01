@@ -17,7 +17,9 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (!id.includes('node_modules')) return undefined
-          if (id.includes('@livekit') || id.includes('livekit-client')) return 'livekit'
+          // No livekit group: CallOverlay is lazy, so LiveKit already lands in
+          // its own async chunk. A manual group pulls its dependencies in
+          // recursively, and the entry then preloaded the whole 650 KB chunk.
           if (id.includes('@supabase')) return 'supabase'
           if (id.includes('@tanstack/react-query')) return 'query'
           if (
