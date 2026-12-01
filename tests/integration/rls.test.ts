@@ -284,7 +284,7 @@ describe('RLS denial matrix', () => {
       .update({ closes_at: new Date(Date.now() - 1000).toISOString() })
       .eq('id', voteId)
     expect(closeErr).toBeNull()
-    const { error: procErr } = await a.client.rpc('close_expired_votes')
+    const { error: procErr } = await admin.rpc('close_expired_votes')
     expect(procErr).toBeNull()
 
     const { data: vote } = await admin

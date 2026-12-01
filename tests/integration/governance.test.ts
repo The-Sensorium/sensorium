@@ -144,7 +144,7 @@ describe('governance and replacement', () => {
     })
     expect(lateErr?.message).toContain('vote_not_available')
 
-    const { error: procErr } = await initiator.client.rpc('close_expired_votes')
+    const { error: procErr } = await admin.rpc('close_expired_votes')
     expect(procErr).toBeNull()
 
     const { data: vote } = await admin
@@ -192,7 +192,7 @@ describe('governance and replacement', () => {
     // Only one yes cast: below quorum of 3.
     await initiator.client.rpc('vote_on', { p_vote_id: voteId, p_choice: 'yes' })
 
-    await initiator.client.rpc('close_expired_votes')
+    await admin.rpc('close_expired_votes')
 
     const { data: vote } = await admin
       .from('votes')
@@ -227,7 +227,7 @@ describe('governance and replacement', () => {
     for (const m of [initiator, members[1], members[2]]) {
       await m.client.rpc('vote_on', { p_vote_id: voteId, p_choice: 'yes' })
     }
-    await initiator.client.rpc('close_expired_votes')
+    await admin.rpc('close_expired_votes')
 
     const { data: cluster } = await admin
       .from('clusters')
@@ -401,7 +401,7 @@ describe('governance and replacement', () => {
     const before = await countNotes()
     expect(before).toBe(5)
 
-    await members[3].client.rpc('close_expired_votes')
+    await admin.rpc('close_expired_votes')
     expect(await countNotes()).toBe(before)
 
     const { data: vote } = await admin
@@ -760,7 +760,7 @@ describe('governance and replacement', () => {
       .eq('user_id', c1.id)
     expect(expErr).toBeNull()
 
-    await leaver.client.rpc('expire_invitations')
+    await admin.rpc('expire_invitations')
 
     const { data: expired } = await admin
       .from('invitations')
@@ -1309,7 +1309,7 @@ describe('governance and replacement', () => {
     })
     expect(roundErr).toBeNull()
 
-    const { error } = await members[0].client.rpc('close_expired_votes')
+    const { error } = await admin.rpc('close_expired_votes')
     expect(error).toBeNull()
 
     const { data: closed } = await admin

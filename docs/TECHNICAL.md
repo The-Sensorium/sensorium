@@ -261,6 +261,8 @@ All schema lives in `supabase/migrations/` and is **order-dependent**. Migration
 - **Notification retention (0217)**: an hourly `pg_cron` job (`prune_stale_notifications`, :17) deletes stored notifications older than 3 days in 5,000-row batches (capped at 100k per tick), read or unread. This bounds the table and the staff badges without touching chat, posts, reports, or appeals; service role holds execute for manual maintenance.
 - **Manual profile status removed**: live presence (online dots, "here" counts, typing) and the `profile_status` picker were removed from web and mobile. The `profiles.manual_status` column remains in the DB unused; the room keeps a plain member strip with no status indicators.
 
+- **Function privilege lockdown (0218)**: `EXECUTE` is revoked from `PUBLIC` and `anon` on every public function, and from `authenticated` on internal helpers and cron jobs (`notify_staff`, `start_replacement`, `source_candidates`, `maybe_form_cluster`, `close_expired_votes`, and others). Default privileges no longer grant `PUBLIC` execute on new functions, so **every new client-facing RPC needs an explicit `grant execute ... to authenticated`**. `chat-images`, `posts-images`, and `voice-notes` UPDATE/DELETE are limited to the uploader (`owner_id`). `tests/integration/function-privileges.test.ts` guards this.
+
 Every table has **Row Level Security enabled**. The frontend never writes tables directly except through Postgres RPC functions or RLS-permitted inserts. Privileged operations live in `security definer` functions guarded by grants, not by trusting the caller.
 
 ### Scheduled jobs
@@ -355,7 +357,7 @@ Six workflows validate and deploy:
 
 ### Deployments
 
-A **single Vercel project** serves the app. `main` deploys to the Production environment against the production Supabase project; `develop` and every `feature/*` branch deploy to Preview environments against the staging Supabase project. SPA rewrites are defined in `vercel.json`.
+A **single Vercel project** serves the app. `main` deploys to the Production environment against the production Supabase project; `develop` and every `feature/*` branch deploy to Preview environments against the staging Supabase project. SPA rewrites and security headers are defined in `vercel.json`. The Content-Security-Policy ships as `Content-Security-Policy-Report-Only` until violations are reviewed in production; it allows the inline theme script in `index.html` by hash, and `src/csp-config.test.ts` fails if that script changes without updating the hash.
 
 The order matters: migrations land on staging first, are tested there, and only reach production through a `main` release. Feature branches never apply migrations directly; migration SQL lands on staging only when merged into `develop`, and on production when `develop` merges into `main`.
 
