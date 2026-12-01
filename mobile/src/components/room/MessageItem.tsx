@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
@@ -20,7 +20,9 @@ const timeFormatter = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minu
 const SWIPE_REPLY_THRESHOLD = 50
 const SWIPE_REPLY_MAX = 80
 
-export function MessageItem({
+// Memoized: rows in a long, paged chat re-render only when their own props
+// change. Callers must pass stable callbacks and primitive reply props.
+export const MessageItem = memo(function MessageItem({
   message,
   mine,
   author,
@@ -30,7 +32,8 @@ export function MessageItem({
   members,
   showDay,
   showAuthor = true,
-  replyParent,
+  replyAuthorName,
+  replyPreview,
   highlighted,
   onPressReplyParent,
   onToggleMenu,
@@ -46,12 +49,13 @@ export function MessageItem({
   members: MentionMember[]
   showDay: boolean
   showAuthor?: boolean
-  replyParent: { authorName?: string; preview: string } | undefined
+  replyAuthorName?: string
+  replyPreview?: string
   highlighted?: boolean
   onPressReplyParent?(parentId: string): void
-  onToggleMenu(): void
+  onToggleMenu(messageId: string): void
   onToggleReaction(messageId: string, emoji: string): void
-  onReply?(): void
+  onReply?(message: Message): void
 }) {
   const t = useTheme()
   const translateX = useSharedValue(0)
@@ -64,15 +68,17 @@ export function MessageItem({
   }))
 
   const onReplyRef = useRef(onReply)
+  const messageRef = useRef(message)
   useEffect(() => {
     onReplyRef.current = onReply
-  }, [onReply])
+    messageRef.current = message
+  }, [onReply, message])
   const hasReply = onReply !== undefined
   const fireSwipeReply = useCallback(() => {
     const cb = onReplyRef.current
     if (!cb) return
     lightHaptic()
-    cb()
+    cb(messageRef.current)
   }, [])
 
   // Swipe right to reply, following the gesture-handler Pan guide: a wide
@@ -109,7 +115,8 @@ export function MessageItem({
   // visible parent to land on (deleted, muted-hidden, and unfetched parents
   // render fallback text and stay inert).
   const replyParentId = message.reply_to_id ?? null
-  const jumpable = Boolean(replyParentId && replyParent && onPressReplyParent)
+  const jumpable = Boolean(replyParentId && replyPreview !== undefined && onPressReplyParent)
+  const toggleMenu = () => onToggleMenu(message.id)
 
   const avatarSlot = (
     <View style={{ width: 28, flexShrink: 0 }}>
@@ -208,9 +215,9 @@ export function MessageItem({
             accessibilityHint="Shows actions like react, reply, edit, and delete. Swipe right to reply"
             accessibilityActions={[{ name: 'longpress', label: 'Show message actions' }]}
             onAccessibilityAction={(e) => {
-              if (e.nativeEvent.actionName === 'longpress') onToggleMenu()
+              if (e.nativeEvent.actionName === 'longpress') toggleMenu()
             }}
-            onLongPress={onToggleMenu}
+            onLongPress={toggleMenu}
             delayLongPress={350}
             style={{
               backgroundColor: toneMine ? t.chatOutgoing : t.surfaceContainer,
@@ -259,10 +266,10 @@ export function MessageItem({
                 <CornerUpLeft size={14} color={toneMine ? t.onPrimary : t.onSurfaceVariant} strokeWidth={1.5} />
                 <View style={{ flexShrink: 1, flexGrow: 0 }}>
                   <Text style={{ fontSize: 12, fontWeight: '600', color: toneMine ? t.onPrimary : t.onSurfaceVariant }}>
-                    {replyParent?.authorName ?? 'Member'}
+                    {replyAuthorName ?? 'Member'}
                   </Text>
                   <Text style={{ fontSize: 12, color: toneMine ? t.onPrimary : t.onSurfaceVariant, opacity: toneMine ? 0.8 : 1 }} numberOfLines={2}>
-                    {replyParent?.preview ?? 'message'}
+                    {replyPreview ?? 'message'}
                   </Text>
                 </View>
               </Pressable>
@@ -290,7 +297,7 @@ export function MessageItem({
                   <MessageImage
                     path={message.image_url}
                     alt="Shared image"
-                    onLongPress={onToggleMenu}
+                    onLongPress={toggleMenu}
                   />
                 ) : (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
@@ -307,7 +314,7 @@ export function MessageItem({
                 ) : null}
               </>
             ) : gifUrl ? (
-              <MessageGif src={gifUrl} onLongPress={onToggleMenu} />
+              <MessageGif src={gifUrl} onLongPress={toggleMenu} />
             ) : (
               <MentionText content={message.content ?? ''} members={members} mine={mine} />
             )}
@@ -354,4 +361,4 @@ export function MessageItem({
       </View>
     </View>
   )
-}
+})
