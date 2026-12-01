@@ -159,13 +159,20 @@ export function useIsBlocked(userId: string | null | undefined): boolean {
 function invalidateBlockAffected(queryClient: QueryClient, userId: string | null) {
   const keys = [
     ['my-blocks', userId ?? 'signed-out'],
-    ['messages'],
-    ['posts'],
+    ['cluster-messages'],
+    ['cluster-reactions'],
+    ['cluster-reply-targets'],
+    ['cluster-posts'],
+    ['recent-posts'],
+    ['user-posts'],
     ['post-comments'],
-    ['notifications'],
-    ['unread-chat-counts'],
+    ['post-likes'],
+    ['comment-likes'],
     ['post-counts'],
+    ['cluster-signals'],
     ['signal-replies'],
+    ['signal-reply-counts'],
+    ['notifications'],
   ]
   for (const queryKey of keys) void queryClient.invalidateQueries({ queryKey })
 }

@@ -287,6 +287,7 @@ describe('moderation', () => {
   })
 
   it('block inserts and updates the cache optimistically', async () => {
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
     queryClient.setQueryData(['my-blocks', 'u1'], [])
     const { result } = renderHook(() => useBlockUser(), { wrapper })
     result.current.mutate({ targetUserId: 'u2', displayName: 'Bo' })
@@ -294,6 +295,9 @@ describe('moderation', () => {
     expect(queryClient.getQueryData(['my-blocks', 'u1'])).toEqual([
       { blocked_id: 'u2', display_name: 'Bo', avatar_url: '' },
     ])
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['cluster-messages'] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['cluster-posts'] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['notifications'] })
   })
 
   it('block rejects self-block without a network call', async () => {
