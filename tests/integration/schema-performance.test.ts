@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { Client } from 'pg'
 import { dbUrl } from './helpers'
 
-// Guards migration 0219: indexed foreign keys and initplan-friendly policies.
+// Guards migration 0220: indexed foreign keys and initplan-friendly policies.
 describe('schema performance invariants', () => {
   let client: Client
 

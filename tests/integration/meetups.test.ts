@@ -512,4 +512,20 @@ describe('cluster meetups RLS + RPC', () => {
     expect(typed.checked_in_count).toBe(0)
     expect([...typed.going_user_ids].sort()).toEqual([members[1].id, members[2].id].sort())
   })
+
+  it('a slot vote bumps meetups.updated_at so the filtered meetups subscription fires (0221)', async () => {
+    const { members, clusterId } = await wireCluster()
+    const meetupId = await createMeetup(members[0], clusterId)
+    const { data: before } = await admin.from('meetups').select('updated_at').eq('id', meetupId).single()
+    const { data: slots } = await admin.from('meetup_slots').select('id').eq('meetup_id', meetupId).order('starts_at')
+
+    const { error } = await members[1].client.rpc('vote_meetup_slot', {
+      p_meetup_id: meetupId,
+      p_slot_id: (slots as Array<{ id: string }>)[0].id,
+    })
+    expect(error).toBeNull()
+
+    const { data: after } = await admin.from('meetups').select('updated_at').eq('id', meetupId).single()
+    expect(Date.parse(after!.updated_at as string)).toBeGreaterThan(Date.parse(before!.updated_at as string))
+  })
 })

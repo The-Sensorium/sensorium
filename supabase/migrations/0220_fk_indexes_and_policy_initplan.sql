@@ -1,4 +1,4 @@
--- 0219_fk_indexes_and_policy_initplan.sql
+-- 0220_fk_indexes_and_policy_initplan.sql
 -- Performance pass from the 2026-12 review.
 --
 -- 1. Index every public foreign key column that had no index with that column
