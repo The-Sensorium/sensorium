@@ -20,7 +20,7 @@ export interface LegalDocument {
 
 export const TERMS_DOCUMENT: LegalDocument = {
   title: 'Terms of Service',
-  updated: 'August 20, 2026',
+  updated: 'December 1, 2026',
   intro:
     'These Terms govern your use of Sensorium, a social platform that places you into a permanent group of eight people (“clusters”). By signing up you agree to these Terms. You must be at least 18 years old to use the service.',
   sections: [
@@ -132,7 +132,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
 
 export const PRIVACY_DOCUMENT: LegalDocument = {
   title: 'Privacy Policy',
-  updated: 'November 30, 2026',
+  updated: 'December 1, 2026',
   intro:
     'Sensorium connects you with a small, permanent group of people (a “cluster”). This policy explains what personal data Sensorium collects, why, who it shares it with, how long it keeps it, and the choices you have. It covers the Sensorium website, the mobile app, and the services behind them. You must be at least 18 years old to use Sensorium.',
   sections: [
@@ -527,7 +527,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
 
 export const SAFETY_DOCUMENT: LegalDocument = {
   title: 'Child Safety Standards',
-  updated: 'October 11, 2026',
+  updated: 'December 1, 2026',
   intro:
     'Sensorium is for adults only. This page sets out the standards Sensorium applies to child safety, how to report a concern, and what happens after a report.',
   sections: [
