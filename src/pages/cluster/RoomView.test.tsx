@@ -402,6 +402,34 @@ describe('RoomView timeline', () => {
     expect(screen.queryByRole('button', { name: 'Jump to 1 new message' })).not.toBeInTheDocument()
   })
 
+  it('counts only other members messages as new arrivals', async () => {
+    vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(500)
+    hooks.messages.data = [msg({ id: 'm1' })]
+
+    const { rerender } = renderRoom()
+
+    hooks.messages.data = [msg({ id: 'm1' }), msg({ id: 'own-1', author_id: 'u1' })]
+    rerender(makeUi())
+    expect(screen.queryByRole('button', { name: /Jump to .* new message/ })).not.toBeInTheDocument()
+
+    hooks.messages.data = [
+      msg({ id: 'm1' }),
+      msg({ id: 'own-1', author_id: 'u1' }),
+      msg({ id: 'm2', author_id: 'u2' }),
+    ]
+    rerender(makeUi())
+    expect(await screen.findByRole('button', { name: 'Jump to 1 new message' })).toBeInTheDocument()
+
+    hooks.messages.data = [
+      msg({ id: 'm1' }),
+      msg({ id: 'own-1', author_id: 'u1' }),
+      msg({ id: 'm2', author_id: 'u2' }),
+      msg({ id: 'own-2', author_id: 'u1' }),
+    ]
+    rerender(makeUi())
+    expect(screen.getByRole('button', { name: 'Jump to 1 new message' })).toBeInTheDocument()
+  })
+
   it('renders the member strip with member links and no status indicators', () => {
     renderRoom()
     expect(screen.getByRole('link', { name: /View all members/i })).toHaveAttribute(
@@ -552,6 +580,17 @@ describe('RoomView timeline', () => {
         replyToId: undefined,
       }),
     )
+  })
+
+  it('scrolls to the end after a successful send', async () => {
+    const scrollSpy = vi.spyOn(Element.prototype, 'scrollIntoView').mockImplementation(() => {})
+    renderRoom()
+    scrollSpy.mockClear()
+
+    await userEvent.type(screen.getByRole('combobox', { name: 'Message' }), 'mine')
+    await userEvent.keyboard('{Enter}')
+
+    await waitFor(() => expect(scrollSpy).toHaveBeenCalled())
   })
 
   it('attaches the reply target when replying', async () => {

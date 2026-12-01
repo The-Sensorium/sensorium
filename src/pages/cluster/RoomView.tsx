@@ -411,10 +411,16 @@ export function RoomView() {
       return
     }
     if (len > prev) {
-      if (pinnedRef.current) scrollToEnd()
-      else setNewCount((count) => count + (len - prev))
+      if (pinnedRef.current) {
+        scrollToEnd()
+      } else {
+        // Own sends are not arrivals. A batch can mix both, so count only the
+        // messages written by other members.
+        const incoming = list.slice(prev).filter((m) => m.author_id !== userId).length
+        if (incoming > 0) setNewCount((count) => count + incoming)
+      }
     }
-  }, [messages.data])
+  }, [messages.data, userId])
 
   // Offer "Load earlier" once the first page came back full (a full page means
   // there may be older rows). The ref keeps it hidden after history is drained.
@@ -541,6 +547,7 @@ export function RoomView() {
     if (!clusterId) return
     await send.mutateAsync({ clusterId, content, replyToId: replyTo?.id ?? undefined })
     setReplyTo(null)
+    scrollToEnd()
   }
 
   async function persistSendImage(file: File) {
@@ -549,6 +556,7 @@ export function RoomView() {
     try {
       await send.mutateAsync({ clusterId, content: null, imageUrl: path, replyToId: replyTo?.id ?? undefined })
       setReplyTo(null)
+      scrollToEnd()
     } catch (e) {
       // The upload succeeded but the message never landed: reclaim the object so
       // a straggling image isn't left behind (member-scoped delete, migration 0050).
@@ -561,12 +569,14 @@ export function RoomView() {
     if (!clusterId) return
     await send.mutateAsync({ clusterId, content: `gif:${gif.url}`, replyToId: replyTo?.id ?? undefined })
     setReplyTo(null)
+    scrollToEnd()
   }
 
   async function persistSendVoice(draft: VoiceDraft) {
     if (!clusterId) return
     await sendVoice.mutateAsync({ clusterId, draft, replyToId: replyTo?.id ?? undefined })
     setReplyTo(null)
+    scrollToEnd()
   }
 
   async function handleToggleReaction(messageId: string, emoji: string) {
