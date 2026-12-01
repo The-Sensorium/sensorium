@@ -734,10 +734,13 @@ function RoomScreenContent() {
       if (pinnedRef.current) {
         listRef.current?.scrollToOffset({ offset: 0, animated: true })
       } else {
-        setNewCount((c) => c + (len - prev))
+        // Own sends are not arrivals. A batch can mix both, so count only the
+        // messages written by other members.
+        const incoming = list.slice(prev).filter((m) => m.author_id !== userId).length
+        if (incoming > 0) setNewCount((c) => c + incoming)
       }
     }
-  }, [messages.data])
+  }, [messages.data, userId])
 
   useEffect(() => {
     if (exhaustedRef.current) return
@@ -827,6 +830,7 @@ function RoomScreenContent() {
     if (!clusterId) return
     await send.mutateAsync({ clusterId, content, replyToId: replyTo?.id ?? undefined })
     setReplyTo(null)
+    listRef.current?.scrollToOffset({ offset: 0, animated: true })
   }
 
   async function persistSendImage(image: PickedImage, caption: string | null) {
@@ -835,6 +839,7 @@ function RoomScreenContent() {
     try {
       await send.mutateAsync({ clusterId, content: caption, imageUrl: path, replyToId: replyTo?.id ?? undefined })
       setReplyTo(null)
+      listRef.current?.scrollToOffset({ offset: 0, animated: true })
     } catch (e) {
       await deleteChatImage(path).catch(() => {})
       throw e
@@ -845,6 +850,7 @@ function RoomScreenContent() {
     if (!clusterId) return
     await send.mutateAsync({ clusterId, content: `gif:${gif.url}`, replyToId: replyTo?.id ?? undefined })
     setReplyTo(null)
+    listRef.current?.scrollToOffset({ offset: 0, animated: true })
   }
 
   async function persistSendVoice(recording: VoiceRecording) {
@@ -860,6 +866,7 @@ function RoomScreenContent() {
       replyToId: replyTo?.id ?? undefined,
     })
     setReplyTo(null)
+    listRef.current?.scrollToOffset({ offset: 0, animated: true })
   }
 
   async function handleToggleReaction(messageId: string, emoji: string) {
