@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Animated, Pressable, Text, TextInput, View } from 'react-native'
 import { Link, router } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { BellOff, BellRing, ChevronDown, ChevronRight, Flag, LogOut, MonitorSmartphone, Moon, Pencil, ShieldCheck, Sun, Trash2, UserCog } from 'lucide-react-native'
+import { Ban, BellOff, BellRing, ChevronDown, ChevronRight, Flag, LogOut, MonitorSmartphone, Moon, Pencil, ShieldCheck, Sun, Trash2, UserCog } from 'lucide-react-native'
 import { useProfile } from '../../../src/lib/use-profile'
 import { goLogin } from '../../../src/lib/auth-navigation'
 import { requireSupabase } from '../../../src/lib/supabase'
@@ -18,8 +18,6 @@ import {
   type PrefToggle,
 } from '../../../src/features/notifications'
 import { Avatar } from '../../../src/components/Avatar'
-import { BlockButton } from '../../../src/components/BlockButton'
-import { useMyBlocks } from '../../../src/features/moderation'
 import { ConfirmDialog } from '../../../src/components/ConfirmDialog'
 import { useThemeChoice, type ThemeChoice } from '../../../src/lib/theme-choice'
 import { radii, shadowShape } from '../../../src/lib/theme-tokens'
@@ -304,8 +302,6 @@ function AppearanceSection() {
 
 function SafetySection() {
   const t = useTheme()
-  const blocks = useMyBlocks()
-  const blocked = blocks.data ?? []
 
   return (
     <Card>
@@ -327,6 +323,17 @@ function SafetySection() {
             <ChevronRight size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
           </Pressable>
         </Link>
+        <Link href="/settings/blocked" asChild>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Blocked members"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingHorizontal: 20, paddingVertical: 12, minHeight: 48 }}
+          >
+            <Ban size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: t.onSurface }}>Blocked members</Text>
+            <ChevronRight size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+          </Pressable>
+        </Link>
         <Link href="/settings/reports" asChild>
           <Pressable
             accessibilityRole="button"
@@ -339,25 +346,6 @@ function SafetySection() {
           </Pressable>
         </Link>
       </View>
-      {blocked.length > 0 ? (
-        <View style={{ marginTop: 16, gap: 8 }}>
-          <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>Blocked members</Text>
-          {blocked.map((b) => (
-            <View
-              key={b.blocked_id}
-              style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 16, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.md, paddingHorizontal: 16, paddingVertical: 10 }}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-                <Avatar name={b.display_name ?? 'Member'} src={b.avatar_url} size={32} />
-                <Text style={{ fontSize: 14, color: t.onSurface }} numberOfLines={1}>
-                  {b.display_name ?? 'Member'}
-                </Text>
-              </View>
-              <BlockButton targetUserId={b.blocked_id} targetName={b.display_name ?? 'Member'} />
-            </View>
-          ))}
-        </View>
-      ) : null}
     </Card>
   )
 }
