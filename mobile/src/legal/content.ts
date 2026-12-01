@@ -111,7 +111,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: 'These Terms are governed by the laws of India, and the courts of India have exclusive jurisdiction, except where your local consumer law gives you the right to bring a claim where you live.',
+          text: 'These Terms are governed by the laws of the Republic of India. If you live in a country whose consumer law gives you rights that cannot be waived, those rights still apply, and you can bring a claim in your local courts.',
         },
       ],
     },
