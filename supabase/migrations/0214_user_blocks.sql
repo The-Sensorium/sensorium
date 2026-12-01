@@ -37,6 +37,11 @@ create policy "blocks own delete"
 
 grant select, insert, delete on public.user_blocks to authenticated;
 
+-- New tables must opt out of the baseline anon grants explicitly (0113 only
+-- swept the tables that existed then). The app always signs in, so anon gets
+-- nothing.
+revoke all on table public.user_blocks from anon;
+
 -- Symmetric on purpose: one call answers "are these two hidden from each
 -- other", so no call site has to write the OR itself.
 create or replace function public.is_blocked(a uuid, b uuid)
