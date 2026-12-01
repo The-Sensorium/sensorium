@@ -73,7 +73,7 @@ describe('profile visibility by role', () => {
     expect(data).toBeNull()
   })
 
-  it('an unauthenticated caller sees an empty success from the user clusters RPC', async () => {
+  it('an unauthenticated caller is rejected by the user clusters RPC', async () => {
     const u = await onboardedMember('profvis-c')
     const clusterId = await createCluster(admin, { memberIds: [u.id], status: 'active' })
     clusterIds.push(clusterId)
@@ -81,12 +81,11 @@ describe('profile visibility by role', () => {
     const authed = await u.client.rpc('get_my_clusters')
     expect((authed.data ?? []).some((row: { id: string }) => row.id === clusterId)).toBe(true)
 
-    // get_my_clusters is security definer and PUBLIC keeps EXECUTE by default,
-    // so anon runs it but auth.uid() is null: an EMPTY SUCCESS with no error,
-    // indistinguishable from a member who has no clusters. The mobile gate
-    // must never treat this as proof the user is fresh.
+    // anon has no EXECUTE on any public function (0218): a signed-out caller
+    // gets permission denied instead of an empty success that could be
+    // mistaken for a member with no clusters.
     const { data, error } = await anon.rpc('get_my_clusters')
-    expect(error).toBeNull()
-    expect(data ?? []).toEqual([])
+    expect(error?.code).toBe('42501')
+    expect(data).toBeNull()
   })
 })

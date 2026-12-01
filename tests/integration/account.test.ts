@@ -207,9 +207,10 @@ describe('account and moderation', () => {
   it('delete_my_account cannot be used to delete an account without a session', async () => {
     const a = await member('del-anon')
     const anon = anonClient()
-    // The RPC is security definer and fail-closed; anon must be rejected.
+    // anon has no EXECUTE on any public function (0218), so PostgREST rejects
+    // the call before the function's own not_authenticated guard runs.
     const { error } = await anon.rpc('delete_my_account')
-    expect(error?.message).toBe('not_authenticated')
+    expect(error?.code).toBe('42501')
 
     // The account still exists.
     const { data: user } = await admin.auth.admin.getUserById(a.id)

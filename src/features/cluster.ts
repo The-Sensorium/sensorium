@@ -321,22 +321,8 @@ export function useDeleteMessage(clusterId: string | null) {
         )
         void queryClient.invalidateQueries({ queryKey: ['cluster-messages', clusterId] })
         void queryClient.invalidateQueries({ queryKey: ['cluster-reply-targets', clusterId] })
-        // Tell the room explicitly: the postgres_changes UPDATE for a delete
-        // never reaches other members (the deleted row fails their SELECT
-        // policy), so broadcast the removal instead. Best-effort: a missing
-        // or failing broadcast channel must never fail the delete itself.
-        void (async () => {
-          try {
-            const supabase = requireSupabase()
-            await supabase.channel(`cluster:${clusterId}`).send({
-              type: 'broadcast',
-              event: 'message_deleted',
-              payload: { message_id: messageId },
-            })
-          } catch {
-            // ignore broadcast failures
-          }
-        })()
+        // Other members learn about the delete from the message_deleted
+        // broadcast the database sends on the private cluster channel (0219).
       }
     },
   })

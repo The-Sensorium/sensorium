@@ -243,18 +243,13 @@ describe('cluster', () => {
     expect(c.rpc).toHaveBeenCalledWith('delete_message', { p_message_id: 'm1' })
   })
 
-  it('useDeleteMessage broadcasts the removal to the room', async () => {
+  it('useDeleteMessage leaves the room broadcast to the database (0219)', async () => {
     const { result } = renderHook(() => useDeleteMessage('c1'), { wrapper })
     result.current.mutate('m1')
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     const c = requireSupabaseMock.mock.results[0].value
-    await waitFor(() =>
-      expect(c.channel('cluster:c1').send).toHaveBeenCalledWith({
-        type: 'broadcast',
-        event: 'message_deleted',
-        payload: { message_id: 'm1' },
-      }),
-    )
+    expect(c.rpc).toHaveBeenCalledWith('delete_message', { p_message_id: 'm1' })
+    expect(c.channel).not.toHaveBeenCalled()
   })
 
   it('useDeleteMessage reclaims the image object of a soft-deleted message', async () => {

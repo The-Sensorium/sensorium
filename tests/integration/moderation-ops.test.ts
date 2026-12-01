@@ -94,7 +94,7 @@ describe('ops health and limits (phase 8)', () => {
   it('SLA watch notifies once per breached report', async () => {
     const reporter = await member('op-rep2')
     const target = await member('op-tgt2')
-    const mod = await moderator('op-mod2')
+    await moderator('op-mod2')
     const clusterId = await createCluster(admin, { memberIds: [reporter.id, target.id] })
     clusterIds.push(clusterId)
 
@@ -105,11 +105,11 @@ describe('ops health and limits (phase 8)', () => {
     })
     await admin.from('reports').update({ due_at: new Date(Date.now() - 3_600_000).toISOString() }).eq('id', reportId as string)
 
-    const { data: first, error } = await mod.client.rpc('detect_moderation_sla_breaches')
+    const { data: first, error } = await admin.rpc('detect_moderation_sla_breaches')
     expect(error).toBeNull()
     expect(first).toBeGreaterThanOrEqual(1)
 
-    const { data: second } = await mod.client.rpc('detect_moderation_sla_breaches')
+    const { data: second } = await admin.rpc('detect_moderation_sla_breaches')
     expect(second).toBe(0)
 
     const flagged = await admin.from('reports').select('sla_breach_notified_at').eq('id', reportId as string).single()

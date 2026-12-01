@@ -55,10 +55,16 @@ describe('blocking', () => {
     const b = await member('block-sym-b')
     await block(b, a)
 
-    const { data: forward } = await a.client.rpc('is_blocked', { a: a.id, b: b.id })
-    const { data: reverse } = await a.client.rpc('is_blocked', { a: b.id, b: a.id })
+    // is_blocked is service-only since 0219; members ask through the
+    // caller-scoped wrapper, which sees a block in either direction.
+    const { data: forward } = await admin.rpc('is_blocked', { a: a.id, b: b.id })
+    const { data: reverse } = await admin.rpc('is_blocked', { a: b.id, b: a.id })
     expect(forward).toBe(true)
     expect(reverse).toBe(true)
+    const { data: asBlocked } = await a.client.rpc('caller_is_blocked_with', { p_other: b.id })
+    const { data: asBlocker } = await b.client.rpc('caller_is_blocked_with', { p_other: a.id })
+    expect(asBlocked).toBe(true)
+    expect(asBlocker).toBe(true)
   })
 
   it('hides messages in both directions and restores on unblock', async () => {

@@ -260,7 +260,7 @@ describe('introductions and social', () => {
     })
     expect(submitErr).toBeNull()
 
-    const { error } = await completer.client.rpc('check_intro_deadlines')
+    const { error } = await admin.rpc('check_intro_deadlines')
     expect(error).toBeNull()
 
     const { data: slackRow } = await admin
