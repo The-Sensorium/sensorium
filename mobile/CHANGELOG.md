@@ -18,6 +18,7 @@ release) for the release ritual.
 
 ### Fixed
 
+- Scrolling a cluster chat is smoother after loading earlier messages several times.
 - Sending a message now scrolls the room to your new message.
 - Your own messages no longer count as new messages in the room badge.
 - Cluster chat no longer sometimes leaves the message box behind after the system Back gesture, returning from the app switcher, or swiping back out of and into a room.

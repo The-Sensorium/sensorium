@@ -62,6 +62,7 @@ import { errorHaptic, lightHaptic, successHaptic } from '../../../../src/lib/hap
 import { useClusterChannel } from '../../../../src/features/realtime'
 import { Composer, type PickedImage } from '../../../../src/components/room/Composer'
 import { replyPreviewForMessage, useSendVoiceNote } from '../../../../src/features/voice-notes'
+import { useStableCallback } from '../../../../src/lib/use-stable-callback'
 import type { VoiceRecording } from '../../../../src/components/room/VoiceRecorder'
 import { IntroChecklistBanner } from '../../../../src/components/IntroChecklistBanner'
 import { MeetupEntry } from '../../../../src/components/meetups/MeetupEntry'
@@ -79,6 +80,9 @@ import { ClusterMenu } from '../../../../src/components/ClusterMenu'
 import { ClusterThemeProvider, useProvidedAppearanceId, useClusterComposerSurface, useClusterOnAccent, useClusterAccentText } from '../../../../src/lib/cluster-theme'
 import { radii } from '../../../../src/lib/theme-tokens'
 import { useTheme } from '../../../../src/lib/use-theme'
+
+// Shared empty list so rows without reactions keep a stable prop.
+const NO_REACTIONS: Reaction[] = []
 
 type TimelineItem =
   | { kind: 'message'; data: Message }
@@ -425,6 +429,25 @@ function RoomScreenContent() {
     setEditingId(null)
     setReplyTo(m)
   }
+
+  // Stable handlers for the memoized MessageItem rows: inline closures made
+  // every mounted row re-render on each room render, which janked scrolling
+  // once several pages of history were loaded.
+  const toggleMessageMenu = useStableCallback((messageId: string) => {
+    if (menuFor === messageId) {
+      setMenuFor(null)
+    } else {
+      // The sheet shares the window, but a focused composer would sit under
+      // it, so dismiss the keyboard first.
+      Keyboard.dismiss()
+      setMenuFor(messageId)
+    }
+  })
+  const toggleMessageReaction = useStableCallback((messageId: string, emoji: string) => {
+    void handleToggleReaction(messageId, emoji)
+  })
+  const replyToMessage = useStableCallback((m: Message) => startReply(m))
+  const jumpToReplyParent = useStableCallback((parentId: string) => handleJumpToReply(parentId))
 
   async function handleCopyMessage() {
     if (!menuCopyText) return
@@ -1432,6 +1455,9 @@ function RoomScreenContent() {
                 }
                 const m = item.data
                 const messageMuted = isMutedAuthor(mutedSet, m.author_id)
+                const parent = replyById.get(m.reply_to_id ?? '')
+                const quote =
+                  parent && !isMutedAuthor(mutedSet, parent.author_id) ? replyPreview(parent) : undefined
                 if (messageMuted && !revealed.has(m.id)) {
                   return (
                     <MutedPlaceholder
@@ -1454,30 +1480,18 @@ function RoomScreenContent() {
                     mine={m.author_id === userId}
                     author={memberMap.get(m.author_id)}
                     clusterId={clusterId}
-                    reactions={reactionsByMessage.get(m.id) ?? []}
+                    reactions={reactionsByMessage.get(m.id) ?? NO_REACTIONS}
                     myReactionKeys={myReactionKeys}
                     members={parseMembers}
                     showDay={showDay}
                     showAuthor={showAuthor}
                     highlighted={jumpHighlightId === m.id}
-                    replyParent={(() => {
-                      const parent = replyById.get(m.reply_to_id ?? '')
-                      if (parent && isMutedAuthor(mutedSet, parent.author_id)) return undefined
-                      return replyPreview(parent)
-                    })()}
-                    onPressReplyParent={handleJumpToReply}
-                    onToggleMenu={() => {
-                      if (menuFor === m.id) {
-                        setMenuFor(null)
-                      } else {
-                        // The sheet shares the window, but a focused composer
-                        // would sit under it, so dismiss the keyboard first.
-                        Keyboard.dismiss()
-                        setMenuFor(m.id)
-                      }
-                    }}
-                    onToggleReaction={(messageId, emoji) => void handleToggleReaction(messageId, emoji)}
-                    onReply={() => startReply(m)}
+                    replyAuthorName={quote?.authorName}
+                    replyPreview={quote?.preview}
+                    onPressReplyParent={jumpToReplyParent}
+                    onToggleMenu={toggleMessageMenu}
+                    onToggleReaction={toggleMessageReaction}
+                    onReply={replyToMessage}
                     />
                   </View>
                 )
