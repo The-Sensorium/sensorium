@@ -11,6 +11,13 @@ vi.mock('./MuteButton', () => ({
     </button>
   ),
 }))
+vi.mock('./BlockButton', () => ({
+  BlockButton: ({ targetName }: { targetName: string }) => (
+    <button type="button" role="menuitem">
+      Block {targetName}
+    </button>
+  ),
+}))
 
 const member = { id: 'm1', display_name: 'Bo' }
 

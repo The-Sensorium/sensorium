@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Animated, Pressable, Text, TextInput, View } from 'react-native'
 import { Link, router } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { BellOff, BellRing, ChevronDown, ChevronRight, Flag, LogOut, MonitorSmartphone, Moon, Pencil, ShieldCheck, Sun, Trash2, UserCog } from 'lucide-react-native'
+import { Ban, BellOff, BellRing, ChevronDown, ChevronRight, Flag, LogOut, MonitorSmartphone, Moon, Pencil, ShieldCheck, Sun, Trash2, UserCog } from 'lucide-react-native'
 import { useProfile } from '../../../src/lib/use-profile'
 import { goLogin } from '../../../src/lib/auth-navigation'
 import { requireSupabase } from '../../../src/lib/supabase'
@@ -320,6 +320,17 @@ function SafetySection() {
           >
             <BellOff size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
             <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: t.onSurface }}>Muted members</Text>
+            <ChevronRight size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+          </Pressable>
+        </Link>
+        <Link href="/settings/blocked" asChild>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Blocked members"
+            style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingHorizontal: 20, paddingVertical: 12, minHeight: 48 }}
+          >
+            <Ban size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: t.onSurface }}>Blocked members</Text>
             <ChevronRight size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
           </Pressable>
         </Link>

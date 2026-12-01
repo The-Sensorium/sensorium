@@ -18,7 +18,7 @@ export interface LegalDocument {
 
 export const TERMS_DOCUMENT: LegalDocument = {
   title: 'Terms of Service',
-  updated: 'August 20, 2026',
+  updated: 'December 1, 2026',
   intro:
     'These Terms govern your use of Sensorium, a social platform that places you into a permanent group of eight people (“clusters”). By signing up you agree to these Terms. You must be at least 18 years old to use the service.',
   sections: [
@@ -109,7 +109,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: 'These Terms are governed by the laws of India, and the courts of India have exclusive jurisdiction, except where your local consumer law gives you the right to bring a claim where you live.',
+          text: 'These Terms are governed by the laws of the Republic of India. If you live in a country whose consumer law gives you rights that cannot be waived, those rights still apply, and you can bring a claim in your local courts.',
         },
       ],
     },
@@ -130,7 +130,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
 
 export const PRIVACY_DOCUMENT: LegalDocument = {
   title: 'Privacy Policy',
-  updated: 'November 30, 2026',
+  updated: 'December 1, 2026',
   intro:
     'Sensorium connects you with a small, permanent group of people (a “cluster”). This policy explains what personal data Sensorium collects, why, who it shares it with, how long it keeps it, and the choices you have. It covers the Sensorium website, the mobile app, and the services behind them. You must be at least 18 years old to use Sensorium.',
   sections: [
@@ -525,7 +525,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
 
 export const SAFETY_DOCUMENT: LegalDocument = {
   title: 'Child Safety Standards',
-  updated: 'October 11, 2026',
+  updated: 'December 1, 2026',
   intro:
     'Sensorium is for adults only. This page sets out the standards Sensorium applies to child safety, how to report a concern, and what happens after a report.',
   sections: [
@@ -574,7 +574,16 @@ export const SAFETY_DOCUMENT: LegalDocument = {
       ],
     },
     {
-      title: '5. Contact',
+      title: '5. Prohibited content',
+      blocks: [
+        {
+          kind: 'p',
+          text: 'Child sexual abuse and exploitation (CSAE), including the sharing, solicitation, or sexualization of minors and any child sexual abuse material (CSAM), is prohibited on Sensorium. Sensorium removes CSAM after it obtains actual knowledge of it, under these standards and applicable law.',
+        },
+      ],
+    },
+    {
+      title: '6. Contact',
       blocks: [
         {
           kind: 'email',
@@ -582,15 +591,6 @@ export const SAFETY_DOCUMENT: LegalDocument = {
           address: 'support@thesensoriumapp.com',
           after:
             '. This contact can speak to Sensorium’s enforcement and review procedures and take action.',
-        },
-      ],
-    },
-    {
-      title: '6. Prohibited content',
-      blocks: [
-        {
-          kind: 'p',
-          text: 'Child sexual abuse and exploitation (CSAE), including the sharing, solicitation, or sexualization of minors and any child sexual abuse material (CSAM), is prohibited on Sensorium. Sensorium removes CSAM after it obtains actual knowledge of it, under these standards and applicable law.',
         },
       ],
     },
