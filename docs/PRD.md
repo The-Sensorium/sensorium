@@ -506,6 +506,10 @@ Preferences are stored per cluster, so a member can quiet one cluster without
 muting the rest. This resolves the earlier open question about per-cluster
 settings.
 
+Notifications are kept for 3 days. Older rows are pruned automatically, so the
+center (newest 100) and the unread badge only reflect the last 3 days. Clear
+all removes everything immediately.
+
 ---
 ## Discovery
 

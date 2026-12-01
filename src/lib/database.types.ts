@@ -3567,6 +3567,7 @@ export type Database = {
         Returns: undefined
       }
       progress_replacements: { Args: never; Returns: undefined }
+      prune_stale_notifications: { Args: never; Returns: undefined }
       pump_meetup_reminders: { Args: never; Returns: undefined }
       pump_outbound_emails: { Args: never; Returns: undefined }
       pump_push_notifications: { Args: never; Returns: undefined }

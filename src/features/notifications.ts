@@ -10,7 +10,7 @@ export type NotificationType = Database['public']['Enums']['notification_type']
 export type MyNotification = Database['public']['Functions']['get_my_notifications']['Returns'][number]
 export type NotificationPrefs = NotificationPrefsRow
 
-/** The caller's notifications, newest first, already filtered by their prefs. Plain chat is excluded (unread lives on the cluster cards); only mentions and other events show here. Includes recent read history; only Clear all removes the list. */
+/** The caller's notifications, newest first, already filtered by their prefs. Plain chat is excluded (unread lives on the cluster cards); only mentions and other events show here. Includes read history up to the 3-day retention window; Clear all empties it early. */
 export function useMyNotifications(enabled = true) {
   const auth = useAuth()
   const userId = auth.state === 'signedIn' ? auth.userId : null
@@ -140,7 +140,7 @@ function useNotificationsQueryKeys() {
   return userId ? (['notifications', userId] as const) : null
 }
 
-/** Mark a single notification read (RLS: own row). The row stays visible as read history. */
+/** Mark a single notification read (RLS: own row). The row stays visible as read history until it ages out. */
 export function useMarkNotificationRead() {
   const queryClient = useQueryClient()
   const key = useNotificationsQueryKeys()
@@ -163,7 +163,7 @@ export function useMarkNotificationRead() {
   })
 }
 
-/** Mark all of the caller's notifications read (rows stay as read history), plus chat in every cluster. */
+/** Mark all of the caller's notifications read (rows stay as read history until they age out), plus chat in every cluster. */
 export function useMarkAllNotificationsRead() {
   const queryClient = useQueryClient()
 

@@ -26,6 +26,7 @@ release) for the release ritual.
 
 ### Changed
 
+- Notifications older than 3 days are now removed automatically, keeping your notification list focused on recent activity.
 - Delete account and Leave cluster entry buttons are now neutral; red stays on the confirmation action, plus in destructive menus and sheets.
 
 ## [1.2.0]
