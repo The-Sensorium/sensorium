@@ -574,7 +574,16 @@ export const SAFETY_DOCUMENT: LegalDocument = {
       ],
     },
     {
-      title: '5. Contact',
+      title: '5. Prohibited content',
+      blocks: [
+        {
+          kind: 'p',
+          text: 'Child sexual abuse and exploitation (CSAE), including the sharing, solicitation, or sexualization of minors and any child sexual abuse material (CSAM), is prohibited on Sensorium. Sensorium removes CSAM after it obtains actual knowledge of it, under these standards and applicable law.',
+        },
+      ],
+    },
+    {
+      title: '6. Contact',
       blocks: [
         {
           kind: 'email',
@@ -582,15 +591,6 @@ export const SAFETY_DOCUMENT: LegalDocument = {
           address: 'support@thesensoriumapp.com',
           after:
             '. This contact can speak to Sensorium’s enforcement and review procedures and take action.',
-        },
-      ],
-    },
-    {
-      title: '6. Prohibited content',
-      blocks: [
-        {
-          kind: 'p',
-          text: 'Child sexual abuse and exploitation (CSAE), including the sharing, solicitation, or sexualization of minors and any child sexual abuse material (CSAM), is prohibited on Sensorium. Sensorium removes CSAM after it obtains actual knowledge of it, under these standards and applicable law.',
         },
       ],
     },
