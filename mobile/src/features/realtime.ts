@@ -685,22 +685,10 @@ export function useClusterChannel(clusterId: string | null) {  const queryClient
           void patchCallParticipants(queryClient, payload.old as { call_id: string })
         },
       )
+      // Child writes (slots, votes, RSVPs, feedback) bump meetups.updated_at
+      // (0221), so this one filtered subscription covers them all.
       .on('postgres_changes', { event: '*', schema: 'public', table: 'meetups', filter: `cluster_id=eq.${clusterId}` }, () => {
         void queryClient.invalidateQueries({ queryKey: ['cluster-meetups', clusterId] })
-        void queryClient.invalidateQueries({ queryKey: ['meetup-state'] })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meetup_slots' }, () => {
-        void queryClient.invalidateQueries({ queryKey: ['cluster-meetups', clusterId] })
-        void queryClient.invalidateQueries({ queryKey: ['meetup-state'] })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meetup_votes' }, () => {
-        void queryClient.invalidateQueries({ queryKey: ['cluster-meetups', clusterId] })
-        void queryClient.invalidateQueries({ queryKey: ['meetup-state'] })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meetup_rsvps' }, () => {
-        void queryClient.invalidateQueries({ queryKey: ['meetup-state'] })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meetup_feedback' }, () => {
         void queryClient.invalidateQueries({ queryKey: ['meetup-state'] })
       })
       .subscribe((status, err) => {

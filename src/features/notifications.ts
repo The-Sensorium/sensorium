@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useAuth } from '../app/auth-context'
 import type { Database } from '../lib/database.types'
 import { requireSupabase } from '../lib/supabase'
+import { useMyClusters } from './matching'
 
 type NotificationRow = Database['public']['Tables']['notifications']['Row']
 type NotificationPrefsRow = Database['public']['Tables']['notification_prefs']['Row']
@@ -344,48 +345,49 @@ export function useUpsertNotificationPrefs() {
   })
 }
 
+/** Realtime `in` filters accept at most 100 values. */
+const MAX_FILTER_VALUES = 100
+
 /**
- * Subscribes to the signed-in user's realtime channel (docs 04 §1): notification
- * INSERT bumps the badge + list; invitation INSERT refreshes the Home banner.
- * Plain chat writes no notification row and is excluded from the badge (counts
- * come from get_unread_chat_counts), so message INSERTs bump only the counts
- * or cross-cluster chat only appears on poll/focus. Mentions still reach the
- * list + badge through the notifications INSERT handler below. The server
- * scopes message events by RLS (active members of unlocked clusters), so a
- * client only receives its own clusters, not every message DB-wide. Those
- * bumps are throttled: each one runs a security-definer RPC, so a chat burst
- * would otherwise fan out a refetch per message per member. The first event
- * bumps immediately and a trailing bump runs if more arrived during the 300ms
- * window. The per-cluster channel (useClusterChannel) additionally bumps
+ * Builds the `cluster_id=in.(...)` filter for the user's clusters, or null when
+ * there is nothing to subscribe to. Sorted so the filter (and the effect that
+ * owns the channel) only changes when membership does.
+ */
+export function clusterInFilter(clusterIds: readonly string[]): string | null {
+  const ids = [...new Set(clusterIds)].sort().slice(0, MAX_FILTER_VALUES)
+  return ids.length ? `cluster_id=in.(${ids.join(',')})` : null
+}
+
+/**
+ * Subscribes to the signed-in user's realtime channels (docs 04 §1):
+ * notification INSERT bumps the badge + list; invitation INSERT refreshes the
+ * Home banner. Plain chat writes no notification row and is excluded from the
+ * badge (counts come from get_unread_chat_counts), so message INSERTs bump only
+ * the counts or cross-cluster chat only appears on poll/focus. Mentions still
+ * reach the list + badge through the notifications INSERT handler below.
+ *
+ * Message and post INSERTs are filtered to the user's own clusters
+ * (clusterInFilter). Realtime authorizes every change against RLS once per
+ * matching subscriber, so an unfiltered subscription made each insert cost an
+ * RLS check for every connected user on the platform. RLS still applies on top.
+ * The cluster channel resubscribes when membership changes (my-clusters is
+ * invalidated by the replacement / cluster_formed notifications below).
+ *
+ * Chat bumps are throttled: each one runs a security-definer RPC, so a chat
+ * burst would otherwise fan out a refetch per message per member. The first
+ * event bumps immediately and a trailing bump runs if more arrived during the
+ * 300ms window. The per-cluster channel (useClusterChannel) additionally bumps
  * viewers of that cluster; the 60s background-paused poll heals a dropped
  * event. Mount once in the app shell.
  */
 export function useNotificationsChannel(userId: string | null) {
   const queryClient = useQueryClient()
+  const myClusters = useMyClusters(userId !== null)
+  const clusterFilter = clusterInFilter((myClusters.data ?? []).map((c) => c.cluster.id))
 
   useEffect(() => {
     if (!userId) return
     const supabase = requireSupabase()
-
-    let chatCooldown: ReturnType<typeof setTimeout> | null = null
-    let chatPending = false
-    const bumpChat = (payload?: { new?: { author_id?: unknown } }) => {
-      // Own sends can never change our unread (author_id <> auth.uid() in the
-      // counts RPC), so skip the security-definer refetch.
-      if (payload?.new?.author_id === userId) return
-      if (chatCooldown !== null) {
-        chatPending = true
-        return
-      }
-      void queryClient.invalidateQueries({ queryKey: ['notifications', 'unread-chat'] })
-      chatCooldown = setTimeout(() => {
-        chatCooldown = null
-        if (chatPending) {
-          chatPending = false
-          bumpChat()
-        }
-      }, 300)
-    }
 
     const channel = supabase
       .channel(`user:${userId}`)
@@ -418,16 +420,6 @@ export function useNotificationsChannel(userId: string | null) {
           }
         },
       )
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, bumpChat)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'posts' },
-        () => {
-          // New posts bump the mobile Posts tab badge. RLS scopes the event to
-          // the caller's active clusters; own posts are excluded by the count.
-          void queryClient.invalidateQueries({ queryKey: ['posts', 'new-count'] })
-        },
-      )
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'invitations', filter: `user_id=eq.${userId}` },
@@ -438,10 +430,53 @@ export function useNotificationsChannel(userId: string | null) {
       .subscribe()
 
     return () => {
-      if (chatCooldown !== null) clearTimeout(chatCooldown)
       supabase.removeChannel(channel)
     }
   }, [userId, queryClient])
+
+  useEffect(() => {
+    if (!userId || !clusterFilter) return
+    const supabase = requireSupabase()
+
+    let chatCooldown: ReturnType<typeof setTimeout> | null = null
+    let chatPending = false
+    const bumpChat = (payload?: { new?: { author_id?: unknown } }) => {
+      // Own sends can never change our unread (author_id <> auth.uid() in the
+      // counts RPC), so skip the security-definer refetch.
+      if (payload?.new?.author_id === userId) return
+      if (chatCooldown !== null) {
+        chatPending = true
+        return
+      }
+      void queryClient.invalidateQueries({ queryKey: ['notifications', 'unread-chat'] })
+      chatCooldown = setTimeout(() => {
+        chatCooldown = null
+        if (chatPending) {
+          chatPending = false
+          bumpChat()
+        }
+      }, 300)
+    }
+
+    const channel = supabase
+      .channel(`user-clusters:${userId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: clusterFilter }, bumpChat)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'posts', filter: clusterFilter },
+        () => {
+          // New posts bump the mobile Posts tab badge; own posts are excluded
+          // by the count.
+          void queryClient.invalidateQueries({ queryKey: ['posts', 'new-count'] })
+        },
+      )
+      .subscribe()
+
+    return () => {
+      if (chatCooldown !== null) clearTimeout(chatCooldown)
+      supabase.removeChannel(channel)
+    }
+  }, [userId, clusterFilter, queryClient])
 }
 
 /** Where a notification should deep-link when tapped (null = no navigation). */

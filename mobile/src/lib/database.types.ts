@@ -769,6 +769,7 @@ export type Database = {
           started_at: string | null
           starts_at: string | null
           status: Database["public"]["Enums"]["meetup_status"]
+          updated_at: string
           voting_closes_at: string
           week_label: string | null
         }
@@ -788,6 +789,7 @@ export type Database = {
           started_at?: string | null
           starts_at?: string | null
           status?: Database["public"]["Enums"]["meetup_status"]
+          updated_at?: string
           voting_closes_at: string
           week_label?: string | null
         }
@@ -807,6 +809,7 @@ export type Database = {
           started_at?: string | null
           starts_at?: string | null
           status?: Database["public"]["Enums"]["meetup_status"]
+          updated_at?: string
           voting_closes_at?: string
           week_label?: string | null
         }
@@ -2761,6 +2764,7 @@ export type Database = {
           started_at: string | null
           starts_at: string | null
           status: Database["public"]["Enums"]["meetup_status"]
+          updated_at: string
           voting_closes_at: string
           week_label: string | null
         }[]
