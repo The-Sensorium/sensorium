@@ -10,6 +10,7 @@ import {
   notificationTarget,
   PREF_LABELS,
   PREF_TOGGLES,
+  clusterInFilter,
   timeAgo,
   useClearAllNotifications,
   useMarkAllNotificationsRead,
@@ -27,6 +28,10 @@ import {
 import type { MyNotification } from './notifications'
 
 vi.mock('../lib/supabase', () => ({ requireSupabase: vi.fn() }))
+const myClusterIds = vi.hoisted(() => ({ value: ['c2', 'c1'] as string[] }))
+vi.mock('./matching', () => ({
+  useMyClusters: () => ({ data: myClusterIds.value.map((id) => ({ cluster: { id } })) }),
+}))
 vi.mock('../app/auth-context', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../app/auth-context')>()
   return {
@@ -364,7 +369,8 @@ describe('useNotificationsChannel', () => {
 
     const { unmount } = renderHook(() => useNotificationsChannel('u1'), { wrapper })
     expect(client.channel).toHaveBeenCalledWith('user:u1')
-    expect(channelMock.subscribe).toHaveBeenCalledTimes(1)
+    expect(client.channel).toHaveBeenCalledWith('user-clusters:u1')
+    expect(channelMock.subscribe).toHaveBeenCalledTimes(2)
     expect(channelMock.on).toHaveBeenCalledWith(
       'postgres_changes',
       expect.objectContaining({ table: 'notifications' }),
@@ -378,7 +384,48 @@ describe('useNotificationsChannel', () => {
     const tables = channelMock.on.mock.calls.map((c) => (c[1] as { table?: string }).table)
     expect(tables).toContain('messages')
     unmount()
-    expect(removeChannel).toHaveBeenCalledTimes(1)
+    expect(removeChannel).toHaveBeenCalledTimes(2)
+  })
+
+  it('filters message and post INSERTs to the user clusters', () => {
+    const channelMock = {
+      on: vi.fn(() => channelMock),
+      subscribe: vi.fn(() => ({})),
+    }
+    const client = {
+      channel: vi.fn(() => channelMock),
+      removeChannel: vi.fn(),
+    } as unknown as SupabaseClient
+    requireSupabaseMock.mockReturnValue(client)
+
+    renderHook(() => useNotificationsChannel('u1'), { wrapper })
+    for (const table of ['messages', 'posts']) {
+      const call = channelMock.on.mock.calls.find((c) => (c[1] as { table?: string }).table === table)
+      expect((call![1] as { filter?: string }).filter).toBe('cluster_id=in.(c1,c2)')
+    }
+  })
+
+  it('skips the cluster channel when the user has no clusters', () => {
+    myClusterIds.value = []
+    try {
+      const channelMock = {
+        on: vi.fn(() => channelMock),
+        subscribe: vi.fn(() => ({})),
+      }
+      const client = {
+        channel: vi.fn(() => channelMock),
+        removeChannel: vi.fn(),
+      } as unknown as SupabaseClient
+      requireSupabaseMock.mockReturnValue(client)
+
+      renderHook(() => useNotificationsChannel('u1'), { wrapper })
+      expect(client.channel).toHaveBeenCalledTimes(1)
+      const tables = channelMock.on.mock.calls.map((c) => (c[1] as { table?: string }).table)
+      expect(tables).not.toContain('messages')
+      expect(tables).not.toContain('posts')
+    } finally {
+      myClusterIds.value = ['c2', 'c1']
+    }
   })
 
   it('bumps notifications on notification INSERT', async () => {
@@ -574,5 +621,20 @@ describe('useNotificationsChannel', () => {
     expect(spy).not.toHaveBeenCalledWith({ queryKey: ['my-clusters', 'u1'] })
     expect(spy).not.toHaveBeenCalledWith({ queryKey: ['created-pending-invites', 'c1'] })
     expect(spy).not.toHaveBeenCalledWith({ queryKey: ['eligible-comembers', 'u1'] })
+  })
+})
+
+describe('clusterInFilter', () => {
+  it('builds a sorted, de-duplicated in filter', () => {
+    expect(clusterInFilter(['b', 'a', 'b'])).toBe('cluster_id=in.(a,b)')
+  })
+
+  it('returns null for no clusters', () => {
+    expect(clusterInFilter([])).toBeNull()
+  })
+
+  it('caps the filter at 100 values', () => {
+    const ids = Array.from({ length: 150 }, (_, i) => String(i).padStart(3, '0'))
+    expect(clusterInFilter(ids)!.split(',')).toHaveLength(100)
   })
 })

@@ -230,8 +230,10 @@ export function useClusterChannel(clusterId: string | null) {
     const votesKey = ['cluster-votes', clusterId]
     const postsKey = ['cluster-posts', clusterId]
 
+    // Private: only active members may join (realtime.messages policy, 0219),
+    // and only the database broadcasts message_deleted.
     const channel = supabase
-      .channel(`cluster:${clusterId}`)
+      .channel(`cluster:${clusterId}`, { config: { private: true } })
       .on(
         'postgres_changes',
         {
@@ -267,8 +269,8 @@ export function useClusterChannel(clusterId: string | null) {
       )
       .on('broadcast', { event: 'message_deleted' }, ({ payload }) => {
         // Soft-deletes never arrive as postgres_changes: the deleted row fails
-        // the SELECT policy, so the server filters the event out. The deleter
-        // broadcasts explicitly instead (see useDeleteMessage).
+        // the SELECT policy, so the server filters the event out. The database
+        // broadcasts message_deleted on this private channel instead (0219).
         const id = (payload as { message_id?: unknown } | null)?.message_id
         if (typeof id === 'string') {
           queryClient.setQueryData<Message[]>(messagesKey, (cur) =>
@@ -611,26 +613,14 @@ export function useClusterChannel(clusterId: string | null) {
       )
       .on(
         'postgres_changes',
+        // Child writes (slots, votes, RSVPs, feedback) bump meetups.updated_at
+        // (0221), so this one filtered subscription covers them all.
         { event: '*', schema: 'public', table: 'meetups', filter: `cluster_id=eq.${clusterId}` },
         () => {
           void queryClient.invalidateQueries({ queryKey: ['cluster-meetups', clusterId] })
           void queryClient.invalidateQueries({ queryKey: ['meetup-state'] })
         },
       )
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meetup_slots' }, () => {
-        void queryClient.invalidateQueries({ queryKey: ['cluster-meetups', clusterId] })
-        void queryClient.invalidateQueries({ queryKey: ['meetup-state'] })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meetup_votes' }, () => {
-        void queryClient.invalidateQueries({ queryKey: ['cluster-meetups', clusterId] })
-        void queryClient.invalidateQueries({ queryKey: ['meetup-state'] })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meetup_rsvps' }, () => {
-        void queryClient.invalidateQueries({ queryKey: ['meetup-state'] })
-      })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'meetup_feedback' }, () => {
-        void queryClient.invalidateQueries({ queryKey: ['meetup-state'] })
-      })
       .subscribe((status, err) => {
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
           console.warn('Cluster channel subscribe failed', clusterId, status, err)

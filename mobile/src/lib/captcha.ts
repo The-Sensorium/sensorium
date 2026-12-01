@@ -39,3 +39,11 @@ export function isAllowedChallengeNavigation(url: string, allowedOrigin: string)
     return false
   }
 }
+
+export function isSafeExternalUrl(url: string): boolean {
+  try {
+    return new URL(url).protocol === 'https:'
+  } catch {
+    return false
+  }
+}

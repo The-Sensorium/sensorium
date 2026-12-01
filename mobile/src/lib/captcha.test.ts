@@ -81,3 +81,15 @@ describe('isAllowedChallengeNavigation', () => {
     expect(isAllowedChallengeNavigation('not a url', origin)).toBe(false)
   })
 })
+
+describe('isSafeExternalUrl', () => {
+  it('allows only https links out of the challenge page', async () => {
+    const { isSafeExternalUrl } = await helpers()
+    expect(isSafeExternalUrl('https://www.cloudflare.com/privacypolicy/')).toBe(true)
+    expect(isSafeExternalUrl('http://example.com')).toBe(false)
+    expect(isSafeExternalUrl('intent://scan/#Intent;scheme=zxing;end')).toBe(false)
+    expect(isSafeExternalUrl('sensorium://settings')).toBe(false)
+    expect(isSafeExternalUrl('tel:123')).toBe(false)
+    expect(isSafeExternalUrl('not a url')).toBe(false)
+  })
+})

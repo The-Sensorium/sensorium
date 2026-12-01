@@ -18,6 +18,9 @@ release) for the release ritual.
 
 ### Fixed
 
+- Scrolling a cluster chat is smoother after loading earlier messages several times.
+- Sending a message now scrolls the room to your new message.
+- Your own messages no longer count as new messages in the room badge.
 - Cluster chat no longer sometimes leaves the message box behind after the system Back gesture, returning from the app switcher, or swiping back out of and into a room.
 - In-call chat now follows the keyboard smoothly instead of jumping after the keyboard has finished opening.
 - Destructive icon badges no longer show as solid red squares in dark mode; Leave cluster, Replace a member, and the restricted account badge now use a soft red tint like the web app.
@@ -26,6 +29,7 @@ release) for the release ritual.
 
 ### Changed
 
+- Notifications older than 3 days are now removed automatically, keeping your notification list focused on recent activity.
 - Delete account and Leave cluster entry buttons are now neutral; red stays on the confirmation action, plus in destructive menus and sheets.
 
 ## [1.2.0]

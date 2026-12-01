@@ -450,6 +450,31 @@ describe('notifications', () => {
     expect(notifs![0].payload?.message_id).toBe(messageId)
   })
 
+  it('prune_stale_notifications drops rows older than 3 days and keeps recent rows', async () => {
+    const a = await member('n-prune')
+    const oldDate = new Date(Date.now() - 4 * 24 * 60 * 60 * 1000).toISOString()
+    const recentDate = new Date().toISOString()
+
+    const { data: inserted, error: insertErr } = await admin
+      .from('notifications')
+      .insert([
+        { user_id: a.id, type: 'mention', title: 'Old mention', created_at: oldDate },
+        { user_id: a.id, type: 'mention', title: 'Recent mention', created_at: recentDate },
+      ])
+      .select('id, title')
+    expect(insertErr).toBeNull()
+    expect(inserted).toHaveLength(2)
+
+    const { error } = await admin.rpc('prune_stale_notifications')
+    expect(error).toBeNull()
+
+    const { data: stored } = await admin
+      .from('notifications')
+      .select('title')
+      .eq('user_id', a.id)
+    expect(stored).toEqual([{ title: 'Recent mention' }])
+  })
+
   it('a member cannot see another member notifications through RLS', async () => {
     const a = await member('n-rls')
     const b = await member('n-rls2')

@@ -769,6 +769,7 @@ export type Database = {
           started_at: string | null
           starts_at: string | null
           status: Database["public"]["Enums"]["meetup_status"]
+          updated_at: string
           voting_closes_at: string
           week_label: string | null
         }
@@ -788,6 +789,7 @@ export type Database = {
           started_at?: string | null
           starts_at?: string | null
           status?: Database["public"]["Enums"]["meetup_status"]
+          updated_at?: string
           voting_closes_at: string
           week_label?: string | null
         }
@@ -807,6 +809,7 @@ export type Database = {
           started_at?: string | null
           starts_at?: string | null
           status?: Database["public"]["Enums"]["meetup_status"]
+          updated_at?: string
           voting_closes_at?: string
           week_label?: string | null
         }
@@ -2761,6 +2764,7 @@ export type Database = {
           started_at: string | null
           starts_at: string | null
           status: Database["public"]["Enums"]["meetup_status"]
+          updated_at: string
           voting_closes_at: string
           week_label: string | null
         }[]
@@ -3567,6 +3571,7 @@ export type Database = {
         Returns: undefined
       }
       progress_replacements: { Args: never; Returns: undefined }
+      prune_stale_notifications: { Args: never; Returns: undefined }
       pump_meetup_reminders: { Args: never; Returns: undefined }
       pump_outbound_emails: { Args: never; Returns: undefined }
       pump_push_notifications: { Args: never; Returns: undefined }

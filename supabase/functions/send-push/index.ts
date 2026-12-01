@@ -10,6 +10,7 @@
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send'
 
 import { buildExpoMessage, collapseSuperseded } from './message.ts'
+import { hasBearerSecret } from '../_shared/auth.ts'
 
 interface ClaimedPush {
   id: string
@@ -103,11 +104,6 @@ async function sendViaExpo(
   return receipts
 }
 
-function authorized(request: Request, secret: string | undefined): boolean {
-  if (!secret) return false
-  const header = request.headers.get('authorization') ?? ''
-  return header === `Bearer ${secret}`
-}
 
 Deno.serve(async (request) => {
   const secret = Deno.env.get('SENSORIUM_PUSH_SECRET')
@@ -115,7 +111,7 @@ Deno.serve(async (request) => {
   const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
   const expoAccessToken = Deno.env.get('EXPO_ACCESS_TOKEN')
 
-  if (!authorized(request, secret)) {
+  if (!(await hasBearerSecret(request, secret))) {
     return new Response('unauthorized', { status: 401 })
   }
   if (!supabaseUrl || !supabaseKey) {
