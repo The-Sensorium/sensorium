@@ -13,8 +13,9 @@ import {
 // Storage hardening: the chat-images and avatars buckets are private, anon has
 // no read or sign access, active members can sign chat-image URLs, any
 // authenticated user can read avatars, and delete access is scoped like write
-// access (avatars: own folder only; chat-images: active members of the cluster,
-// migration 0050) so superseded objects can actually be reclaimed.
+// access (avatars: own folder only; chat-images: the uploader while an active
+// member of the cluster, migrations 0050 and 0218) so superseded objects can
+// actually be reclaimed.
 
 describe('storage security', () => {
   const admin = adminClient()
@@ -204,7 +205,7 @@ describe('storage security', () => {
     expect(data?.signedUrl).toBeTruthy()
   })
 
-  it('an active member can delete a chat image in their cluster and an outsider cannot', async () => {
+  it('only the uploader can delete a chat image; fellow members and outsiders cannot', async () => {
     const a = await member('s-delimg-a')
     const b = await member('s-delimg-b')
     const clusterId = await createCluster(admin, {
@@ -234,9 +235,22 @@ describe('storage security', () => {
       .createSignedUrl(path, 60)
     expect(stillThere?.signedUrl).toBeTruthy()
 
-    // A fellow active member can delete it.
+    // A fellow active member cannot delete or overwrite it (0218): only the
+    // uploader can.
     const { error: delMember } = await b.client.storage.from('chat-images').remove([path])
     expect(delMember).toBeNull()
+    const { error: overwriteErr } = await b.client.storage
+      .from('chat-images')
+      .upload(path, TINY_PNG, { contentType: 'image/png', upsert: true })
+    expect(overwriteErr).not.toBeNull()
+    const { data: afterMember } = await b.client.storage
+      .from('chat-images')
+      .createSignedUrl(path, 60)
+    expect(afterMember?.signedUrl).toBeTruthy()
+
+    // The uploader can delete it.
+    const { error: delOwner } = await a.client.storage.from('chat-images').remove([path])
+    expect(delOwner).toBeNull()
 
     // The object is gone: signing now fails.
     const { data, error } = await b.client.storage
