@@ -185,10 +185,13 @@ export function PostCard({
           ) : null}
           <PostMedia imageUrl={post.image_url} gifUrl={post.gif_url} alt={post.content ?? 'Post media'} compact={compact} onReady={onReady} />
           {/* Like and Comment split the row in equal halves with a label, so
-              the row reads clearly even when counts are zero. The negative
-              bottom margin pulls the 48px buttons into the card padding so no
-              extra space trails the last row. */}
-          <View style={{ marginTop: 8, marginBottom: -8, flexDirection: 'row', gap: 8 }}>
+              the row reads clearly even when counts are zero. Contents are
+              left-aligned in each half so the icon and label sit in the same
+              place on every card; a count only extends the label rightward.
+              The negative margins pull the buttons' padding into the card
+              padding (still inside the Pressable), so the heart lines up with
+              the text edge and no extra space trails the last row. */}
+          <View style={{ marginTop: 8, marginHorizontal: -12, marginBottom: -8, flexDirection: 'row', gap: 8 }}>
             <Pressable
               accessibilityLabel={likeCount > 0 ? `Like post, ${likeCount}` : 'Like post'}
               accessibilityRole="button"
@@ -197,7 +200,7 @@ export function PostCard({
                 lightHaptic()
                 onLike(post.id)
               }}
-              style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: radii.pill, backgroundColor: pressed ? t.surfaceHigh : 'transparent' })}
+              style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 8, paddingHorizontal: 12, minHeight: 48, borderRadius: radii.pill, backgroundColor: pressed ? t.surfaceHigh : 'transparent' })}
             >
               <HeartIcon
                 size={22}
@@ -213,7 +216,7 @@ export function PostCard({
               accessibilityLabel={commentCount > 0 ? `View comments, ${commentCount}` : 'Comment'}
               accessibilityRole="button"
               onPress={() => router.push({ pathname: '/posts/[postId]', params: { postId: post.id } })}
-              style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: radii.pill, backgroundColor: pressed ? t.surfaceHigh : 'transparent' })}
+              style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 8, paddingHorizontal: 12, minHeight: 48, borderRadius: radii.pill, backgroundColor: pressed ? t.surfaceHigh : 'transparent' })}
             >
               <ChatCenteredTextIcon size={22} color={t.onSurfaceVariant} weight="bold" />
               <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurfaceVariant }} maxFontSizeMultiplier={1.4}>
