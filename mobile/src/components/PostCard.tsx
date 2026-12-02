@@ -19,7 +19,8 @@ import { useTheme } from '../lib/use-theme'
 import { PrimaryButton } from './ui'
 
 /** One half of the post action row. Icon, word and count are centered together
- * so the row keeps matching breathing room on both sides of each half. */
+ * so the row keeps matching breathing room on both sides of each half. Without
+ * an onPress the half is a plain label, not a control. */
 function PostAction({
   icon,
   label,
@@ -33,22 +34,37 @@ function PostAction({
   count: number
   accessibilityLabel: string
   selected?: boolean
-  onPress: () => void
+  onPress?: () => void
 }) {
   const t = useTheme()
   const textStyle = { fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurfaceVariant } as const
+  const content = (
+    <>
+      {icon}
+      <Text style={{ ...textStyle, flexShrink: 1 }} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+        {`${label} · ${count}`}
+      </Text>
+    </>
+  )
+  const rowStyle = { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: radii.pill } as const
+
+  if (!onPress) {
+    return (
+      <View accessible accessibilityLabel={accessibilityLabel} style={rowStyle}>
+        {content}
+      </View>
+    )
+  }
+
   return (
     <Pressable
       accessibilityLabel={accessibilityLabel}
       accessibilityRole="button"
       accessibilityState={selected === undefined ? undefined : { selected }}
       onPress={onPress}
-      style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: radii.pill, backgroundColor: pressed ? t.surfaceHigh : 'transparent' })}
+      style={({ pressed }) => ({ ...rowStyle, backgroundColor: pressed ? t.surfaceHigh : 'transparent' })}
     >
-      {icon}
-      <Text style={{ ...textStyle, flexShrink: 1 }} numberOfLines={1} maxFontSizeMultiplier={1.4}>
-        {`${label} · ${count}`}
-      </Text>
+      {content}
     </Pressable>
   )
 }
@@ -244,8 +260,7 @@ export function PostCard({
               icon={<ChatCenteredTextIcon size={22} color={t.onSurfaceVariant} weight="bold" />}
               label="Comment"
               count={commentCount}
-              accessibilityLabel={`View comments, ${commentCount}`}
-              onPress={() => router.push({ pathname: '/posts/[postId]', params: { postId: post.id } })}
+              accessibilityLabel={`${commentCount} comments`}
             />
           </View>
         </Pressable>

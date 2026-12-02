@@ -2,31 +2,23 @@ import { Pressable, Text, View } from 'react-native'
 import { Link, type Href } from 'expo-router'
 import { ChatsIcon, UsersIcon } from 'phosphor-react-native'
 import type { MyCluster } from '../features/matching'
-import { isCreatedCluster, isPendingCreated } from '../features/created-clusters'
-import { useMyMembership } from '../features/introductions'
+import { isCreatedCluster } from '../features/created-clusters'
 import { modeInfo } from '../lib/modes'
 import { radii, shadowShape } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { useClusterTheme } from '../lib/use-cluster-appearance'
 import { ClusterMuteButton } from './ClusterMuteButton'
 
-function statusLabel(status: string): string {
-  if (status === 'archived') return 'Archived'
-  return 'Active'
-}
-
 // Chat + bell icon buttons side-by-side in the card corner: two filled
-// 44px circles, each centred in a 48px touch target. The bottom row reserves the same width so status text
-// never runs underneath the overlaid buttons.
+// 44px circles, each centred in a 48px touch target. The bottom row reserves
+// the same width so the cluster name never runs underneath the overlaid buttons.
 const CHAT_MUTE_WIDTH = 48 + 48
 
 export function ClusterCard({
   item,
-  myIntroCompletedAt,
   unreadCount,
 }: {
   item: MyCluster
-  myIntroCompletedAt?: string | null
   unreadCount?: number
 }) {
   const t = useTheme()
@@ -38,15 +30,8 @@ export function ClusterCard({
   const cardBg = clusterTheme.appearanceId === 'default' ? t.surfaceCard : clusterTheme.tokens.surface
   const info = modeInfo(cluster.matching_mode)
   const Icon = info.icon
-  const needsIntros = myIntroCompletedAt === null
   const count = unreadCount ?? 0
   const created = isCreatedCluster(cluster)
-  const pending = isPendingCreated(cluster, item.memberCount)
-  const statusText = pending
-    ? `Pending · ${3 - item.memberCount} more to activate`
-    : needsIntros
-      ? 'Complete your introductions'
-      : statusLabel(cluster.status)
   const target: Href = { pathname: '/cluster/[clusterId]/room', params: { clusterId: cluster.id } }
 
   return (
@@ -63,39 +48,30 @@ export function ClusterCard({
       <Link href={target} asChild>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${statusText}, open ${cluster.name}`}
+          accessibilityLabel={`Open ${cluster.name}`}
           style={{ margin: -16, padding: 16, borderRadius: radii.xl }}
         >
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
-            <View style={{ flex: 1 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                {created ? (
-                  <UsersIcon size={20} color={accent} />
-                ) : (
-                  <Icon size={20} color={accent} />
-                )}
-                <Text
-                  style={{
-                    fontSize: 12,
-                    lineHeight: 16,
-                    fontWeight: '600',
-                    textTransform: 'uppercase',
-                    letterSpacing: 1,
-                    color: accentText,
-                    flexShrink: 1,
-                  }}
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.4}
-                >
-                  {created ? 'Created cluster' : info.label}
-                </Text>
-              </View>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              {created ? (
+                <UsersIcon size={20} color={accent} />
+              ) : (
+                <Icon size={20} color={accent} />
+              )}
               <Text
-                style={{ marginTop: 4, fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}
+                style={{
+                  fontSize: 12,
+                  lineHeight: 16,
+                  fontWeight: '600',
+                  textTransform: 'uppercase',
+                  letterSpacing: 1,
+                  color: accentText,
+                  flexShrink: 1,
+                }}
                 numberOfLines={1}
                 maxFontSizeMultiplier={1.4}
               >
-                {cluster.name}
+                {created ? 'Created cluster' : info.label}
               </Text>
             </View>
             <View
@@ -119,8 +95,12 @@ export function ClusterCard({
             </View>
           </View>
           <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
-            <Text style={{ flex: 1, fontSize: 14, color: t.onSurfaceVariant }}>
-              {statusText}
+            <Text
+              style={{ flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.4}
+            >
+              {cluster.name}
             </Text>
             <View style={{ width: CHAT_MUTE_WIDTH }} />
           </View>
@@ -200,17 +180,5 @@ export function ClusterCard({
         <ClusterMuteButton clusterId={cluster.id} clusterName={cluster.name} />
       </View>
     </View>
-  )
-}
-
-/** ClusterCard with the caller's intro state: personalizes the pending copy. */
-export function MemberClusterCard({ item, unreadCount }: { item: MyCluster; unreadCount?: number }) {
-  const membership = useMyMembership(item.cluster.id)
-  return (
-    <ClusterCard
-      item={item}
-      myIntroCompletedAt={membership.data ? membership.data.intro_completed_at : undefined}
-      unreadCount={unreadCount}
-    />
   )
 }
