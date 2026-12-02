@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { Link, router } from 'expo-router'
 import { ChatCenteredTextIcon, DotsThreeVerticalIcon, HeartIcon } from 'phosphor-react-native'
@@ -13,10 +13,45 @@ import { ReportModal } from './ReportModal'
 import { useDeletePost, useEditPost, type Post } from '../features/posts'
 import { toErrorMessage } from '../lib/error'
 import { errorHaptic, lightHaptic, mediumHaptic, successHaptic } from '../lib/haptics'
-import { formatPostTimestamp } from './room/format'
-import { radii, shadowShape } from '../lib/theme-tokens'
+import { formatPostAge, formatPostTimestamp } from './room/format'
+import { fonts, radii, shadowShape } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { PrimaryButton } from './ui'
+
+/** One half of the post action row. Icon, word and count are centered together
+ * so the row keeps matching breathing room on both sides of each half. */
+function PostAction({
+  icon,
+  label,
+  count,
+  accessibilityLabel,
+  selected,
+  onPress,
+}: {
+  icon: ReactNode
+  label: string
+  count: number
+  accessibilityLabel: string
+  selected?: boolean
+  onPress: () => void
+}) {
+  const t = useTheme()
+  const textStyle = { fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurfaceVariant } as const
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="button"
+      accessibilityState={selected === undefined ? undefined : { selected }}
+      onPress={onPress}
+      style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: radii.pill, backgroundColor: pressed ? t.surfaceHigh : 'transparent' })}
+    >
+      {icon}
+      <Text style={{ ...textStyle, flexShrink: 1 }} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+        {`${label} · ${count}`}
+      </Text>
+    </Pressable>
+  )
+}
 
 export function PostCard({
   post,
@@ -98,10 +133,19 @@ export function PostCard({
     }
   }
 
+  // Feeds show a short age; the post detail view (not compact) keeps the
+  // exact date and time so a post can still be referenced precisely.
+  const fullTimestamp = formatPostTimestamp(post.created_at)
+  const shownTime = compact ? formatPostAge(post.created_at) : fullTimestamp
+  const metaLabel = [clusterName, fullTimestamp, post.edited_at ? 'edited' : null].filter(Boolean).join(', ')
+
   return (
     <View
-      style={{ backgroundColor: t.surfaceLowest, borderRadius: radii.xl, padding: compact ? 16 : 20, marginBottom: 16, ...shadowShape, shadowColor: t.shadowColor }}
+      style={{ backgroundColor: t.surfacePost, borderRadius: radii.xl, marginBottom: 12, ...shadowShape, shadowColor: t.shadowColor }}
     >
+      {/* The card's padding lives on the Pressable so the action row can pull
+          its 48px buttons into it (aligning icons with the text edge) while
+          staying inside the Pressable's bounds, where Android accepts touches. */}
       <Link href={{ pathname: '/posts/[postId]', params: { postId: post.id } }} asChild>
         <Pressable
           onLongPress={() => {
@@ -109,50 +153,52 @@ export function PostCard({
             setMenuOpen(true)
           }}
           delayLongPress={350}
+          style={{ padding: 16 }}
         >
           {/* Header is shared by compact and full cards so the avatar,
-              author, date, and cluster label match on every page. */}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              author, date, and cluster label match on every page. The right
+              padding leaves room for the actions button above the Pressable. */}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 36 }}>
             <Avatar name={author?.display_name ?? 'Member'} src={author?.avatar_url} thumbSrc={author?.avatar_thumb_url ?? author?.avatar_url} size={40} />
             <View style={{ flex: 1, minWidth: 0 }}>
-              <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurface }} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+              <Text style={{ fontSize: 15, lineHeight: 20, color: t.onSurface }} numberOfLines={1} maxFontSizeMultiplier={1.4}>
                 <Text style={{ fontWeight: '600' }}>{author?.display_name ?? 'Member'}</Text>
-                {isMine ? <Text style={{ fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant }}> (you)</Text> : null}
+                {isMine ? <Text style={{ fontSize: 13, color: t.onSurfaceVariant }}> (you)</Text> : null}
               </Text>
-              {clusterName ? (
-                <Text style={{ marginTop: 2, fontSize: 12, lineHeight: 16, fontWeight: '600', color: t.primary }} numberOfLines={1} maxFontSizeMultiplier={1.4}>
-                  {clusterName}
-                </Text>
-              ) : null}
-            </View>
-            <View style={{ flexShrink: 0, alignItems: 'flex-end' }}>
-              <Text style={{ fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant }} maxFontSizeMultiplier={1.4}>
-                {formatPostTimestamp(post.created_at)}
+              <Text
+                style={{ marginTop: 2, fontSize: 13, lineHeight: 18, color: t.onSurfaceVariant }}
+                numberOfLines={1}
+                maxFontSizeMultiplier={1.4}
+                accessibilityLabel={metaLabel}
+              >
+                {clusterName ? (
+                  <>
+                    <Text style={{ fontWeight: '600', color: t.primary }}>{clusterName}</Text>
+                    {' · '}
+                  </>
+                ) : null}
+                {shownTime}
+                {post.edited_at ? ' · edited' : null}
               </Text>
-              {post.edited_at ? (
-                <Text style={{ fontSize: 12, lineHeight: 16, fontStyle: 'italic', color: t.onSurfaceVariant }} maxFontSizeMultiplier={1.4}>
-                  edited
-                </Text>
-              ) : null}
             </View>
           </View>
           {post.title ? (
             <Text
-              style={{ marginTop: 8, fontSize: 16, fontWeight: '600', lineHeight: 24, color: t.onSurface }}
+              style={{ marginTop: 12, fontFamily: fonts.displaySemiBold, fontSize: 17, lineHeight: 24, letterSpacing: -0.2, color: t.onSurface }}
               numberOfLines={compact ? 2 : undefined}
             >
               {post.title}
             </Text>
           ) : null}
           {post.content && !(compact && hasMedia) ? (
-            <View style={{ marginTop: 8 }}>
-              <LinkifiedText text={post.content} fontSize={14} lineHeight={22} numberOfLines={compact ? 5 : undefined} />
+            <View style={{ marginTop: post.title ? 4 : 12 }}>
+              <LinkifiedText text={post.content} fontSize={15} lineHeight={22} numberOfLines={compact ? 5 : undefined} />
             </View>
           ) : null}
           {compact && !hasMedia && post.content ? (
             <View style={{ height: 0, overflow: 'hidden' }} accessible={false} aria-hidden>
               <Text
-                style={{ fontSize: 14, lineHeight: 22 }}
+                style={{ fontSize: 15, lineHeight: 22 }}
                 accessible={false}
                 aria-hidden
                 onTextLayout={(e) => setBodyOverflows(e.nativeEvent.lines.length > 5)}
@@ -173,50 +219,49 @@ export function PostCard({
             </Pressable>
           ) : null}
           <PostMedia imageUrl={post.image_url} gifUrl={post.gif_url} alt={post.content ?? 'Post media'} compact={compact} onReady={onReady} />
-          <View style={{ marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <Pressable
-              accessibilityLabel="Like post"
-              accessibilityRole="button"
-              accessibilityState={{ selected: likedByMe }}
+          {/* Like and Comment split the row in equal halves. The negative
+              bottom margin pulls the 48px buttons into the card padding so no
+              extra space trails the last row. */}
+          <View style={{ marginTop: 8, marginBottom: -8, flexDirection: 'row', gap: 8 }}>
+            <PostAction
+              icon={
+                <HeartIcon
+                  size={22}
+                  color={likedByMe ? t.like : t.onSurfaceVariant}
+                  weight={likedByMe ? 'fill' : 'bold'}
+                />
+              }
+              label="Like"
+              count={likeCount}
+              accessibilityLabel={`Like post, ${likeCount}`}
+              selected={likedByMe}
               onPress={() => {
                 lightHaptic()
                 onLike(post.id)
               }}
-              hitSlop={8}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 12, minWidth: 48, minHeight: 48 }}
-            >
-              <HeartIcon
-                size={22}
-                color={likedByMe ? t.like : t.onSurfaceVariant}
-                weight={likedByMe ? 'fill' : 'bold'}
-              />
-              <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurfaceVariant }}>{likeCount}</Text>
-            </Pressable>
-
-            <Pressable
+            />
+            <PostAction
+              icon={<ChatCenteredTextIcon size={22} color={t.onSurfaceVariant} weight="bold" />}
+              label="Comment"
+              count={commentCount}
               accessibilityLabel={`View comments, ${commentCount}`}
-              accessibilityRole="button"
               onPress={() => router.push({ pathname: '/posts/[postId]', params: { postId: post.id } })}
-              hitSlop={8}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 12, minWidth: 48, minHeight: 48 }}
-            >
-              <ChatCenteredTextIcon size={22} color={t.onSurfaceVariant} weight="bold" />
-              <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurfaceVariant }}>{commentCount}</Text>
-            </Pressable>
-            <View style={{ marginLeft: 'auto' }}>
-              <Pressable
-                accessibilityLabel="Post actions"
-                accessibilityRole="button"
-                onPress={() => setMenuOpen(true)}
-                hitSlop={8}
-                style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <DotsThreeVerticalIcon size={20} weight="bold" color={t.onSurfaceVariant} />
-              </Pressable>
-            </View>
+            />
           </View>
         </Pressable>
       </Link>
+
+      {/* Outside the card's Pressable so it is not a control nested in a
+          link, and positioned inside the card so its full 48px target is
+          within bounds. Centered on the 40px avatar (16 + 20 = 36). */}
+      <Pressable
+        accessibilityLabel="Post actions"
+        accessibilityRole="button"
+        onPress={() => setMenuOpen(true)}
+        style={{ position: 'absolute', top: 12, right: 4, width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <DotsThreeVerticalIcon size={20} weight="bold" color={t.onSurfaceVariant} />
+      </Pressable>
 
       <PostActionsSheet
         open={menuOpen}

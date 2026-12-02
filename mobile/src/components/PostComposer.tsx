@@ -101,7 +101,7 @@ export function PostComposer({ clusterId, onPosted }: { clusterId: string; onPos
   }
 
   return (
-    <View style={{ backgroundColor: t.surfaceLowest, borderRadius: radii.xl, padding: 16, marginBottom: 16 }}>
+    <View style={{ backgroundColor: t.surfacePost, borderRadius: radii.xl, padding: 16, marginBottom: 16 }}>
       <TextInput
         value={title}
         onChangeText={setTitle}
