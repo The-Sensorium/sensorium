@@ -196,7 +196,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           kind: 'bullets',
           items: [
             'Sensorium does not access your device location, in the foreground or in the background.',
-            'Sensorium does not record voice or video calls.',
+            'Sensorium does not record voice or video calls. Voice notes are recorded only when you choose to send one.',
             'Sensorium does not use advertising identifiers and does not sell personal data.',
           ],
         },
