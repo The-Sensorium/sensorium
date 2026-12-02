@@ -204,7 +204,7 @@ export function PostCard({
                 color={likedByMe ? t.like : t.onSurfaceVariant}
                 weight={likedByMe ? 'fill' : 'bold'}
               />
-              <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: likedByMe ? t.like : t.onSurfaceVariant }} maxFontSizeMultiplier={1.4}>
+              <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurfaceVariant }} maxFontSizeMultiplier={1.4}>
                 {likeCount > 0 ? `Like · ${likeCount}` : 'Like'}
               </Text>
             </Pressable>
