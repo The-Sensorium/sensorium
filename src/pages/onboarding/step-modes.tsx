@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
 import { cn } from '../../lib/utils'
-import { MATCHING_MODES, type MatchingMode } from '../../lib/modes'
+import type { MatchingMode } from '../../lib/modes'
+import { AVAILABLE_MATCHING_MODES } from '../../lib/mode-availability'
 import type { OnboardingDraft } from './draft'
 
 interface Props {
@@ -28,7 +29,7 @@ export function StepModes({ draft, patch }: Props) {
       </div>
 
       <ul className="space-y-3">
-        {MATCHING_MODES.map((mode) => {
+        {AVAILABLE_MATCHING_MODES.map((mode) => {
           const active = draft.selectedModes.includes(mode.value)
           return (
             <li key={mode.value}>

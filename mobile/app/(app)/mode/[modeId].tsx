@@ -3,6 +3,7 @@ import { useLocalSearchParams } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { ArrowLeftIcon } from 'phosphor-react-native'
 import { isMatchingMode, modeInfo } from '../../../src/lib/modes'
+import { isModeAvailable } from '../../../src/lib/mode-availability'
 import { useClustersByMode } from '../../../src/features/discovery'
 import { useMyClusters } from '../../../src/features/matching'
 import { useTheme } from '../../../src/lib/use-theme'
@@ -16,7 +17,7 @@ export default function DiscoveryModeScreen() {
   const t = useTheme()
   const { modeId } = useLocalSearchParams<{ modeId: string }>()
   const raw = modeId ?? ''
-  const mode = isMatchingMode(raw) ? raw : null
+  const mode = isMatchingMode(raw) && isModeAvailable(raw) ? raw : null
   const info = mode ? modeInfo(mode) : null
 
   const clusters = useClustersByMode(mode)

@@ -5,7 +5,7 @@ import { ArrowRightIcon, PlusIcon, UsersIcon } from 'phosphor-react-native'
 import type { Icon as PhosphorIcon } from 'phosphor-react-native'
 
 import { CLUSTER_SIZE } from '../../../src/lib/constants'
-import { MATCHING_MODES } from '../../../src/lib/modes'
+import { AVAILABLE_MATCHING_MODES } from '../../../src/lib/mode-availability'
 import { usePublicClusterCounts } from '../../../src/features/discovery'
 import { useMyQueueStatus, useMyClusters, type MyCluster } from '../../../src/features/matching'
 import { isPendingCreated } from '../../../src/features/created-clusters'
@@ -89,7 +89,7 @@ export default function ClustersScreen() {
       <Text style={{ fontSize: 20, lineHeight: 28, fontWeight: '600', color: t.onSurface, marginTop: 24, marginBottom: 12 }}>
         Find a match
       </Text>
-      {MATCHING_MODES.map((mode) => (
+      {AVAILABLE_MATCHING_MODES.map((mode) => (
         <ModeTile
           key={mode.value}
           value={mode.value}

@@ -16,6 +16,8 @@ import {
 } from '../../../src/features/votes'
 import { toErrorMessage } from '../../../src/lib/error'
 import { homeListError, isProfileMissingError, resolveOnboardingState, shouldShowFresh } from '../../../src/lib/home-gating'
+import type { MatchingMode } from '../../../src/lib/modes'
+import { isModeAvailable } from '../../../src/lib/mode-availability'
 import { radii } from '../../../src/lib/theme-tokens'
 import { useResolvedScheme } from '../../../src/lib/theme-choice'
 import { STATUS_PALETTE } from '../../../src/lib/status-palette'
@@ -34,7 +36,7 @@ function daypart(): { label: string; Icon: typeof SunIcon } {
   return { label: 'Good evening', Icon: MoonIcon }
 }
 
-const GET_STARTED_STEPS: { to: Href; title: string; desc: string }[] = [
+const ALL_GET_STARTED_STEPS: { to: Href; title: string; desc: string; mode?: MatchingMode }[] = [
   {
     to: '/settings/profile',
     title: 'Set up your profile',
@@ -44,6 +46,7 @@ const GET_STARTED_STEPS: { to: Href; title: string; desc: string }[] = [
     to: { pathname: '/mode/[modeId]', params: { modeId: 'local' } },
     title: 'Set your local area',
     desc: 'Pick a radius and you’ll be matched with people nearby.',
+    mode: 'local',
   },
   {
     to: '/clusters',
@@ -51,6 +54,8 @@ const GET_STARTED_STEPS: { to: Href; title: string; desc: string }[] = [
     desc: 'Choose a matching mode. Clusters form when 8 people match.',
   },
 ]
+
+const GET_STARTED_STEPS = ALL_GET_STARTED_STEPS.filter((s) => !s.mode || isModeAvailable(s.mode))
 
 export default function HomeScreen() {
   const t = useTheme()
