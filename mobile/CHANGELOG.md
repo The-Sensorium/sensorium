@@ -32,7 +32,9 @@ release) for the release ritual.
 ### Changed
 
 - Refreshed look across the app: new icon set with filled icons for the active tab, fewer outlined boxes, and smaller, quieter buttons on cluster cards.
-- Light mode no longer has bright white panels: post cards, sheets, and the chat room now use the same soft cream as the rest of the app.
+- Light mode no longer has bright white panels: sheets and the chat room now use the same soft cream as the rest of the app.
+- Post cards are white in light mode, matching how they sit darker than the page in dark mode, so posts stand out from the page and from cluster cards. Post titles use the app's display font, so they read as headings instead of heavy bold text.
+- Post cards are more compact and easier to scan: the post menu moved to the top corner, the feed shows short times like "3h" (the full date stays on the post page), post text is slightly larger, and like and comment counts hide at zero.
 - Secondary text and icons in light mode are now a warmer brown instead of a muddy gray, and main text is a slightly softer dark brown instead of near-black.
 - The Appearance theme choice in Settings is now a single segmented control, and the profile card opens your profile from anywhere on the card. On Settings and Edit profile, button icons now use the same soft brown as the other icons, and the photo buttons on Edit profile use regular-weight labels. Form field labels and input borders in light mode are softer too.
 - The Notifications menu (three dots, top right) now holds Mark all read and Delete all notifications. Delete all now runs right away without a confirmation step.

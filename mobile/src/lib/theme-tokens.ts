@@ -11,6 +11,9 @@ export const colors = {
   // Grouped containers on the page (cluster cards, Settings groups): tonal
   // pink in light, raised gray in dark. Aliases, not new colors.
   surfaceCard: '#faebe6',
+  // Post cards and the post composer: white in light, surface-lowest in dark,
+  // so posts stand apart from the page and from cluster cards in both modes.
+  surfacePost: '#ffffff',
   // Selected segment in a segmented control's tonal track: white in light,
   // surface-highest in dark.
   surfaceSelected: '#ffffff',
@@ -63,6 +66,7 @@ export const darkColors: Record<keyof typeof colors, string> = {
   surfaceHigh: '#2a2a2a',
   surfaceHighest: '#333333',
   surfaceCard: '#222222',
+  surfacePost: '#111111',
   surfaceSelected: '#333333',
   toggleThumb: '#111111',
   cardAction: '#111111',
@@ -104,6 +108,13 @@ export function withAlpha(hex: string, alpha: number): string {
   const channel = Math.round(Math.min(Math.max(alpha, 0), 1) * 255)
   return `${hex.slice(0, 7)}${channel.toString(16).padStart(2, '0')}`
 }
+
+/** Font family names registered by `useFonts` in app/_layout.tsx. Each name is
+ * a single weight, so set `fontFamily` alone: adding `fontWeight` to a custom
+ * family makes Android fall back to the system font. */
+export const fonts = {
+  displaySemiBold: 'PlusJakartaSans_600SemiBold',
+} as const
 
 export const radii = {
   sm: 4,
