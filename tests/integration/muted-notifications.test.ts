@@ -102,10 +102,9 @@ describe('muted-author notification suppression', () => {
 
     await mute(b, a)
 
-    const { error } = await a.client.from('message_reactions').insert({
-      message_id: messageId,
-      user_id: a.id,
-      emoji: '❤️',
+    const { error } = await a.client.rpc('toggle_message_reaction', {
+      p_message_id: messageId,
+      p_emoji: '❤️',
     })
     expect(error).toBeNull()
     expect(await stored(b.id, 'reaction')).toHaveLength(0)

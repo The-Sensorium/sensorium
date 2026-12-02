@@ -107,8 +107,8 @@ describe('notifications', () => {
     expect(Number(counts![0].unread_count)).toBe(1)
 
     // Photo and GIF messages count the same way.
-    await a.client.rpc('send_message', { p_cluster_id: clusterId, p_image_url: 'chat-images/demo.png' })
-    await a.client.rpc('send_message', { p_cluster_id: clusterId, p_content: 'gif:https://media.tenor.com/x.gif' })
+    await a.client.rpc('send_message', { p_cluster_id: clusterId, p_image_url: `${clusterId}/demo.png` })
+    await a.client.rpc('send_message', { p_cluster_id: clusterId, p_content: 'gif:https://static.klipy.com/x.gif' })
     const { data: counts3 } = await b.client.rpc('get_unread_chat_counts')
     expect(Number(counts3![0].unread_count)).toBe(3)
 
@@ -433,10 +433,9 @@ describe('notifications', () => {
       p_content: 'react to me',
     })
 
-    const { error: reactErr } = await b.client.from('message_reactions').insert({
-      message_id: messageId,
-      user_id: b.id,
-      emoji: '❤️',
+    const { error: reactErr } = await b.client.rpc('toggle_message_reaction', {
+      p_message_id: messageId,
+      p_emoji: '❤️',
     })
     expect(reactErr).toBeNull()
 
