@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Link } from 'expo-router'
 import { goLogin } from '../src/lib/auth-navigation'
-import { LogOut, MailWarning, ShieldAlert } from 'lucide-react-native'
+import { EnvelopeSimpleIcon, ShieldWarningIcon, SignOutIcon } from 'phosphor-react-native'
 import { requireSupabase } from '../src/lib/supabase'
 import { useMyAppeal } from '../src/features/appeals'
 import { useActiveAccountGate } from '../src/lib/use-active-account'
@@ -86,7 +86,7 @@ export default function RestrictedScreen() {
           <View
             style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: withAlpha(t.errorContainer, 0.4), alignItems: 'center', justifyContent: 'center' }}
           >
-            <ShieldAlert size={28} color={t.error} strokeWidth={1.5} />
+            <ShieldWarningIcon size={28} color={t.error} />
           </View>
           <Text accessibilityRole="header" style={{ marginTop: 16, fontSize: 22, fontWeight: '600', color: t.onSurface }}>
             {suspended ? 'Account suspended' : 'Account restricted'}
@@ -118,7 +118,7 @@ export default function RestrictedScreen() {
                   accessibilityLabel={appealAvailable ? 'Review your appeal' : 'Appeal this decision'}
                   style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: t.primary, borderRadius: radii.pill, paddingVertical: 14, minHeight: 48 }}
                 >
-                  <MailWarning size={16} color={t.onPrimary} strokeWidth={1.5} />
+                  <EnvelopeSimpleIcon size={16} color={t.onPrimary} />
                   <Text style={{ fontSize: 14, fontWeight: '600', color: t.onPrimary }}>
                     {appealAvailable ? 'Review your appeal' : 'Appeal this decision'}
                   </Text>
@@ -131,7 +131,7 @@ export default function RestrictedScreen() {
                   onPress={() => void signOut()}
                   style={{ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingVertical: 12, minHeight: 44 }}
                 >
-                  <LogOut size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                  <SignOutIcon size={16} color={t.onSurfaceVariant} />
                   <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurfaceVariant }}>
                     Sign out
                   </Text>

@@ -18,6 +18,8 @@ release) for the release ritual.
 
 ### Fixed
 
+- On Android, the strips behind the status bar and the gesture bar now match the app background instead of showing a white band in light mode.
+- Notification times like "just now" no longer wrap onto two lines or get cut off.
 - Scrolling a cluster chat is smoother after loading earlier messages several times.
 - Sending a message now scrolls the room to your new message.
 - Your own messages no longer count as new messages in the room badge.
@@ -29,6 +31,11 @@ release) for the release ritual.
 
 ### Changed
 
+- Refreshed look across the app: new icon set with filled icons for the active tab, fewer outlined boxes, and smaller, quieter buttons on cluster cards.
+- Light mode no longer has bright white panels: post cards, sheets, and the chat room now use the same soft cream as the rest of the app.
+- Secondary text and icons in light mode are now a warmer brown instead of a muddy gray, and main text is a slightly softer dark brown instead of near-black.
+- The Appearance theme choice in Settings is now a single segmented control, and the profile card opens your profile from anywhere on the card. On Settings and Edit profile, button icons now use the same soft brown as the other icons, and the photo buttons on Edit profile use regular-weight labels. Form field labels and input borders in light mode are softer too.
+- The Notifications menu (three dots, top right) now holds Mark all read and Delete all notifications. Delete all now runs right away without a confirmation step.
 - Notifications older than 3 days are now removed automatically, keeping your notification list focused on recent activity.
 - Delete account and Leave cluster entry buttons are now neutral; red stays on the confirmation action, plus in destructive menus and sheets.
 

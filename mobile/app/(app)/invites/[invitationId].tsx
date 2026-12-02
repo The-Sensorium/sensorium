@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { ArrowLeft, Check, Clock, UserPlus } from 'lucide-react-native'
+import { ArrowLeftIcon, CheckIcon, ClockIcon, UserPlusIcon } from 'phosphor-react-native'
 import { Avatar } from '../../../src/components/Avatar'
 import { toErrorMessage } from '../../../src/lib/error'
 import { radii } from '../../../src/lib/theme-tokens'
@@ -76,7 +76,7 @@ export default function InviteDetailScreen() {
           hitSlop={8}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 12, minHeight: 48 }}
         >
-          <ArrowLeft size={16} color={t.primary} strokeWidth={2} />
+          <ArrowLeftIcon size={16} color={t.primary} weight="bold" />
           <Text style={{ fontSize: 14, fontWeight: '600', color: t.primary }}>Back</Text>
         </Pressable>
         <Card plain>
@@ -99,7 +99,7 @@ export default function InviteDetailScreen() {
         hitSlop={8}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 12, minHeight: 48 }}
       >
-        <ArrowLeft size={16} color={t.primary} strokeWidth={2} />
+        <ArrowLeftIcon size={16} color={t.primary} weight="bold" />
         <Text style={{ fontSize: 14, fontWeight: '600', color: t.primary }}>Back</Text>
       </Pressable>
 
@@ -107,7 +107,7 @@ export default function InviteDetailScreen() {
         <View
           style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: t.surfaceContainer, alignItems: 'center', justifyContent: 'center' }}
         >
-          <UserPlus size={28} color={t.primary} strokeWidth={1.5} />
+          <UserPlusIcon size={28} color={t.primary} />
         </View>
         <Text style={{ marginTop: 12, fontSize: 22, lineHeight: 28, fontWeight: '600', color: t.onSurface, textAlign: 'center' }} accessibilityRole="header">
           You’ve been invited to join a cluster
@@ -142,7 +142,7 @@ export default function InviteDetailScreen() {
                 </View>
               ) : (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <Check size={14} color={joinedColor} strokeWidth={2} />
+                  <CheckIcon size={14} color={joinedColor} weight="bold" />
                   <Text style={{ fontSize: 12, fontWeight: '600', color: joinedColor }}>Joined</Text>
                 </View>
               )}
@@ -151,7 +151,7 @@ export default function InviteDetailScreen() {
         </View>
         {pendingSlots > 0 ? (
           <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Clock size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <ClockIcon size={14} color={t.onSurfaceVariant} />
             <Text style={{ fontSize: 12, color: t.onSurfaceVariant }}>
               {pendingSlots} more {pendingSlots === 1 ? 'invitation' : 'invitations'} pending
             </Text>
@@ -170,8 +170,8 @@ export default function InviteDetailScreen() {
               borderWidth: 1,
               borderColor: t.outlineVariant,
               borderRadius: radii.pill,
-              paddingHorizontal: 24,
-              paddingVertical: 16,
+              paddingHorizontal: 20,
+              paddingVertical: 12,
               minHeight: 48,
               alignItems: 'center',
               justifyContent: 'center',
@@ -217,8 +217,8 @@ export default function InviteDetailScreen() {
                 borderWidth: 1,
                 borderColor: t.outlineVariant,
                 borderRadius: radii.pill,
-                paddingHorizontal: 24,
-                paddingVertical: 16,
+                paddingHorizontal: 20,
+                paddingVertical: 12,
                 minHeight: 48,
                 alignItems: 'center',
                 justifyContent: 'center',

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { BackHandler, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { CheckCheck, X } from 'lucide-react-native'
+import { ChecksIcon, XIcon } from 'phosphor-react-native'
 import { radii } from '../../lib/theme-tokens'
 import { AvatarLink } from '../AvatarLink'
 import { dateTimeFormatter } from './format'
@@ -34,7 +34,7 @@ function MemberList({
           </Text>
               {m.read_at ? (
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                  <CheckCheck size={14} color={accentText} strokeWidth={2} />
+                  <ChecksIcon size={14} color={accentText} weight="bold" />
               <Text style={{ fontSize: 12, color: t.onSurfaceVariant }}>
                 {dateTimeFormatter.format(new Date(m.read_at))}
               </Text>
@@ -157,7 +157,7 @@ export function MessageInfoModal({
               hitSlop={8}
               style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}
             >
-              <X size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+              <XIcon size={16} color={t.onSurfaceVariant} />
             </Pressable>
           </View>
           {showReads ? (

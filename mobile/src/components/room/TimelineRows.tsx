@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native'
 import { Link } from 'expo-router'
-import { ChevronRight, Megaphone, Scale } from 'lucide-react-native'
+import { CaretRightIcon, MegaphoneIcon, ScalesIcon } from 'phosphor-react-native'
 import { DayDivider } from './DayDivider'
 import { dateTimeFormatter } from './format'
 import { Avatar } from '../Avatar'
@@ -56,7 +56,7 @@ export function SignalRow({
             <View
               style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Megaphone size={14} color={t.tertiary} strokeWidth={2} />
+              <MegaphoneIcon size={14} color={t.tertiary} weight="bold" />
             </View>
           )}
         </View>
@@ -78,7 +78,7 @@ export function SignalRow({
               {SIGNAL_STATUS_META[signal.status].label}
             </Text>
           </View>
-          <ChevronRight size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+          <CaretRightIcon size={16} color={t.onSurfaceVariant} />
         </View>
       </Pressable>
       </Link>
@@ -131,7 +131,7 @@ export function VoteRow({
         <View
           style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Scale size={14} color={t.primary} strokeWidth={2} />
+          <ScalesIcon size={14} color={t.primary} weight="bold" />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }} numberOfLines={2}>
@@ -153,7 +153,7 @@ export function VoteRow({
               {isOpen ? 'Open' : 'Closed'}
             </Text>
           </View>
-          <ChevronRight size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+          <CaretRightIcon size={16} color={t.onSurfaceVariant} />
         </View>
       </Pressable>
       </Link>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AppState, Pressable, Text, Vibration, View } from 'react-native'
 import { router, usePathname } from 'expo-router'
 import { useAudioPlayer } from 'expo-audio'
-import { Phone, X } from 'lucide-react-native'
+import { PhoneIcon, XIcon } from 'phosphor-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Avatar } from './Avatar'
 import { useAuth } from '../auth-context'
@@ -160,7 +160,7 @@ export function IncomingCallOverlay() {
               opacity: joining ? 0.6 : 1,
             }}
           >
-            <X size={16} color={t.onSurface} strokeWidth={2} />
+            <XIcon size={16} color={t.onSurface} weight="bold" />
             <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>Dismiss</Text>
           </Pressable>
           <Pressable
@@ -180,7 +180,7 @@ export function IncomingCallOverlay() {
               opacity: joining ? 0.6 : 1,
             }}
           >
-            <Phone size={16} color={t.onPrimary} strokeWidth={2} />
+            <PhoneIcon size={16} color={t.onPrimary} weight="bold" />
             <Text style={{ fontSize: 14, fontWeight: '600', color: t.onPrimary }}>
               {joining ? 'Joining…' : 'Join'}
             </Text>

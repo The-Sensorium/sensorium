@@ -27,7 +27,7 @@ export function Avatar({ name, src, thumbSrc, size = 28 }: { name: string; src?:
       <Image
         source={{ uri: resolved }}
         accessibilityLabel={`${name}'s avatar`}
-        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: t.surfaceContainer }}
+        style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: t.surfaceHigh }}
         contentFit="cover"
         cachePolicy="memory-disk"
         recyclingKey={resolved}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Text, View } from 'react-native'
-import { Moon, Sun } from 'lucide-react-native'
+import { MoonIcon, SunIcon } from 'phosphor-react-native'
 import { formatMemberTime, isMemberDaytime, isValidTimeZone } from '../lib/timezones'
 import { useResolvedScheme } from '../lib/theme-choice'
 import { STATUS_PALETTE } from '../lib/status-palette'
@@ -39,10 +39,10 @@ export function MemberLocalTime({
   if (!valid) return null
   const now = new Date()
   const isDay = isMemberDaytime(now, timeZone as string)
-  const Icon = isDay === false ? Moon : Sun
+  const Icon = isDay === false ? MoonIcon : SunIcon
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-      <Icon size={fontSize + 2} color={amber} fill={amber} strokeWidth={1.5} />
+      <Icon size={fontSize + 2} color={amber} weight="fill" />
       <Text style={{ fontSize, color: t.onSurfaceVariant }}>
         {formatMemberTime(now, timeZone as string)}
       </Text>

@@ -9,7 +9,7 @@ import {
   View,
   type TextInputProps,
 } from 'react-native'
-import { Eye, EyeOff } from 'lucide-react-native'
+import { EyeIcon, EyeSlashIcon } from 'phosphor-react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { KeyboardAwareScrollView, KeyboardChatScrollView, KeyboardStickyView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
 import type { SharedValue } from 'react-native-reanimated'
@@ -87,12 +87,13 @@ export function Field({
   error?: string | null
 } & TextInputProps) {
   const t = useTheme()
+  const [focused, setFocused] = useState(false)
   const a11yLabel = props.accessibilityLabel ?? (required ? `${label}, required` : label)
   return (
     <View style={{ marginBottom: spacing.gutter }}>
       {label ? (
         <Text
-          style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface, marginBottom: 6 }}
+          style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', color: t.onSurfaceVariant, marginBottom: 6 }}
         >
           {label}
           {required ? <Text style={{ color: t.error }}> *</Text> : null}
@@ -108,9 +109,9 @@ export function Field({
           {
             backgroundColor: t.surfaceContainer,
             borderWidth: 1,
-            // Inputs keep the neutral global outline (not the themed soft
-            // border) so the entry boundary stays contrasted everywhere.
-            borderColor: error ? t.error : t.outline,
+            // Soft border at rest; the focused field switches to the accent
+            // so the active entry stays obvious.
+            borderColor: error ? t.error : focused ? t.primary : t.outlineVariant,
             borderRadius: radii.md,
             paddingHorizontal: 16,
             paddingVertical: 12,
@@ -126,6 +127,14 @@ export function Field({
           style,
         ]}
         {...props}
+        onFocus={(e) => {
+          setFocused(true)
+          props.onFocus?.(e)
+        }}
+        onBlur={(e) => {
+          setFocused(false)
+          props.onBlur?.(e)
+        }}
       />
       {error ? (
         <Text accessibilityRole="alert" style={{ marginTop: 4, fontSize: 12, lineHeight: 16, color: t.error }}>
@@ -143,11 +152,12 @@ export function PasswordField({
 }: Omit<{ label: string; error?: string | null } & TextInputProps, 'secureTextEntry'>) {
   const t = useTheme()
   const [visible, setVisible] = useState(false)
-  const Icon = visible ? EyeOff : Eye
+  const [focused, setFocused] = useState(false)
+  const Icon = visible ? EyeSlashIcon : EyeIcon
   return (
     <View style={{ marginBottom: spacing.gutter }}>
       <Text
-        style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface, marginBottom: 6 }}
+        style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', color: t.onSurfaceVariant, marginBottom: 6 }}
       >
         {label}
       </Text>
@@ -157,7 +167,7 @@ export function PasswordField({
           alignItems: 'center',
           backgroundColor: t.surfaceContainer,
           borderWidth: 1,
-          borderColor: error ? t.error : t.outline,
+          borderColor: error ? t.error : focused ? t.primary : t.outlineVariant,
           borderRadius: radii.md,
         }}
       >
@@ -180,6 +190,14 @@ export function PasswordField({
             color: t.onSurface,
           }}
           {...props}
+          onFocus={(e) => {
+            setFocused(true)
+            props.onFocus?.(e)
+          }}
+          onBlur={(e) => {
+            setFocused(false)
+            props.onBlur?.(e)
+          }}
         />
         <Pressable
           accessibilityLabel={visible ? 'Hide password' : 'Show password'}
@@ -193,7 +211,7 @@ export function PasswordField({
             justifyContent: 'center',
           }}
         >
-          <Icon size={20} color={t.onSurfaceVariant} strokeWidth={1.5} />
+          <Icon size={20} color={t.onSurfaceVariant} />
         </Pressable>
       </View>
       {error ? (
@@ -241,8 +259,8 @@ export function PrimaryButton({
       style={{
         backgroundColor,
         borderRadius: radii.pill,
-        paddingHorizontal: 24,
-        paddingVertical: 16,
+        paddingHorizontal: 20,
+        paddingVertical: 12,
         minHeight: 48,
         alignItems: 'center',
         justifyContent: 'center',
@@ -281,8 +299,8 @@ export function SecondaryButton({
         borderWidth: 1,
         borderColor: t.onSurfaceVariant,
         borderRadius: radii.pill,
-        paddingHorizontal: 24,
-        paddingVertical: 16,
+        paddingHorizontal: 20,
+        paddingVertical: 12,
         minHeight: 48,
         alignItems: 'center',
         opacity: disabled ? 0.4 : 1,
@@ -318,8 +336,8 @@ export function GoogleButton({
         borderWidth: 1,
         borderColor: t.outlineVariant,
         borderRadius: radii.pill,
-        paddingHorizontal: 24,
-        paddingVertical: 16,
+        paddingHorizontal: 20,
+        paddingVertical: 12,
         minHeight: 48,
         alignItems: 'center',
         justifyContent: 'center',
@@ -599,5 +617,127 @@ export function MutedCenter({ children }: { children: ReactNode }) {
     <Text style={{ textAlign: 'center', fontSize: 14, color: t.onSurfaceVariant }}>
       {children}
     </Text>
+  )
+}
+
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+  accessibilityLabel,
+  fill,
+  outlined,
+}: {
+  options: readonly { value: T; label: string; icon?: ReactNode; accessibilityLabel?: string }[]
+  value: T
+  onChange: (value: T) => void
+  accessibilityLabel?: string
+  fill?: boolean
+  /** Hairline-outlined track for use inside a bordered card, matching its
+   * outlined rows instead of a tonal fill. */
+  outlined?: boolean
+}) {
+  const t = useTheme()
+  return (
+    <View
+      accessibilityRole="tablist"
+      accessibilityLabel={accessibilityLabel}
+      style={{
+        flexDirection: 'row',
+        alignSelf: fill ? 'stretch' : 'flex-start',
+        backgroundColor: outlined ? 'transparent' : t.surfaceContainer,
+        borderWidth: outlined ? 1 : 0,
+        borderColor: t.outlineVariant,
+        borderRadius: radii.pill,
+        padding: 4,
+        gap: 4,
+      }}
+    >
+      {options.map((option) => {
+        const active = option.value === value
+        return (
+          <Pressable
+            key={option.value}
+            onPress={() => {
+              if (!active) lightHaptic()
+              onChange(option.value)
+            }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={option.accessibilityLabel ?? option.label}
+            style={{
+              flex: fill ? 1 : undefined,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              borderRadius: radii.pill,
+              paddingHorizontal: 16,
+              minHeight: 48,
+              backgroundColor: active ? (outlined ? t.surfaceContainer : t.surfaceSelected) : 'transparent',
+            }}
+          >
+            {option.icon}
+            <Text
+              style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: active ? t.primary : t.onSurfaceVariant }}
+              maxFontSizeMultiplier={1.4}
+            >
+              {option.label}
+            </Text>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
+export function IconButton({
+  icon,
+  onPress,
+  accessibilityLabel,
+  disabled,
+  size = 48,
+  tinted,
+  testID,
+  children,
+}: {
+  icon: ReactNode
+  onPress?: () => void
+  accessibilityLabel: string
+  disabled?: boolean
+  size?: number
+  tinted?: boolean
+  testID?: string
+  children?: ReactNode
+}) {
+  const t = useTheme()
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: disabled ?? false }}
+      testID={testID}
+      style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.5 : 1 }}
+    >
+      {({ pressed }) => (
+        <>
+          <View
+            style={{
+              width: tinted ? size - 4 : size,
+              height: tinted ? size - 4 : size,
+              borderRadius: tinted ? (size - 4) / 2 : size / 2,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: pressed ? t.surfaceHighest : tinted ? t.cardAction : 'transparent',
+            }}
+          >
+            {icon}
+          </View>
+          {children}
+        </>
+      )}
+    </Pressable>
   )
 }

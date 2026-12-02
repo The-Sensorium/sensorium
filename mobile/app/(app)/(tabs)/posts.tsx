@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
-import { Newspaper } from 'lucide-react-native'
+import { NewspaperIcon } from 'phosphor-react-native'
 import { useFocusEffect } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAuth } from '../../../src/auth-context'
@@ -25,7 +25,7 @@ import { PostComposer } from '../../../src/components/PostComposer'
 import { PostCard } from '../../../src/components/PostCard'
 import { radii, spacing } from '../../../src/lib/theme-tokens'
 import { useTheme } from '../../../src/lib/use-theme'
-import { Card, ErrorText, FeedSkeleton } from '../../../src/components/ui'
+import { Card, ErrorText, FeedSkeleton, SegmentedControl } from '../../../src/components/ui'
 import { usePullToRefresh } from '../../../src/lib/use-pull-to-refresh'
 import { badgeLabel } from '../../../src/lib/tab-badge'
 
@@ -188,24 +188,16 @@ export default function PostsFeedScreen() {
           <>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 12, marginBottom: 16 }}>
               <Text style={{ fontSize: 24, lineHeight: 30, letterSpacing: -0.2, fontWeight: '600', color: t.onSurface }} accessibilityRole="header">Posts</Text>
-              <View style={{ flexDirection: 'row', marginLeft: 'auto', borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, padding: 4, gap: 4 }}>
-                {(['new', 'top'] as const).map((option) => {
-                  const active = sort === option
-                  return (
-                    <Pressable
-                      key={option}
-                      onPress={() => setSort(option)}
-                      accessibilityRole="tab"
-                      accessibilityState={{ selected: active }}
-                      hitSlop={8}
-                      style={{ borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 10, minHeight: 48, justifyContent: 'center', backgroundColor: active ? t.surfaceContainer : 'transparent' }}
-                    >
-                      <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', textTransform: 'capitalize', color: active ? t.primary : t.onSurfaceVariant }}>
-                        {option}
-                      </Text>
-                    </Pressable>
-                  )
-                })}
+              <View style={{ marginLeft: 'auto' }}>
+                <SegmentedControl
+                  accessibilityLabel="Sort posts"
+                  value={sort}
+                  onChange={setSort}
+                  options={[
+                    { value: 'new', label: 'New' },
+                    { value: 'top', label: 'Top' },
+                  ]}
+                />
               </View>
             </View>
             <ErrorText message={clusters.isError || posts.isError || myMutes.isError ? null : pull.error} />
@@ -227,7 +219,6 @@ export default function PostsFeedScreen() {
                           ? `${c.cluster.name}, ${newCount} new ${newCount === 1 ? 'post' : 'posts'}`
                           : c.cluster.name
                       }
-                      hitSlop={8}
                       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 12, minHeight: 48, justifyContent: 'center', backgroundColor: active ? t.surfaceContainer : 'transparent' }}
                     >
                       <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: active ? t.primary : t.onSurfaceVariant }} numberOfLines={1}>
@@ -297,7 +288,7 @@ export default function PostsFeedScreen() {
           ) : (
             <Card plain>
               <View style={{ alignItems: 'center', padding: 16 }}>
-                <Newspaper size={28} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                <NewspaperIcon size={28} color={t.onSurfaceVariant} />
                 <Text style={{ marginTop: 12, fontSize: 14, textAlign: 'center', color: t.onSurfaceVariant }}>
                   No posts in {selected?.cluster.name ?? 'this cluster'} yet. Share the first one.
                 </Text>
@@ -310,7 +301,7 @@ export default function PostsFeedScreen() {
             <Pressable
               onPress={() => void loadEarlier.mutate()}
               disabled={loadEarlier.isPending}
-              style={{ borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingVertical: 12, paddingHorizontal: 24, minHeight: 48, justifyContent: 'center', alignItems: 'center', opacity: loadEarlier.isPending ? 0.6 : 1 }}
+              style={{ backgroundColor: t.surfaceContainer, borderRadius: radii.pill, paddingVertical: 12, paddingHorizontal: 24, minHeight: 48, justifyContent: 'center', alignItems: 'center', opacity: loadEarlier.isPending ? 0.6 : 1 }}
             >
               {loadEarlier.isPending ? (
                 <ActivityIndicator size="small" color={t.onSurfaceVariant} />

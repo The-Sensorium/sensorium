@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Dimensions, Modal as RNModal, Platform, Pressable, Text, View, type GestureResponderEvent } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { CalendarDays, CalendarPlus, Clock, Globe, Moon, MoreVertical, Plus, Sun, Trash2 } from 'lucide-react-native'
+import { CalendarDotsIcon, CalendarPlusIcon, ClockIcon, DotsThreeVerticalIcon, GlobeIcon, MoonIcon, PlusIcon, SunIcon, TrashIcon } from 'phosphor-react-native'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { useAuth } from '../../../../../src/auth-context'
 import { useClusterMembers } from '../../../../../src/features/matching'
@@ -68,10 +68,8 @@ function PickerPill({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
-        backgroundColor: t.surfaceContainer,
-        borderWidth: 1,
-        borderColor: t.outlineVariant,
-        borderRadius: radii.pill,
+        backgroundColor: t.surfaceHigh,
+        borderRadius: radii.md,
         paddingHorizontal: 16,
         minHeight: 48,
         justifyContent: 'center',
@@ -237,7 +235,7 @@ function NewMeetupScreenContent() {
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View style={{ width: 48, height: 48, borderRadius: radii.lg, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}>
-              <CalendarPlus size={24} color={onAccent} strokeWidth={1.5} />
+              <CalendarPlusIcon size={24} color={onAccent} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>Propose times</Text>
@@ -248,7 +246,7 @@ function NewMeetupScreenContent() {
             Add at least 2 times so the cluster has a choice.
           </Text>
           <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Globe size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <GlobeIcon size={14} color={t.onSurfaceVariant} />
             <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: t.onSurfaceVariant }}>
               Meeting timezone
             </Text>
@@ -267,7 +265,7 @@ function NewMeetupScreenContent() {
                 <View
                   key={index}
                   testID="meetup-custom-row"
-                  style={{ gap: 8, borderRadius: radii.md, backgroundColor: t.surfaceLow, borderWidth: 1, borderColor: t.outlineVariant, padding: 14 }}
+                  style={{ gap: 8, borderRadius: radii.md, backgroundColor: t.surfaceLow, padding: 14 }}
                 >
                   <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                     <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}>
@@ -280,18 +278,18 @@ function NewMeetupScreenContent() {
                       hitSlop={8}
                       style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}
                     >
-                      <MoreVertical size={20} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                      <DotsThreeVerticalIcon size={20} weight="bold" color={t.onSurfaceVariant} />
                     </Pressable>
                   </View>
                   <View style={{ flexDirection: 'row', gap: 8 }}>
                     <PickerPill
-                      icon={<CalendarDays size={18} color={t.onSurfaceVariant} strokeWidth={1.5} />}
+                      icon={<CalendarDotsIcon size={18} color={t.onSurfaceVariant} />}
                       label={dayLabel}
                       muted={!row.day}
                       onPress={() => { setMenu(null); openPicker(index, 'date') }}
                     />
                     <PickerPill
-                      icon={<Clock size={18} color={t.onSurfaceVariant} strokeWidth={1.5} />}
+                      icon={<ClockIcon size={18} color={t.onSurfaceVariant} />}
                       label={timeLabel}
                       muted={!row.time}
                       onPress={() => { setMenu(null); openPicker(index, 'time') }}
@@ -325,9 +323,9 @@ function NewMeetupScreenContent() {
                               ) : m.period && m.period !== 'day' ? (
                                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: m.period === 'late' ? amber : sky, borderRadius: radii.pill, paddingHorizontal: 8, paddingVertical: 2 }}>
                                   {m.period === 'late' ? (
-                                    <Moon size={12} color={amber} strokeWidth={2} />
+                                    <MoonIcon size={12} color={amber} weight="bold" />
                                   ) : (
-                                    <Sun size={12} color={sky} strokeWidth={2} />
+                                    <SunIcon size={12} color={sky} weight="bold" />
                                   )}
                                   <Text style={{ fontSize: 11, lineHeight: 14, fontWeight: '600', color: m.period === 'late' ? amber : sky }}>
                                     {m.period === 'late' ? 'Late there' : 'Early there'}
@@ -365,7 +363,7 @@ function NewMeetupScreenContent() {
                   minHeight: 48,
                 }}
               >
-                <Plus size={16} color={t.primary} strokeWidth={1.5} />
+                <PlusIcon size={16} color={t.primary} />
                 <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.primary }}>
                   Add another time
                 </Text>
@@ -507,7 +505,7 @@ function NewMeetupScreenContent() {
                 accessibilityRole="button"
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 12, minHeight: 52, opacity: rows.length <= 1 ? 0.4 : 1 }}
               >
-                <Trash2 size={18} color={rows.length <= 1 ? t.onSurfaceVariant : t.destructive} strokeWidth={1.5} />
+                <TrashIcon size={18} color={rows.length <= 1 ? t.onSurfaceVariant : t.destructive} />
                 <Text style={{ fontSize: 15, lineHeight: 21, fontWeight: '600', color: rows.length <= 1 ? t.onSurfaceVariant : t.destructive }}>
                   Remove option
                 </Text>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
-import { ArrowLeft, MessageSquare } from 'lucide-react-native'
+import { ArrowLeftIcon, ChatCenteredTextIcon } from 'phosphor-react-native'
 import { useClusterMembers } from '../../../../../src/features/matching'
 import { useCluster } from '../../../../../src/features/introductions'
 import {
@@ -226,7 +226,7 @@ function SignalDetailScreenContent() {
           hitSlop={8}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 12, minHeight: 48, alignSelf: 'flex-start', marginBottom: 8 }}
         >
-          <ArrowLeft size={16} color={t.primary} strokeWidth={2} />
+          <ArrowLeftIcon size={16} color={t.primary} weight="bold" />
           <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: t.primary }}>Back</Text>
         </Pressable>
         <Card plain>
@@ -251,7 +251,7 @@ function SignalDetailScreenContent() {
           hitSlop={8}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 12, minHeight: 44 }}
         >
-          <ArrowLeft size={16} color={t.primary} strokeWidth={2} />
+          <ArrowLeftIcon size={16} color={t.primary} weight="bold" />
           <Text style={{ fontSize: 15, fontWeight: '600', color: t.primary }}>Signals</Text>
         </Pressable>
         <ClusterMenu clusterId={clusterId} active="signals" />
@@ -367,7 +367,7 @@ function SignalDetailScreenContent() {
       )}
 
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 20, marginBottom: 4 }}>
-        <MessageSquare size={20} color={t.onSurface} strokeWidth={2} />
+        <ChatCenteredTextIcon size={20} color={t.onSurface} weight="bold" />
         <Text style={{ fontSize: 16, fontWeight: '600', color: t.onSurface }}>
           {replies.data?.length ?? 0} {replies.data?.length === 1 ? 'reply' : 'replies'}
         </Text>

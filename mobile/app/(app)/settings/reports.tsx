@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from 'react-native'
-import { ArrowLeft } from 'lucide-react-native'
+import { ArrowLeftIcon } from 'phosphor-react-native'
 import { REPORT_REASONS, useMyReports } from '../../../src/features/moderation'
 import { timeAgo } from '../../../src/features/notifications'
 import { useClusterBack } from '../../../src/lib/use-cluster-back'
@@ -36,7 +36,7 @@ export default function MyReportsScreen() {
         hitSlop={12}
         style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingVertical: 12, minHeight: 48, paddingRight: 16, marginBottom: 12 }}
       >
-        <ArrowLeft size={18} color={t.primary} strokeWidth={2} />
+        <ArrowLeftIcon size={18} color={t.primary} weight="bold" />
         <Text style={{ fontSize: 15, fontWeight: '600', color: t.primary }}>
           Back
         </Text>

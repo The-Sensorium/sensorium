@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { AccessibilityInfo, Platform, Pressable, Text, View } from 'react-native'
 import { useConnectionState, useLocalParticipant, useRoomContext } from '@livekit/react-native'
 import { ConnectionState } from 'livekit-client'
-import { Mic, MicOff, MessageSquare, PhoneOff, Video, VideoOff, Volume2, VolumeX } from 'lucide-react-native'
+import { ChatCenteredTextIcon, MicrophoneIcon, MicrophoneSlashIcon, PhoneSlashIcon, SpeakerHighIcon, SpeakerSlashIcon, VideoCameraIcon, VideoCameraSlashIcon } from 'phosphor-react-native'
 import { hasExternalAudioOutputLive, setSpeakerEnabledLive } from '../../../lib/call-audio'
 import { useTheme } from '../../../lib/use-theme'
 import { useClusterOnAccent } from '../../../lib/cluster-theme'
@@ -99,15 +99,15 @@ export function CallControls({
       label: micOn ? 'Mute' : 'Unmute',
       on: micOn,
       onPress: toggleMic,
-      onIcon: <Mic size={20} color={onAccent} strokeWidth={2} />,
-      offIcon: <MicOff size={20} color={t.onSurfaceVariant} strokeWidth={2} />,
+      onIcon: <MicrophoneIcon size={20} color={onAccent} weight="bold" />,
+      offIcon: <MicrophoneSlashIcon size={20} color={t.onSurfaceVariant} weight="bold" />,
     },
     {
       label: cameraOn ? 'Camera off' : 'Camera on',
       on: cameraOn,
       onPress: toggleCamera,
-      onIcon: <Video size={20} color={onAccent} strokeWidth={2} />,
-      offIcon: <VideoOff size={20} color={t.onSurfaceVariant} strokeWidth={2} />,
+      onIcon: <VideoCameraIcon size={20} color={onAccent} weight="bold" />,
+      offIcon: <VideoCameraSlashIcon size={20} color={t.onSurfaceVariant} weight="bold" />,
     },
   ]
 
@@ -154,9 +154,9 @@ export function CallControls({
           }}
         >
           {speakerOn ? (
-            <Volume2 size={20} color={onAccent} strokeWidth={2} />
+            <SpeakerHighIcon size={20} color={onAccent} weight="bold" />
           ) : (
-            <VolumeX size={20} color={t.onSurfaceVariant} strokeWidth={2} />
+            <SpeakerSlashIcon size={20} color={t.onSurfaceVariant} weight="bold" />
           )}
         </Pressable>
         <View style={{ position: 'relative' }}>
@@ -174,10 +174,9 @@ export function CallControls({
               backgroundColor: chatOpen ? t.primary : t.surfaceHighest,
             }}
           >
-            <MessageSquare
+            <ChatCenteredTextIcon
               size={20}
-              color={chatOpen ? onAccent : t.onSurfaceVariant}
-              strokeWidth={2}
+              color={chatOpen ? onAccent : t.onSurfaceVariant} weight="bold"
             />
           </Pressable>
           {unread > 0 ? (
@@ -215,7 +214,7 @@ export function CallControls({
             backgroundColor: scheme === 'dark' ? t.errorContainer : t.error,
           }}
         >
-          <PhoneOff size={20} color={t.onPrimary} strokeWidth={2} />
+          <PhoneSlashIcon size={20} color={t.onPrimary} weight="bold" />
         </Pressable>
       </View>
     </View>

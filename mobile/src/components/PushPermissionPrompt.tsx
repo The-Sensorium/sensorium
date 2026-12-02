@@ -8,7 +8,7 @@ import {
   Text,
   View,
 } from 'react-native'
-import { BellRing } from 'lucide-react-native'
+import { BellRingingIcon } from 'phosphor-react-native'
 import {
   getPushPermission,
   requestPushPermissionAndRegister,
@@ -61,14 +61,12 @@ export function PushPermissionPrompt({ compact }: { compact?: boolean }) {
         alignItems: 'center',
         gap: 12,
         backgroundColor: t.surfaceContainer,
-        borderWidth: 1,
-        borderColor: t.outlineVariant,
         borderRadius: radii.md,
         padding: compact ? 12 : 16,
         marginBottom: compact ? 12 : 16,
       }}
     >
-      <BellRing size={20} color={t.primary} strokeWidth={1.5} />
+      <BellRingingIcon size={20} color={t.primary} />
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>
           {showSettings ? 'Notifications are off' : 'Stay in the loop'}

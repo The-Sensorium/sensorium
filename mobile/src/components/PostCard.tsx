@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { Link, router } from 'expo-router'
-import { Heart, MessageSquare, MoreVertical } from 'lucide-react-native'
+import { ChatCenteredTextIcon, DotsThreeVerticalIcon, HeartIcon } from 'phosphor-react-native'
 import { useAuth } from '../auth-context'
 import { Avatar } from './Avatar'
 import { LinkifiedText } from './LinkifiedText'
@@ -185,11 +185,10 @@ export function PostCard({
               hitSlop={8}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 12, minWidth: 48, minHeight: 48 }}
             >
-              <Heart
+              <HeartIcon
                 size={22}
                 color={likedByMe ? t.like : t.onSurfaceVariant}
-                strokeWidth={2}
-                fill={likedByMe ? t.like : 'transparent'}
+                weight={likedByMe ? 'fill' : 'bold'}
               />
               <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurfaceVariant }}>{likeCount}</Text>
             </Pressable>
@@ -201,7 +200,7 @@ export function PostCard({
               hitSlop={8}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 12, minWidth: 48, minHeight: 48 }}
             >
-              <MessageSquare size={22} color={t.onSurfaceVariant} strokeWidth={2} />
+              <ChatCenteredTextIcon size={22} color={t.onSurfaceVariant} weight="bold" />
               <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurfaceVariant }}>{commentCount}</Text>
             </Pressable>
             <View style={{ marginLeft: 'auto' }}>
@@ -212,7 +211,7 @@ export function PostCard({
                 hitSlop={8}
                 style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}
               >
-                <MoreVertical size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                <DotsThreeVerticalIcon size={20} weight="bold" color={t.onSurfaceVariant} />
               </Pressable>
             </View>
           </View>

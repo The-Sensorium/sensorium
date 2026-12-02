@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Modal as RNModal, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { CalendarDays, Clock, Users, X } from 'lucide-react-native'
+import { CalendarDotsIcon, ClockIcon, UsersIcon, XIcon } from 'phosphor-react-native'
 import { AgeRangeSlider } from './AgeRangeSlider'
 import {
   LOCAL_AGE_MAX,
@@ -183,7 +183,7 @@ function MatchPreferencesForm({
             hitSlop={8}
             style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}
           >
-            <X size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <XIcon size={16} color={t.onSurfaceVariant} />
           </Pressable>
         </View>
         <Text style={{ marginTop: 4, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
@@ -191,7 +191,7 @@ function MatchPreferencesForm({
         </Text>
 
         <View style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <CalendarDays size={22} color={t.onSurface} strokeWidth={1.5} />
+          <CalendarDotsIcon size={22} color={t.onSurface} />
           <Text style={{ flex: 1, fontSize: 16, fontWeight: '600', color: t.onSurface }}>Age range</Text>
           <Pressable
             onPress={() => {
@@ -222,7 +222,7 @@ function MatchPreferencesForm({
         />
 
         <View style={{ marginTop: 20, flexDirection: 'row', gap: 12 }}>
-          <Users size={22} color={t.primary} strokeWidth={1.5} />
+          <UsersIcon size={22} color={t.primary} />
           <View style={{ flex: 1 }}>
             <Text style={{ minHeight: 24, fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onSurface }} accessibilityLiveRegion="polite">
               {live.isError
@@ -250,7 +250,7 @@ function MatchPreferencesForm({
               padding: 16,
             }}
           >
-            <Clock size={22} color={amber} strokeWidth={1.5} />
+            <ClockIcon size={22} color={amber} />
             <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: amber }}>
               Narrower preferences may take longer to form a cluster.
             </Text>

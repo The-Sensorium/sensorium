@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
-import { Clock, Search, UserPlus, X } from 'lucide-react-native'
+import { ClockIcon, MagnifyingGlassIcon, UserPlusIcon, XIcon } from 'phosphor-react-native'
 import { Avatar } from '../Avatar'
 import { toErrorMessage, inviteErrorMessage } from '../../lib/error'
 import {
@@ -75,7 +75,7 @@ export function CreatedPendingSection({
           <View
             style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.surfaceHighest, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Clock size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <ClockIcon size={14} color={t.onSurfaceVariant} />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurface }}>Pending</Text>
@@ -108,7 +108,7 @@ export function CreatedPendingSection({
             {inv.display_name}
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <Clock size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <ClockIcon size={14} color={t.onSurfaceVariant} />
             <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurfaceVariant }}>Pending</Text>
           </View>
           {isCreator ? (
@@ -131,7 +131,7 @@ export function CreatedPendingSection({
                 opacity: cancel.isPending ? 0.6 : 1,
               }}
             >
-              <X size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+              <XIcon size={16} color={t.onSurfaceVariant} />
             </Pressable>
           ) : null}
         </View>
@@ -155,7 +155,7 @@ export function CreatedPendingSection({
               }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Search size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                <MagnifyingGlassIcon size={16} color={t.onSurfaceVariant} />
                 <TextInput
                   value={search}
                   onChangeText={setSearch}
@@ -192,7 +192,7 @@ export function CreatedPendingSection({
                     <Text style={{ flex: 1, fontSize: 14, color: t.onSurface }} numberOfLines={1}>
                       {person.display_name}
                     </Text>
-                    <UserPlus size={16} color={t.primary} strokeWidth={1.5} />
+                    <UserPlusIcon size={16} color={t.primary} />
                     <Text style={{ fontSize: 12, fontWeight: '600', color: t.primary }}>Invite</Text>
                   </Pressable>
                 ))

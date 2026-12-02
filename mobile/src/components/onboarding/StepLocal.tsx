@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
-import { MapPin } from 'lucide-react-native'
+import { MapPinIcon } from 'phosphor-react-native'
 import { getCurrentPosition, reverseGeocode } from '../../lib/geo'
 import { toErrorMessage } from '../../lib/error'
 import { LOCAL_RADII, LOCAL_RADIUS_LABELS, localQueueKey, type LocalRadius, type OnboardingDraft } from '../../lib/onboarding-draft'
@@ -91,7 +91,7 @@ export function StepLocal({
         {locating ? (
           <ActivityIndicator size="small" color={t.primary} />
         ) : (
-          <MapPin size={16} color={draft.shareLocation ? t.primary : t.onSurface} strokeWidth={1.5} />
+          <MapPinIcon size={16} color={draft.shareLocation ? t.primary : t.onSurface} />
         )}
         <Text
           style={{

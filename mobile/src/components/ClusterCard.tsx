@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native'
 import { Link, type Href } from 'expo-router'
-import { MessagesSquare, Users } from 'lucide-react-native'
+import { ChatsIcon, UsersIcon } from 'phosphor-react-native'
 import type { MyCluster } from '../features/matching'
 import { isCreatedCluster, isPendingCreated } from '../features/created-clusters'
 import { useMyMembership } from '../features/introductions'
@@ -15,10 +15,10 @@ function statusLabel(status: string): string {
   return 'Active'
 }
 
-// Chat + bell buttons side-by-side in the card corner: two 48px circles
-// with an 8px gap. The bottom row reserves the same width so status text
+// Chat + bell icon buttons side-by-side in the card corner: two filled
+// 44px circles, each centred in a 48px touch target. The bottom row reserves the same width so status text
 // never runs underneath the overlaid buttons.
-const CHAT_MUTE_WIDTH = 48 + 8 + 48
+const CHAT_MUTE_WIDTH = 48 + 48
 
 export function ClusterCard({
   item,
@@ -35,7 +35,7 @@ export function ClusterCard({
   const themed = clusterTheme.appearanceId !== 'default'
   const accent = clusterTheme.tokens.accent
   const accentText = clusterTheme.tokens.accentText
-  const cardBg = clusterTheme.appearanceId === 'default' ? t.surfaceContainer : clusterTheme.tokens.surface
+  const cardBg = clusterTheme.appearanceId === 'default' ? t.surfaceCard : clusterTheme.tokens.surface
   const info = modeInfo(cluster.matching_mode)
   const Icon = info.icon
   const needsIntros = myIntroCompletedAt === null
@@ -70,9 +70,9 @@ export function ClusterCard({
             <View style={{ flex: 1 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                 {created ? (
-                  <Users size={20} color={accent} strokeWidth={1.5} />
+                  <UsersIcon size={20} color={accent} />
                 ) : (
-                  <Icon size={20} color={accent} strokeWidth={1.5} />
+                  <Icon size={20} color={accent} />
                 )}
                 <Text
                   style={{
@@ -103,7 +103,7 @@ export function ClusterCard({
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 6,
-                backgroundColor: t.surfaceLowest,
+                backgroundColor: t.cardAction,
                 borderWidth: 1,
                 borderColor: themed ? t.outlineVariant : 'transparent',
                 borderRadius: radii.pill,
@@ -112,7 +112,7 @@ export function ClusterCard({
                 alignSelf: 'flex-start',
               }}
             >
-              <Users size={20} color={t.onSurfaceVariant} strokeWidth={1.5} />
+              <UsersIcon size={20} color={t.onSurfaceVariant} />
               <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurfaceVariant }}>
                 {item.memberCount} members
               </Text>
@@ -130,11 +130,10 @@ export function ClusterCard({
         pointerEvents="box-none"
         style={{
           position: 'absolute',
-          right: 12,
-          bottom: 12,
+          right: 10,
+          bottom: 10,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 8,
         }}
       >
         <Link href={target} asChild>
@@ -146,20 +145,28 @@ export function ClusterCard({
                 : `Open ${cluster.name} chat`
             }
             testID={`cluster-chat-${cluster.id}`}
-            hitSlop={8}
             style={{
               position: 'relative',
               width: 48,
               height: 48,
-              borderRadius: 24,
-              backgroundColor: t.surfaceLowest,
-              borderWidth: 1,
-              borderColor: t.outlineVariant,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <MessagesSquare size={20} color={accent} strokeWidth={1.5} />
+            {({ pressed }) => (
+              <>
+            <View
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: pressed ? t.surfaceHighest : t.cardAction,
+              }}
+            >
+              <ChatsIcon size={22} color={accent} />
+            </View>
             {count > 0 && (
               <View
                 testID={`cluster-unread-badge-${cluster.id}`}
@@ -167,8 +174,8 @@ export function ClusterCard({
                 accessibilityRole="text"
                 style={{
                   position: 'absolute',
-                  right: -4,
-                  top: -4,
+                  right: -2,
+                  top: -2,
                   minWidth: 20,
                   minHeight: 20,
                   borderRadius: 10,
@@ -185,6 +192,8 @@ export function ClusterCard({
                   {count > 9 ? '9+' : count}
                 </Text>
               </View>
+            )}
+              </>
             )}
           </Pressable>
         </Link>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { BackHandler, Pressable, Text, TextInput, View } from 'react-native'
 import { router, useFocusEffect, useNavigation } from 'expo-router'
-import { ArrowLeft, Check, Search, Users } from 'lucide-react-native'
+import { ArrowLeftIcon, CheckIcon, MagnifyingGlassIcon, UsersIcon } from 'phosphor-react-native'
 import { useProfile } from '../../../src/lib/use-profile'
 import { Avatar } from '../../../src/components/Avatar'
 import { Modal } from '../../../src/components/Modal'
@@ -167,7 +167,7 @@ export default function NewClusterScreen() {
           hitSlop={8}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, justifyContent: 'center', paddingRight: 8 }}
         >
-          <ArrowLeft size={18} color={t.primary} strokeWidth={2} />
+          <ArrowLeftIcon size={18} color={t.primary} weight="bold" />
           <Text style={{ fontSize: 15, fontWeight: '600', color: t.primary }}>
             Back
           </Text>
@@ -236,7 +236,7 @@ export default function NewClusterScreen() {
               marginBottom: 12,
             }}
           >
-            <Search size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <MagnifyingGlassIcon size={16} color={t.onSurfaceVariant} />
             <TextInput
               value={search}
               onChangeText={setSearch}
@@ -252,7 +252,7 @@ export default function NewClusterScreen() {
           ) : (eligible.data ?? []).length === 0 ? (
             <Card plain>
               <View style={{ alignItems: 'center', padding: 16 }}>
-                <Users size={24} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                <UsersIcon size={24} color={t.onSurfaceVariant} />
                 <Text style={{ marginTop: 12, fontSize: 14, textAlign: 'center', color: t.onSurfaceVariant }}>
                   No one to invite yet. You’ll see people here after you’ve shared a cluster with
                   them.
@@ -302,7 +302,7 @@ export default function NewClusterScreen() {
                         justifyContent: 'center',
                       }}
                     >
-                      {checked ? <Check size={16} color={t.onPrimary} strokeWidth={2} /> : null}
+                      {checked ? <CheckIcon size={16} color={t.onPrimary} weight="bold" /> : null}
                     </View>
                   </Pressable>
                 )

@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
-import { Pressable, View } from 'react-native'
-import { Bell, BellOff } from 'lucide-react-native'
+import { View } from 'react-native'
+import { BellIcon, BellSlashIcon } from 'phosphor-react-native'
 import { useNotificationPrefs, useUpsertNotificationPrefs } from '../features/notifications'
 import { isClusterPushMuted, mutedUntilForDuration, type MuteDurationKey } from '../lib/cluster-mute'
 import { toErrorMessage } from '../lib/error'
 import { useClusterTheme } from '../lib/use-cluster-appearance'
 import { useTheme } from '../lib/use-theme'
 import { MuteDurationSheet } from './MuteDurationSheet'
+import { IconButton } from './ui'
 
 /**
  * Per-cluster push-mute bell for cluster cards. Tapping opens the duration
@@ -61,29 +62,19 @@ export function ClusterMuteButton({
 
   return (
     <View>
-      <Pressable
+      <IconButton
+        tinted
         onPress={openSheet}
-        accessibilityRole="button"
         accessibilityLabel={muted ? `Change mute for ${clusterName}` : `Mute ${clusterName} notifications`}
         testID={`cluster-mute-${clusterId}`}
-        hitSlop={8}
-        style={{
-          width: 48,
-          height: 48,
-          borderRadius: 24,
-          backgroundColor: t.surfaceLowest,
-          borderWidth: 1,
-          borderColor: t.outlineVariant,
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        {muted ? (
-          <BellOff size={20} color={clusterTheme.tokens.accent} strokeWidth={1.5} />
-        ) : (
-          <Bell size={20} color={t.onSurfaceVariant} strokeWidth={1.5} />
-        )}
-      </Pressable>
+        icon={
+          muted ? (
+            <BellSlashIcon size={22} color={clusterTheme.tokens.accent} />
+          ) : (
+            <BellIcon size={22} color={t.onSurfaceVariant} />
+          )
+        }
+      />
       <MuteDurationSheet
         open={sheetOpen}
         onClose={closeSheet}

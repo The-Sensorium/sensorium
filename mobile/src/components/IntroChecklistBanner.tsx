@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Link } from 'expo-router'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { Sparkles, X } from 'lucide-react-native'
+import { SparkleIcon, XIcon } from 'phosphor-react-native'
 import { useMyMembership, useIntroProgress } from '../features/introductions'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
@@ -73,7 +73,7 @@ export function IntroChecklistBanner({
             justifyContent: 'center',
           }}
         >
-          <Sparkles size={16} color={onAccent} strokeWidth={1.5} />
+          <SparkleIcon size={16} color={onAccent} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }} numberOfLines={1}>
@@ -112,7 +112,7 @@ export function IntroChecklistBanner({
             hitSlop={8}
             style={{ paddingHorizontal: 12, paddingVertical: 12, minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' }}
           >
-            <X size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <XIcon size={16} color={t.onSurfaceVariant} />
           </Pressable>
         ) : null}
       </View>

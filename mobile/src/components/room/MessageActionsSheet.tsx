@@ -3,7 +3,7 @@ import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ArrowLeft, CornerUpLeft, Copy, Flag, Info, Pencil, Plus, Trash2 } from 'lucide-react-native'
+import { ArrowBendUpLeftIcon, ArrowLeftIcon, CopyIcon, FlagIcon, InfoIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from 'phosphor-react-native'
 import { createEmojiPicker, FlatListEngine } from 'rn-expo-emoji-picker/flatlist'
 import type { EmojiSelection } from 'rn-expo-emoji-picker/flatlist'
 import { lightHaptic } from '../../lib/haptics'
@@ -126,7 +126,7 @@ export function MessageActionsSheet({
                 onPress={() => setEmojiOpen(false)}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, paddingVertical: 12, minHeight: 48 }}
               >
-                <ArrowLeft size={18} color={t.onSurface} strokeWidth={1.5} />
+                <ArrowLeftIcon size={18} color={t.onSurface} />
                 <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>All reactions</Text>
               </Pressable>
               <View style={{ height: 360 }}>
@@ -215,38 +215,38 @@ export function MessageActionsSheet({
                     borderColor: t.outlineVariant,
                   }}
                 >
-                  <Plus size={20} color={t.onSurface} strokeWidth={1.5} />
+                  <PlusIcon size={20} color={t.onSurface} />
                 </Pressable>
               </View>
               {canCopy && onCopy ? (
                 <SheetRow label="Copy" onPress={onCopy}>
-                  <Copy size={18} color={t.onSurface} strokeWidth={1.5} />
+                  <CopyIcon size={18} color={t.onSurface} />
                 </SheetRow>
               ) : null}
               <SheetRow label="Reply" onPress={onReply}>
-                <CornerUpLeft size={18} color={t.onSurface} strokeWidth={1.5} />
+                <ArrowBendUpLeftIcon size={18} color={t.onSurface} />
               </SheetRow>
               {mine ? (
                 <SheetRow label="Info" onPress={onInfo}>
-                  <Info size={18} color={t.onSurface} strokeWidth={1.5} />
+                  <InfoIcon size={18} color={t.onSurface} />
                 </SheetRow>
               ) : null}
               {mine && canEdit ? (
                 <>
                   <SheetRow label="Edit" onPress={onEdit}>
-                    <Pencil size={18} color={t.onSurface} strokeWidth={1.5} />
+                    <PencilSimpleIcon size={18} color={t.onSurface} />
                   </SheetRow>
                   <SheetRow label="Delete" onPress={onDelete}>
-                    <Trash2 size={18} color={t.onSurface} strokeWidth={1.5} />
+                    <TrashIcon size={18} color={t.onSurface} />
                   </SheetRow>
                 </>
               ) : mine ? (
                 <SheetRow label="Delete" onPress={onDelete}>
-                  <Trash2 size={18} color={t.onSurface} strokeWidth={1.5} />
+                  <TrashIcon size={18} color={t.onSurface} />
                 </SheetRow>
               ) : (
                 <SheetRow label="Report" danger onPress={onReport}>
-                  <Flag size={18} color={t.destructive} strokeWidth={1.5} />
+                  <FlagIcon size={18} color={t.destructive} />
                 </SheetRow>
               )}
             </>

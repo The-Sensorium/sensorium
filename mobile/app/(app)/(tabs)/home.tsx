@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Link, router, type Href } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, MailOpen, Moon, PartyPopper, Sparkles, Sun } from 'lucide-react-native'
+import { ArrowRightIcon, ConfettiIcon, EnvelopeOpenIcon, MoonIcon, SparkleIcon, SunIcon } from 'phosphor-react-native'
 import { useAuth } from '../../../src/auth-context'
 import { useProfile } from '../../../src/lib/use-profile'
 import { usePullToRefresh } from '../../../src/lib/use-pull-to-refresh'
@@ -26,12 +26,12 @@ import { PushPermissionPrompt } from '../../../src/components/PushPermissionProm
 import { MemberClusterCard } from '../../../src/components/ClusterCard'
 import { useUnreadChatCounts } from '../../../src/features/notifications'
 
-function daypart(): { label: string; Icon: typeof Sun } {
+function daypart(): { label: string; Icon: typeof SunIcon } {
   const hour = new Date().getHours()
-  if (hour >= 5 && hour < 12) return { label: 'Good morning', Icon: Sun }
-  if (hour >= 12 && hour < 17) return { label: 'Good afternoon', Icon: Sun }
+  if (hour >= 5 && hour < 12) return { label: 'Good morning', Icon: SunIcon }
+  if (hour >= 12 && hour < 17) return { label: 'Good afternoon', Icon: SunIcon }
   // Overnight stays "Good evening": "Good night" is a farewell, not a greeting.
-  return { label: 'Good evening', Icon: Moon }
+  return { label: 'Good evening', Icon: MoonIcon }
 }
 
 const GET_STARTED_STEPS: { to: Href; title: string; desc: string }[] = [
@@ -190,7 +190,7 @@ export default function HomeScreen() {
         {firstName ? `Welcome, ${firstName}` : 'Home'}
       </Text>
       <View style={{ marginTop: 4, marginBottom: 24, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-        <DaypartIcon size={16} color={amber} fill={amber} strokeWidth={1.5} />
+        <DaypartIcon size={16} color={amber} weight="fill" />
         <Text style={{ fontSize: 17, lineHeight: 22, color: t.onSurfaceVariant }}>
           {daypartLabel}
         </Text>
@@ -212,7 +212,7 @@ export default function HomeScreen() {
                   justifyContent: 'center',
                 }}
               >
-                <MailOpen size={20} color={t.onPrimary} strokeWidth={1.5} />
+                <EnvelopeOpenIcon size={20} color={t.onPrimary} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>
@@ -259,8 +259,8 @@ export default function HomeScreen() {
                   borderWidth: 1,
                   borderColor: t.outlineVariant,
                   borderRadius: radii.pill,
-                  paddingHorizontal: 24,
-                  paddingVertical: 16,
+                  paddingHorizontal: 20,
+                  paddingVertical: 12,
                   minHeight: 48,
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -312,7 +312,7 @@ export default function HomeScreen() {
         <Link href="/cluster-created" asChild>
           <Pressable
             style={{
-              backgroundColor: t.surfaceContainer,
+              backgroundColor: t.surfaceCard,
               borderRadius: radii.xl,
               padding: 20,
               marginBottom: 16,
@@ -331,7 +331,7 @@ export default function HomeScreen() {
                 justifyContent: 'center',
               }}
             >
-              <PartyPopper size={20} color={t.onPrimary} strokeWidth={1.5} />
+              <ConfettiIcon size={20} color={t.onPrimary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>
@@ -341,7 +341,7 @@ export default function HomeScreen() {
                 {formedCopy}
               </Text>
             </View>
-            <ArrowRight size={20} color={t.primary} strokeWidth={2} />
+            <ArrowRightIcon size={20} color={t.primary} weight="bold" />
           </Pressable>
         </Link>
       ) : null}
@@ -351,7 +351,7 @@ export default function HomeScreen() {
       ) : isFresh ? (
         <Card>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Sparkles size={20} color={t.primary} strokeWidth={1.5} />
+            <SparkleIcon size={20} color={t.primary} />
             <Text style={{ fontSize: 20, lineHeight: 28, fontWeight: '600', color: t.onSurface }}>
               Welcome to Sensorium
             </Text>
@@ -395,7 +395,7 @@ export default function HomeScreen() {
                       {step.desc}
                     </Text>
                   </View>
-                  <ArrowRight size={16} color={t.primary} strokeWidth={2} />
+                  <ArrowRightIcon size={16} color={t.primary} weight="bold" />
                 </Pressable>
               </Link>
             ))}
@@ -415,7 +415,7 @@ export default function HomeScreen() {
                   <Text style={{ fontSize: 14, fontWeight: '600', color: t.primary }}>
                     View all clusters
                   </Text>
-                  <ArrowRight size={16} color={t.primary} strokeWidth={2} />
+                  <ArrowRightIcon size={16} color={t.primary} weight="bold" />
                 </Pressable>
               </Link>
             </View>
@@ -456,8 +456,8 @@ export default function HomeScreen() {
                 borderWidth: 1,
                 borderColor: t.outlineVariant,
                 borderRadius: radii.pill,
-                paddingHorizontal: 24,
-                paddingVertical: 16,
+                paddingHorizontal: 20,
+                paddingVertical: 12,
                 minHeight: 48,
                 alignItems: 'center',
                 justifyContent: 'center',

@@ -1,6 +1,6 @@
 import { Modal as RNModal, Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Flag, Pencil, Trash2 } from 'lucide-react-native'
+import { FlagIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 
@@ -64,16 +64,16 @@ export function PostActionsSheet({
             <>
               {onEdit ? (
                 <SheetRow label="Edit" onPress={onEdit}>
-                  <Pencil size={18} color={t.onSurface} strokeWidth={1.5} />
+                  <PencilSimpleIcon size={18} color={t.onSurface} />
                 </SheetRow>
               ) : null}
               <SheetRow label="Delete" onPress={onDelete}>
-                <Trash2 size={18} color={t.onSurface} strokeWidth={1.5} />
+                <TrashIcon size={18} color={t.onSurface} />
               </SheetRow>
             </>
           ) : (
             <SheetRow label="Report" danger onPress={onReport}>
-              <Flag size={18} color={t.destructive} strokeWidth={1.5} />
+              <FlagIcon size={18} color={t.destructive} />
             </SheetRow>
           )}
           <Pressable

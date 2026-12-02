@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, Text, View, type ViewInstance } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { router, useLocalSearchParams } from 'expo-router'
-import { ArrowLeft } from 'lucide-react-native'
+import { ArrowLeftIcon } from 'phosphor-react-native'
 import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
 import { useAuth } from '../../../src/auth-context'
 import { useClusterMembers } from '../../../src/features/matching'
@@ -117,7 +117,7 @@ export default function PostDetailScreen() {
           hitSlop={8}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 12, minHeight: 48, alignSelf: 'flex-start', marginBottom: 8 }}
         >
-          <ArrowLeft size={18} color={t.primary} strokeWidth={2} />
+          <ArrowLeftIcon size={18} color={t.primary} weight="bold" />
           <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: t.primary }}>Back</Text>
         </Pressable>
         <Card plain>
@@ -179,7 +179,7 @@ export default function PostDetailScreen() {
           hitSlop={12}
           style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingVertical: 12, minHeight: 48, paddingRight: 16, marginBottom: 12 }}
         >
-          <ArrowLeft size={18} color={t.primary} strokeWidth={2} />
+          <ArrowLeftIcon size={18} color={t.primary} weight="bold" />
           <Text style={{ fontSize: 15, fontWeight: '600', color: t.primary }}>Back</Text>
         </Pressable>
 

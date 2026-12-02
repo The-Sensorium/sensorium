@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { Bell, BellOff } from 'lucide-react-native'
+import { BellIcon, BellSlashIcon } from 'phosphor-react-native'
 import { useAuth } from '../auth-context'
 import { useIsMuted, useMuteUser, useUnmuteUser } from '../features/moderation'
 import { radii } from '../lib/theme-tokens'
@@ -24,12 +24,12 @@ export function MuteButton({ targetUserId, targetName, fill, menuItem, onDialogC
   if (selfId !== null && targetUserId === selfId) return null
 
   const label = muted ? 'Unmute' : 'Mute'
-  const Icon = muted ? Bell : BellOff
+  const Icon = muted ? BellIcon : BellSlashIcon
   const error = mute.error ?? unmute.error
   const dialogUnmute = (confirmKind ?? (muted ? 'unmute' : 'mute')) === 'unmute'
   const dialogTitle = dialogUnmute ? `Unmute ${targetName}?` : `Mute ${targetName}?`
   const dialogLabel = dialogUnmute ? 'Unmute' : 'Mute'
-  const DialogIcon = dialogUnmute ? Bell : BellOff
+  const DialogIcon = dialogUnmute ? BellIcon : BellSlashIcon
 
   function openConfirm() {
     setConfirmError(null)
@@ -71,7 +71,7 @@ export function MuteButton({ targetUserId, targetName, fill, menuItem, onDialogC
       error={confirmError}
       confirmTitle={dialogLabel}
       confirmLoadingTitle="Saving…"
-      confirmIcon={<DialogIcon size={16} color={onAccent} strokeWidth={1.5} />}
+      confirmIcon={<DialogIcon size={16} color={onAccent} />}
       loading={pending}
       onConfirm={() => void handleConfirm()}
     />
@@ -96,7 +96,7 @@ export function MuteButton({ targetUserId, targetName, fill, menuItem, onDialogC
             opacity: pending ? 0.6 : 1,
           }}
         >
-          <Icon size={18} color={t.onSurface} strokeWidth={1.5} />
+          <Icon size={18} color={t.onSurface} />
           <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}>
             {label}
           </Text>
@@ -129,7 +129,7 @@ export function MuteButton({ targetUserId, targetName, fill, menuItem, onDialogC
           opacity: pending ? 0.6 : 1,
         }}
       >
-        <Icon size={fill ? 16 : 14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+        <Icon size={fill ? 16 : 14} color={t.onSurfaceVariant} />
         <Text
           style={{
             fontSize: fill ? 16 : 14,

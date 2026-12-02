@@ -1,5 +1,5 @@
 import { Text, View, type ViewStyle } from 'react-native'
-import { Bell, Clock, MessageSquare } from 'lucide-react-native'
+import { BellIcon, ChatCenteredTextIcon, ClockIcon } from 'phosphor-react-native'
 import { CLUSTER_SIZE } from '../lib/constants'
 import { useTheme } from '../lib/use-theme'
 
@@ -26,19 +26,19 @@ export function WhatsNextSteps({
       </Text>
       <View style={{ marginTop: 12, gap: 10 }}>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-          <Bell size={iconSize} color={t.primary} strokeWidth={1.5} />
+          <BellIcon size={iconSize} color={t.primary} />
           <Text style={{ flex: 1, fontSize: bodySize, lineHeight: bodyLine, color: t.onSurfaceVariant }}>
             We&rsquo;ll notify you once {CLUSTER_SIZE} are in and your cluster forms.
           </Text>
         </View>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-          <Clock size={iconSize} color={t.primary} strokeWidth={1.5} />
+          <ClockIcon size={iconSize} color={t.primary} />
           <Text style={{ flex: 1, fontSize: bodySize, lineHeight: bodyLine, color: t.onSurfaceVariant }}>
             Jump straight into the conversation once your cluster forms.
           </Text>
         </View>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
-          <MessageSquare size={iconSize} color={t.primary} strokeWidth={1.5} />
+          <ChatCenteredTextIcon size={iconSize} color={t.primary} />
           <Text style={{ flex: 1, fontSize: bodySize, lineHeight: bodyLine, color: t.onSurfaceVariant }}>
             Answer the 5 intro questions when you’re ready.
           </Text>

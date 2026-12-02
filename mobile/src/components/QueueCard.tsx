@@ -62,7 +62,7 @@ export function QueueCard({ entry }: { entry: MyQueueEntry }) {
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Icon size={14} color={t.primary} strokeWidth={1.5} />
+          <Icon size={14} color={t.primary} />
           <Text
             style={{
               fontSize: 12,
