@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native'
 import { CheckIcon } from 'phosphor-react-native'
-import { MATCHING_MODES, type MatchingMode } from '../../lib/modes'
+import type { MatchingMode } from '../../lib/modes'
+import { AVAILABLE_MATCHING_MODES } from '../../lib/mode-availability'
 import type { OnboardingDraft } from '../../lib/onboarding-draft'
 import { radii } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
@@ -31,7 +32,7 @@ export function StepModes({
       <Text style={{ marginTop: 4, fontSize: 14, color: t.onSurfaceVariant, marginBottom: 16 }}>
         Pick at least one. Each mode forms its own independent cluster.
       </Text>
-      {MATCHING_MODES.map((mode) => {
+      {AVAILABLE_MATCHING_MODES.map((mode) => {
         const active = draft.selectedModes.includes(mode.value)
         const Icon = mode.icon
         return (
