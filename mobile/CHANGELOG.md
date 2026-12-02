@@ -28,12 +28,15 @@ release) for the release ritual.
 - Destructive icon badges no longer show as solid red squares in dark mode; Leave cluster, Replace a member, and the restricted account badge now use a soft red tint like the web app.
 - The Appearance and Account sections in Settings now show their icons, matching the other sections.
 - The app icon no longer looks oversized on Android or iOS; the logo now has the same padding and proportions as the Play Store listing.
+- Like and Comment on post cards are now centered with their counts, so both buttons have the same space on either side.
 
 ### Changed
 
 - Local Radius matching is paused for now. It no longer appears in onboarding, the Clusters tab, or the get started steps on Home, and the app no longer asks for location permission. The Privacy Policy and Terms are updated to match.
 - Refreshed look across the app: new icon set with filled icons for the active tab, fewer outlined boxes, and smaller, quieter buttons on cluster cards.
-- Light mode no longer has bright white panels: post cards, sheets, and the chat room now use the same soft cream as the rest of the app.
+- Light mode no longer has bright white panels: sheets and the chat room now use the same soft cream as the rest of the app.
+- Post cards are white in light mode, matching how they sit darker than the page in dark mode, so posts stand out from the page and from cluster cards. Post titles use the app's display font, so they read as headings instead of heavy bold text.
+- Post cards are more compact and easier to scan: the post menu moved to the top corner, the feed shows short times like "3h" (the full date stays on the post page), post text is slightly larger, and Like and Comment are now full-width labeled buttons that are easier to tap.
 - Secondary text and icons in light mode are now a warmer brown instead of a muddy gray, and main text is a slightly softer dark brown instead of near-black.
 - The Appearance theme choice in Settings is now a single segmented control, and the profile card opens your profile from anywhere on the card. On Settings and Edit profile, button icons now use the same soft brown as the other icons, and the photo buttons on Edit profile use regular-weight labels. Form field labels and input borders in light mode are softer too.
 - The Notifications menu (three dots, top right) now holds Mark all read and Delete all notifications. Delete all now runs right away without a confirmation step.
