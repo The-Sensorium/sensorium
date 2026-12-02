@@ -18,9 +18,8 @@ import { fonts, radii, shadowShape } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { PrimaryButton } from './ui'
 
-/** One half of the post action row. Only the icon and word are centered, so
- * they sit in the same place on every card; the count hangs off the word's
- * right edge (absolutely positioned) and never shifts them. */
+/** One half of the post action row. Icon, word and count are centered together
+ * so the row keeps matching breathing room on both sides of each half. */
 function PostAction({
   icon,
   label,
@@ -47,16 +46,9 @@ function PostAction({
       style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: radii.pill, backgroundColor: pressed ? t.surfaceHigh : 'transparent' })}
     >
       {icon}
-      <View>
-        <Text style={textStyle} maxFontSizeMultiplier={1.4}>{label}</Text>
-        <Text
-          style={{ ...textStyle, position: 'absolute', left: '100%', top: 0, width: 72 }}
-          numberOfLines={1}
-          maxFontSizeMultiplier={1.4}
-        >
-          {` · ${count}`}
-        </Text>
-      </View>
+      <Text style={{ ...textStyle, flexShrink: 1 }} numberOfLines={1} maxFontSizeMultiplier={1.4}>
+        {`${label} · ${count}`}
+      </Text>
     </Pressable>
   )
 }
