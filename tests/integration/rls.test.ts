@@ -164,18 +164,25 @@ describe('RLS denial matrix', () => {
   it('a non-member cannot react to a message, members can', async () => {
     const { a, c, messageId } = await wireCluster()
 
-    // Outsider c: insert must be rejected by the membership check on the policy.
-    const { error: cErr } = await c.client
-      .from('message_reactions')
-      .insert({ message_id: messageId, user_id: c.id, emoji: 'like' })
-      .select('user_id')
+    // Outsider c: the reaction RPC rejects non-members.
+    const { error: cErr } = await c.client.rpc('toggle_message_reaction', {
+      p_message_id: messageId,
+      p_emoji: 'like',
+    })
     expect(cErr).not.toBeNull()
 
-    // Positive control: active members can add and remove their own reactions.
-    const { error: aErr } = await a.client
+    // Direct writes are closed to everyone since 0222; reactions go through
+    // the RPC (rate limit, length cap).
+    const { error: directErr } = await a.client
       .from('message_reactions')
       .insert({ message_id: messageId, user_id: a.id, emoji: 'like' })
-      .select('user_id')
+    expect(directErr).not.toBeNull()
+
+    // Positive control: active members can add and remove their own reactions.
+    const { error: aErr } = await a.client.rpc('toggle_message_reaction', {
+      p_message_id: messageId,
+      p_emoji: 'like',
+    })
     expect(aErr).toBeNull()
 
     const { data: reactions } = await admin
@@ -184,11 +191,10 @@ describe('RLS denial matrix', () => {
       .eq('message_id', messageId)
     expect(reactions).toEqual([{ user_id: a.id, emoji: 'like' }])
 
-    const { error: delErr } = await a.client
-      .from('message_reactions')
-      .delete()
-      .eq('message_id', messageId)
-      .eq('user_id', a.id)
+    const { error: delErr } = await a.client.rpc('toggle_message_reaction', {
+      p_message_id: messageId,
+      p_emoji: 'like',
+    })
     expect(delErr).toBeNull()
 
     const { data: afterDelete } = await admin
