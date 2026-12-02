@@ -184,40 +184,41 @@ export function PostCard({
             </Pressable>
           ) : null}
           <PostMedia imageUrl={post.image_url} gifUrl={post.gif_url} alt={post.content ?? 'Post media'} compact={compact} onReady={onReady} />
-          {/* Negative margins pull the buttons' padding into the card padding
-              so the icons line up with the text edge and no extra space
-              trails the last row, while each button keeps a 48px target. */}
-          <View style={{ marginTop: 4, marginLeft: -12, marginBottom: -12, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          {/* Like and Comment split the row in equal halves with a label, so
+              the row reads clearly even when counts are zero. The negative
+              bottom margin pulls the 48px buttons into the card padding so no
+              extra space trails the last row. */}
+          <View style={{ marginTop: 8, marginBottom: -8, flexDirection: 'row', gap: 8 }}>
             <Pressable
-              accessibilityLabel={`Like post, ${likeCount}`}
+              accessibilityLabel={likeCount > 0 ? `Like post, ${likeCount}` : 'Like post'}
               accessibilityRole="button"
               accessibilityState={{ selected: likedByMe }}
               onPress={() => {
                 lightHaptic()
                 onLike(post.id)
               }}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 12, minWidth: 48, minHeight: 48 }}
+              style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: radii.pill, backgroundColor: pressed ? t.surfaceHigh : 'transparent' })}
             >
               <HeartIcon
-                size={20}
+                size={22}
                 color={likedByMe ? t.like : t.onSurfaceVariant}
                 weight={likedByMe ? 'fill' : 'bold'}
               />
-              {likeCount > 0 ? (
-                <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurfaceVariant }}>{likeCount}</Text>
-              ) : null}
+              <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: likedByMe ? t.like : t.onSurfaceVariant }} maxFontSizeMultiplier={1.4}>
+                {likeCount > 0 ? `Like · ${likeCount}` : 'Like'}
+              </Text>
             </Pressable>
 
             <Pressable
-              accessibilityLabel={`View comments, ${commentCount}`}
+              accessibilityLabel={commentCount > 0 ? `View comments, ${commentCount}` : 'Comment'}
               accessibilityRole="button"
               onPress={() => router.push({ pathname: '/posts/[postId]', params: { postId: post.id } })}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, padding: 12, minWidth: 48, minHeight: 48 }}
+              style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: radii.pill, backgroundColor: pressed ? t.surfaceHigh : 'transparent' })}
             >
-              <ChatCenteredTextIcon size={20} color={t.onSurfaceVariant} weight="bold" />
-              {commentCount > 0 ? (
-                <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurfaceVariant }}>{commentCount}</Text>
-              ) : null}
+              <ChatCenteredTextIcon size={22} color={t.onSurfaceVariant} weight="bold" />
+              <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurfaceVariant }} maxFontSizeMultiplier={1.4}>
+                {commentCount > 0 ? `Comment · ${commentCount}` : 'Comment'}
+              </Text>
             </Pressable>
           </View>
         </Pressable>
