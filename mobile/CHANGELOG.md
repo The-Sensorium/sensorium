@@ -31,7 +31,7 @@ release) for the release ritual.
 
 ### Changed
 
-- Local Radius matching is paused for now. It no longer appears in onboarding, the Clusters tab, or the get started steps on Home.
+- Local Radius matching is paused for now. It no longer appears in onboarding, the Clusters tab, or the get started steps on Home, and the app no longer asks for location permission. The Privacy Policy and Terms are updated to match.
 - Refreshed look across the app: new icon set with filled icons for the active tab, fewer outlined boxes, and smaller, quieter buttons on cluster cards.
 - Light mode no longer has bright white panels: post cards, sheets, and the chat room now use the same soft cream as the rest of the app.
 - Secondary text and icons in light mode are now a warmer brown instead of a muddy gray, and main text is a slightly softer dark brown instead of near-black.

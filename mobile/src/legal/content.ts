@@ -20,7 +20,7 @@ export interface LegalDocument {
 
 export const TERMS_DOCUMENT: LegalDocument = {
   title: 'Terms of Service',
-  updated: 'December 1, 2026',
+  updated: 'December 3, 2026',
   intro:
     'These Terms govern your use of Sensorium, a social platform that places you into a permanent group of eight people (“clusters”). By signing up you agree to these Terms. You must be at least 18 years old to use the service.',
   sections: [
@@ -29,7 +29,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: 'Sensorium matches you into a cluster by birth date or location and provides tools for that group to interact: chat, signals for help, and votes. Sensorium may change, suspend, or discontinue any feature at any time.',
+          text: 'Sensorium matches you into a cluster by birth date or through open matching and provides tools for that group to interact: chat, signals for help, and votes. Sensorium may change, suspend, or discontinue any feature at any time.',
         },
       ],
     },
@@ -132,7 +132,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
 
 export const PRIVACY_DOCUMENT: LegalDocument = {
   title: 'Privacy Policy',
-  updated: 'December 1, 2026',
+  updated: 'December 3, 2026',
   intro:
     'Sensorium connects you with a small, permanent group of people (a “cluster”). This policy explains what personal data Sensorium collects, why, who it shares it with, how long it keeps it, and the choices you have. It covers the Sensorium website, the mobile app, and the services behind them. You must be at least 18 years old to use Sensorium.',
   sections: [
@@ -154,7 +154,6 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
             'Profile details you choose to add: avatar or photo, a short bio, and any other fields you fill in.',
             'Introduction answers: the answers you submit when a cluster forms, visible only to that cluster.',
             'Content you create: messages, replies, reactions, signals and their threads, votes, reports, appeals, and images or voice notes you send.',
-            'Local Radius settings, if you enable that mode: an approximate location sent to Sensorium’s geocoding provider, plus the area, country, and radius derived from it. Your precise coordinates are not stored in your profile.',
           ],
         },
         {
@@ -188,7 +187,6 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           kind: 'bullets',
           items: [
             'If you sign in with Google, Google tells Sensorium your email address and the basic profile information you approve on its consent screen.',
-            'Sensorium’s geocoding provider returns a place name and country for the coordinates you send it. It does not receive your name or email.',
             'Sensorium’s GIF provider returns results for the term you type in the GIF picker. Sensorium sends the search term and does not link it to your account.',
           ],
         },
@@ -199,7 +197,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         {
           kind: 'bullets',
           items: [
-            'Sensorium does not track your precise location continuously or in the background. Location is used only when you choose Local Radius.',
+            'Sensorium does not access your device location, in the foreground or in the background.',
             'Sensorium does not record voice or video calls.',
             'Sensorium does not use advertising identifiers and does not sell personal data.',
           ],
@@ -224,9 +222,9 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
               'Until you delete your account',
             ],
             [
-              'Match you into clusters by birth date or location',
-              'Date of birth, country, Local Radius area and radius, age preferences',
-              'Contract; consent for Local Radius',
+              'Match you into clusters by birth date or through open matching',
+              'Date of birth, country, age preferences',
+              'Contract',
               'Until you delete your account',
             ],
             [
@@ -303,12 +301,6 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
               'Voice and video for cluster calls',
               'Call connection metadata; audio and video are not recorded',
               'Global, routed to the region nearest the caller',
-            ],
-            [
-              'BigDataCloud',
-              'Turns approximate coordinates into a place and country',
-              'Approximate coordinates; no name or email',
-              'Australia and the United States. Contractual safeguards',
             ],
             [
               'Expo and Firebase Cloud Messaging (Google)',
@@ -441,7 +433,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
             'Deletion: delete your account and the content you own from Settings, or by emailing Sensorium.',
             'Restriction and objection: ask Sensorium to pause or stop processing, including processing based on its legitimate interests.',
             'Portability: receive a machine-readable copy of the data you gave Sensorium.',
-            'Withdraw consent: turn off Local Radius or notifications at any time, without affecting processing that already happened.',
+            'Withdraw consent: turn off optional notifications at any time, without affecting processing that already happened.',
             'Non-discrimination: Sensorium will not penalise you for exercising a right.',
           ],
         },
