@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
-import { CalendarDays, Compass, LogOut, Tag, Users } from 'lucide-react-native'
+import { CalendarDotsIcon, CompassIcon, SignOutIcon, TagIcon, UsersIcon } from 'phosphor-react-native'
 import { useCluster } from '../../../../src/features/introductions'
 import { useClusterMembers } from '../../../../src/features/matching'
 import { useLeaveCluster } from '../../../../src/features/cluster'
@@ -46,7 +46,7 @@ function ClusterSettingsScreenContent() {
       setLeaveError(null)
     }, []),
   )
-  const MatchedByIcon = cluster.data ? modeInfo(cluster.data.matching_mode).icon : Compass
+  const MatchedByIcon = cluster.data ? modeInfo(cluster.data.matching_mode).icon : CompassIcon
   const created = cluster.data?.origin === 'created'
 
   async function handleLeave() {
@@ -73,18 +73,18 @@ function ClusterSettingsScreenContent() {
           </Text>
           <View style={{ marginTop: 12, gap: 10 }}>
             <DetailRow
-              icon={<Tag size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />}
+              icon={<TagIcon size={14} color={t.onSurfaceVariant} />}
               label="Name"
               value={cluster.data?.name ?? '-'}
             />
             <DetailRow
-              icon={<MatchedByIcon size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />}
+              icon={<MatchedByIcon size={14} color={t.onSurfaceVariant} />}
               label="Matched by"
               value={cluster.data ? (created ? 'Created cluster' : modeInfo(cluster.data.matching_mode).label) : '-'}
             />
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 16 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Users size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                <UsersIcon size={14} color={t.onSurfaceVariant} />
                 <Text style={{ fontSize: 14, color: t.onSurfaceVariant }}>Members</Text>
               </View>
               <View style={{ backgroundColor: t.surfaceContainer, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
@@ -94,7 +94,7 @@ function ClusterSettingsScreenContent() {
               </View>
             </View>
             <DetailRow
-              icon={<CalendarDays size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />}
+              icon={<CalendarDotsIcon size={14} color={t.onSurfaceVariant} />}
               label="Formed"
               value={cluster.data ? dateTimeFormatter.format(new Date(cluster.data.created_at)) : '-'}
             />
@@ -108,7 +108,7 @@ function ClusterSettingsScreenContent() {
             <View
               style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: withAlpha(t.errorContainer, 0.4), alignItems: 'center', justifyContent: 'center' }}
             >
-              <LogOut size={16} color={t.destructive} strokeWidth={1.5} />
+              <SignOutIcon size={16} color={t.destructive} />
             </View>
             <Text style={{ fontSize: 18, fontWeight: '600', color: t.onSurface }}>
               Leave cluster
@@ -126,7 +126,7 @@ function ClusterSettingsScreenContent() {
               accessibilityLabel="Leave cluster"
               style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingVertical: 12, minHeight: 48 }}
             >
-              <LogOut size={16} color={t.onSurface} strokeWidth={1.5} />
+              <SignOutIcon size={16} color={t.onSurface} />
               <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>
                 Leave cluster
               </Text>

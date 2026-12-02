@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native'
 import { KeyboardStickyView } from 'react-native-keyboard-controller'
-import { X } from 'lucide-react-native'
+import { XIcon } from 'phosphor-react-native'
 import { InCallChat } from './InCallChat'
 import { radii } from '../../../lib/theme-tokens'
 import { useTheme } from '../../../lib/use-theme'
@@ -84,7 +84,7 @@ export function CallChatSheet({
               justifyContent: 'center',
             }}
           >
-            <X size={18} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <XIcon size={18} color={t.onSurfaceVariant} />
           </Pressable>
         </View>
         <InCallChat open={open} onUnreadChange={onUnreadChange} />

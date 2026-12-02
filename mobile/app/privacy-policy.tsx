@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from 'react-native'
-import { ArrowLeft } from 'lucide-react-native'
+import { ArrowLeftIcon } from 'phosphor-react-native'
 import * as Linking from 'expo-linking'
 import { useTheme } from '../src/lib/use-theme'
 import { Card, Screen } from '../src/components/ui'
@@ -18,7 +18,7 @@ export default function PrivacyPolicyScreen() {
         hitSlop={8}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12, minHeight: 44 }}
       >
-        <ArrowLeft size={16} color={t.primary} strokeWidth={2} />
+        <ArrowLeftIcon size={16} color={t.primary} weight="bold" />
         <Text style={{ fontSize: 14, fontWeight: '600', color: t.primary }}>
           Back to settings
         </Text>

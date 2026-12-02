@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native'
 import { useConnectionState, useParticipants } from '@livekit/react-native'
 import { ConnectionState } from 'livekit-client'
-import { Clock } from 'lucide-react-native'
+import { ClockIcon } from 'phosphor-react-native'
 import { formatCallDuration } from '../format'
 import { radii } from '../../../lib/theme-tokens'
 import { useTheme } from '../../../lib/use-theme'
@@ -50,7 +50,7 @@ export function CallHeader({ elapsed, remaining, warning }: CallHeaderProps) {
           paddingVertical: 4,
         }}
       >
-        <Clock size={12} color={warning ? t.error : t.onSurfaceVariant} strokeWidth={1.5} />
+        <ClockIcon size={12} color={warning ? t.error : t.onSurfaceVariant} />
         <Text
           style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: warning ? t.error : t.onSurfaceVariant }}
         >

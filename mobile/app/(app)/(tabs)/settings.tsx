@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Animated, Pressable, Text, TextInput, View } from 'react-native'
 import { Link, router } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Ban, BellOff, BellRing, ChevronDown, ChevronRight, Flag, LogOut, MonitorSmartphone, Moon, Pencil, ShieldCheck, Sun, Trash2, UserCog } from 'lucide-react-native'
+import { BellRingingIcon, BellSlashIcon, CaretDownIcon, CaretRightIcon, DevicesIcon, FlagIcon, MoonIcon, PencilSimpleIcon, ProhibitIcon, ShieldCheckIcon, SignOutIcon, SunIcon, TrashIcon, UserGearIcon, type Icon as PhosphorIcon } from 'phosphor-react-native'
 import { useProfile } from '../../../src/lib/use-profile'
 import { goLogin } from '../../../src/lib/auth-navigation'
 import { requireSupabase } from '../../../src/lib/supabase'
@@ -22,7 +22,7 @@ import { ConfirmDialog } from '../../../src/components/ConfirmDialog'
 import { useThemeChoice, type ThemeChoice } from '../../../src/lib/theme-choice'
 import { radii, shadowShape } from '../../../src/lib/theme-tokens'
 import { useTheme } from '../../../src/lib/use-theme'
-import { Card, LoadingView, Screen } from '../../../src/components/ui'
+import { Card, LoadingView, Screen, SegmentedControl } from '../../../src/components/ui'
 import { PushPermissionPrompt } from '../../../src/components/PushPermissionPrompt'
 
 export default function SettingsScreen() {
@@ -37,15 +37,15 @@ export default function SettingsScreen() {
         Settings
       </Text>
 
-      <Link href="/settings/profile" asChild>
-        <Pressable
+      <Pressable
+          onPress={() => router.push('/settings/profile')}
           accessibilityRole="button"
           accessibilityLabel="Edit profile"
-          style={{
+          style={({ pressed }) => ({
             flexDirection: 'row',
             alignItems: 'center',
             gap: 16,
-            backgroundColor: t.surface,
+            backgroundColor: pressed ? t.surfaceHigh : t.surface,
             borderWidth: 1,
             borderColor: t.outlineVariant,
             borderRadius: radii.xl,
@@ -53,7 +53,7 @@ export default function SettingsScreen() {
             marginBottom: 16,
             ...shadowShape,
             shadowColor: t.shadowColor,
-          }}
+          })}
         >
           <Avatar name={profile.data?.display_name ?? 'You'} src={profile.data?.avatar_url} thumbSrc={profile.data?.avatar_thumb_url ?? profile.data?.avatar_url} size={56} />
           <View style={{ flex: 1 }}>
@@ -67,10 +67,9 @@ export default function SettingsScreen() {
           <View
             style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Pencil size={18} color={t.onPrimary} strokeWidth={1.5} />
+            <PencilSimpleIcon size={18} color={t.onPrimary} />
           </View>
         </Pressable>
-      </Link>
 
       <NotificationPreferences />
       <AppearanceSection />
@@ -79,7 +78,7 @@ export default function SettingsScreen() {
       <Card>
         <View style={{ marginBottom: 4 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <UserCog size={20} color={t.primary} strokeWidth={1.5} />
+            <UserGearIcon size={20} color={t.primary} />
             <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>Account</Text>
           </View>
           <View style={{ marginTop: 16, gap: 8 }}>
@@ -88,7 +87,7 @@ export default function SettingsScreen() {
               accessibilityRole="button"
               style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingVertical: 12, minHeight: 48 }}
             >
-              <Trash2 size={16} color={t.onSurface} strokeWidth={1.5} />
+              <TrashIcon size={16} color={t.onSurfaceVariant} />
               <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>
                 Delete account
               </Text>
@@ -98,7 +97,7 @@ export default function SettingsScreen() {
               accessibilityRole="button"
               style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingVertical: 12, minHeight: 48 }}
             >
-              <LogOut size={16} color={t.onSurface} strokeWidth={1.5} />
+              <SignOutIcon size={16} color={t.onSurfaceVariant} />
               <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>
                 Sign out
               </Text>
@@ -191,9 +190,9 @@ function DeleteAccountModal({ open, onClose }: { open: boolean; onClose: () => v
             backgroundColor: t.surfaceContainer,
             borderWidth: 1,
             borderColor: t.outline,
-            borderRadius: radii.pill,
+            borderRadius: radii.md,
             paddingHorizontal: 16,
-            paddingVertical: 10,
+            paddingVertical: 12,
             fontSize: 14,
             color: t.onSurface,
           }}
@@ -243,10 +242,10 @@ function SignOutConfirmModal({ open, onClose }: { open: boolean; onClose: () => 
   )
 }
 
-const THEME_OPTIONS: { value: ThemeChoice; label: string; icon: typeof Sun }[] = [
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'system', label: 'System', icon: MonitorSmartphone },
-  { value: 'dark', label: 'Dark', icon: Moon },
+const THEME_OPTIONS: { value: ThemeChoice; label: string; icon: PhosphorIcon }[] = [
+  { value: 'light', label: 'Light', icon: SunIcon },
+  { value: 'system', label: 'System', icon: DevicesIcon },
+  { value: 'dark', label: 'Dark', icon: MoonIcon },
 ]
 
 function AppearanceSection() {
@@ -257,43 +256,26 @@ function AppearanceSection() {
     <Card>
       <View style={{ marginBottom: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <Sun size={20} color={t.primary} strokeWidth={1.5} />
+          <SunIcon size={20} color={t.primary} />
           <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>Appearance</Text>
         </View>
-        <View style={{ marginTop: 16, flexDirection: 'row', gap: 8 }}>
-          {THEME_OPTIONS.map((option) => {
-            const active = choice === option.value
-            const Icon = option.icon
-            return (
-              <Pressable
-                key={option.value}
-                onPress={() => setChoice(option.value)}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: active }}
-                accessibilityLabel={`${option.label} theme`}
-                style={{
-                  flex: 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 8,
-                  borderWidth: 1,
-                  borderColor: active ? t.primary : t.outlineVariant,
-                  backgroundColor: active ? t.surfaceContainer : 'transparent',
-                  borderRadius: radii.pill,
-                  paddingVertical: 14,
-                  minHeight: 48,
-                }}
-              >
-                <Icon size={16} color={active ? t.primary : t.onSurfaceVariant} strokeWidth={1.5} />
-                <Text
-                  style={{ fontSize: 14, fontWeight: '600', color: active ? t.primary : t.onSurface }}
-                >
-                  {option.label}
-                </Text>
-              </Pressable>
-            )
-          })}
+        <View style={{ marginTop: 16 }}>
+          <SegmentedControl
+            fill
+            outlined
+            accessibilityLabel="Theme"
+            value={choice}
+            onChange={setChoice}
+            options={THEME_OPTIONS.map((option) => {
+              const Icon = option.icon
+              return {
+                value: option.value,
+                label: option.label,
+                accessibilityLabel: `${option.label} theme`,
+                icon: <Icon size={16} color={choice === option.value ? t.primary : t.onSurfaceVariant} />,
+              }
+            })}
+          />
         </View>
       </View>
     </Card>
@@ -307,7 +289,7 @@ function SafetySection() {
     <Card>
       <View style={{ marginBottom: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <ShieldCheck size={20} color={t.primary} strokeWidth={1.5} />
+          <ShieldCheckIcon size={20} color={t.primary} />
           <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>Safety</Text>
         </View>
       </View>
@@ -318,9 +300,9 @@ function SafetySection() {
             accessibilityLabel="Muted members"
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingHorizontal: 20, paddingVertical: 12, minHeight: 48 }}
           >
-            <BellOff size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <BellSlashIcon size={16} color={t.onSurfaceVariant} />
             <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: t.onSurface }}>Muted members</Text>
-            <ChevronRight size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <CaretRightIcon size={16} color={t.onSurfaceVariant} />
           </Pressable>
         </Link>
         <Link href="/settings/blocked" asChild>
@@ -329,9 +311,9 @@ function SafetySection() {
             accessibilityLabel="Blocked members"
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingHorizontal: 20, paddingVertical: 12, minHeight: 48 }}
           >
-            <Ban size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <ProhibitIcon size={16} color={t.onSurfaceVariant} />
             <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: t.onSurface }}>Blocked members</Text>
-            <ChevronRight size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <CaretRightIcon size={16} color={t.onSurfaceVariant} />
           </Pressable>
         </Link>
         <Link href="/settings/reports" asChild>
@@ -340,9 +322,9 @@ function SafetySection() {
             accessibilityLabel="My reports"
             style={{ flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingHorizontal: 20, paddingVertical: 12, minHeight: 48 }}
           >
-            <Flag size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <FlagIcon size={16} color={t.onSurfaceVariant} />
             <Text style={{ flex: 1, fontSize: 14, fontWeight: '600', color: t.onSurface }}>My reports</Text>
-            <ChevronRight size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <CaretRightIcon size={16} color={t.onSurfaceVariant} />
           </Pressable>
         </Link>
       </View>
@@ -409,7 +391,7 @@ function NotificationPreferences() {
     <Card>
       <View style={{ marginBottom: 12 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <BellRing size={20} color={t.primary} strokeWidth={1.5} />
+          <BellRingingIcon size={20} color={t.primary} />
           <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>
             Notification preferences
           </Text>
@@ -520,10 +502,9 @@ function ClusterPrefCard({
           </Text>
           <Text style={{ marginTop: 2, fontSize: 12, color: t.onSurfaceVariant }}>{summary}</Text>
         </View>
-        <ChevronDown
+        <CaretDownIcon
           size={16}
           color={t.onSurfaceVariant}
-          strokeWidth={1.5}
           style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}
         />
       </Pressable>
@@ -573,7 +554,7 @@ function Toggle({ checked, label, onChange }: { checked: boolean; label: string;
             width: 24,
             height: 24,
             borderRadius: 12,
-            backgroundColor: t.surfaceLowest,
+            backgroundColor: t.toggleThumb,
             transform: [{ translateX }],
           }}
         />

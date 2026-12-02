@@ -1,7 +1,7 @@
 import { useCallback, useEffect } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio'
-import { Pause, Play } from 'lucide-react-native'
+import { PauseIcon, PlayIcon } from 'phosphor-react-native'
 import { formatVoiceDuration } from '../../lib/audio-format'
 import { useVoiceNoteUrl } from '../../features/cluster'
 import { claimVoicePlayback, releaseVoicePlayback } from '../../features/voice-notes'
@@ -82,9 +82,9 @@ function VoicePlayer({ path, src, total, mine }: { path: string; src: string; to
         }}
       >
         {status.playing ? (
-          <Pause size={20} color={t.onPrimary} />
+          <PauseIcon size={20} color={t.onPrimary} />
         ) : (
-          <Play size={20} color={t.onPrimary} />
+          <PlayIcon size={20} color={t.onPrimary} />
         )}
       </Pressable>
       <Text style={{ fontSize: 14, fontWeight: '600', color: mine ? t.onPrimary : t.onSurface, flexShrink: 0 }}>

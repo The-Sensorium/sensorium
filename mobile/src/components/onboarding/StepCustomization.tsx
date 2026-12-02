@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ActivityIndicator, Alert, Image, Pressable, Text, View } from 'react-native'
-import { ImagePlus, X } from 'lucide-react-native'
+import { ImageSquareIcon, XIcon } from 'phosphor-react-native'
 import { toErrorMessage } from '../../lib/error'
 import { deleteAvatarObjects, uploadAvatar, useAvatarThumbUrl } from '../../features/avatars'
 import { validateAvatarAsset } from '../../lib/upload-image'
@@ -100,7 +100,7 @@ export function StepCustomization({
               justifyContent: 'center',
             }}
           >
-            <ImagePlus size={24} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <ImageSquareIcon size={24} color={t.onSurfaceVariant} />
           </View>
         )}
         <Pressable
@@ -132,7 +132,7 @@ export function StepCustomization({
               hitSlop={12}
               style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}
             >
-            <X size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <XIcon size={16} color={t.onSurfaceVariant} />
           </Pressable>
         ) : null}
         {uploading ? <ActivityIndicator color={t.primary} /> : null}

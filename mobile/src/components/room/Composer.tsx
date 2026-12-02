@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Alert, Image, Pressable, Text, TextInput, View, type LayoutChangeEvent, type TextInputInstance } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
-import { Check, CornerUpLeft, ImagePlus, Megaphone, Mic, Pencil, Phone, Plus, Send, X } from 'lucide-react-native'
+import { ArrowBendUpLeftIcon, CheckIcon, ImageSquareIcon, MegaphoneIcon, MicrophoneIcon, PaperPlaneTiltIcon, PencilSimpleIcon, PhoneIcon, PlusIcon, XIcon } from 'phosphor-react-native'
 import { VoiceRecorder, type VoiceRecording } from './VoiceRecorder'
 import { CollapsibleChrome } from '../CollapsibleChrome'
 import { MentionSuggestions, type MentionOption } from './MentionSuggestions'
@@ -363,7 +363,7 @@ export function Composer({
             marginBottom: 8,
           }}
         >
-          <Pencil size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+          <PencilSimpleIcon size={16} color={t.onSurfaceVariant} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurface }}>
               Editing message
@@ -379,7 +379,7 @@ export function Composer({
             hitSlop={12}
             style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}
           >
-            <X size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <XIcon size={16} color={t.onSurfaceVariant} />
           </Pressable>
         </View>
       ) : replyTo ? (
@@ -395,7 +395,7 @@ export function Composer({
             marginBottom: 8,
           }}
         >
-          <CornerUpLeft size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+          <ArrowBendUpLeftIcon size={16} color={t.onSurfaceVariant} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurface }}>
               Replying to {replyTo.authorName}
@@ -411,7 +411,7 @@ export function Composer({
             hitSlop={12}
             style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' }}
           >
-            <X size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <XIcon size={16} color={t.onSurfaceVariant} />
           </Pressable>
         </View>
       ) : null}
@@ -442,7 +442,7 @@ export function Composer({
             hitSlop={12}
             style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', opacity: uploading ? 0.4 : 1 }}
           >
-            <X size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <XIcon size={16} color={t.onSurfaceVariant} />
           </Pressable>
         </View>
       ) : null}
@@ -487,7 +487,7 @@ export function Composer({
               onOpenSignal()
             }}
           >
-            <Megaphone size={16} color={t.onSurface} strokeWidth={1.5} />
+            <MegaphoneIcon size={16} color={t.onSurface} />
           </MenuRow>
           {!callActive ? (
             <MenuRow
@@ -498,7 +498,7 @@ export function Composer({
                 onStartCall()
               }}
             >
-              <Phone size={16} color={t.onSurface} strokeWidth={1.5} />
+              <PhoneIcon size={16} color={t.onSurface} />
             </MenuRow>
           ) : null}
           <MenuRow
@@ -509,7 +509,7 @@ export function Composer({
               setVoiceOpen(true)
             }}
           >
-            <Mic size={16} color={t.onSurface} strokeWidth={1.5} />
+            <MicrophoneIcon size={16} color={t.onSurface} />
           </MenuRow>
         </View>
       ) : null}
@@ -560,9 +560,9 @@ export function Composer({
               }}
             >
       {editing ? null : menuOpen ? (
-                <X size={20} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                <XIcon size={20} color={t.onSurfaceVariant} />
               ) : (
-                <Plus size={20} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                <PlusIcon size={20} color={t.onSurfaceVariant} />
               )}
             </Pressable>
           </CollapsibleChrome>
@@ -603,7 +603,7 @@ export function Composer({
               hitSlop={8}
               style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
             >
-              <ImagePlus size={22} color={stagedImage ? accentText : t.onSurfaceVariant} strokeWidth={1.5} />
+              <ImageSquareIcon size={22} color={stagedImage ? accentText : t.onSurfaceVariant} />
             </Pressable>
           </CollapsibleChrome>
           <CollapsibleChrome shown={!isTyping && !editing} width={44} height={44}>
@@ -653,9 +653,9 @@ export function Composer({
           {pending || uploading || editPending ? (
             <ActivityIndicator size="small" color={onAccent} />
           ) : editing ? (
-            <Check size={20} color={onAccent} strokeWidth={2} />
+            <CheckIcon size={20} color={onAccent} weight="bold" />
           ) : (
-            <Send size={20} color={onAccent} strokeWidth={1.5} />
+            <PaperPlaneTiltIcon size={20} color={onAccent} />
           )}
         </Pressable>
       </View>

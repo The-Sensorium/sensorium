@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Link } from 'expo-router'
-import { ChevronRight, Users } from 'lucide-react-native'
+import { CaretRightIcon, UsersIcon } from 'phosphor-react-native'
 import { useAuth } from '../../auth-context'
 import { CLUSTER_SIZE } from '../../lib/constants'
 import type { MatchingMode } from '../../lib/modes'
@@ -177,7 +177,7 @@ function JoinCard({
             }}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Users size={22} color={t.primary} strokeWidth={1.5} />
+              <UsersIcon size={22} color={t.primary} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 16, fontWeight: '600', color: t.onSurface }}>
                   Match preferences
@@ -186,7 +186,7 @@ function JoinCard({
                   {formatAgePrefs(prefMin, prefMax)}
                 </Text>
               </View>
-              <ChevronRight size={20} color={t.onSurfaceVariant} strokeWidth={1.5} />
+              <CaretRightIcon size={20} color={t.onSurfaceVariant} />
             </View>
           </Pressable>
           <MatchPreferencesSheet
@@ -281,7 +281,7 @@ function JoinedCard({ mode,
               gap: 12,
             }}
           >
-            <Users size={22} color={t.primary} strokeWidth={1.5} />
+            <UsersIcon size={22} color={t.primary} />
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 16, fontWeight: '600', color: t.onSurface }}>
                 Match preferences
@@ -295,7 +295,7 @@ function JoinedCard({ mode,
                 </Text>
               ) : null}
             </View>
-            <ChevronRight size={20} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <CaretRightIcon size={20} color={t.onSurfaceVariant} />
           </Pressable>
           <MatchPreferencesSheet
             open={joinedPrefsOpen}

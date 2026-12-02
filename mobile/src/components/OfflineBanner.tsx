@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { WifiOff } from 'lucide-react-native'
+import { WifiSlashIcon } from 'phosphor-react-native'
 import { useOnline } from '../lib/use-online'
 import { useTheme } from '../lib/use-theme'
 
@@ -16,7 +16,7 @@ export function OfflineBanner() {
       accessibilityRole="alert"
       style={[styles.banner, { backgroundColor: t.error, paddingTop: insets.top }]}
     >
-      <WifiOff size={16} color={t.onError} strokeWidth={1.5} />
+      <WifiSlashIcon size={16} color={t.onError} />
       <Text style={[styles.text, { color: t.onError }]}>
         You&apos;re offline. Updates will load when you reconnect.
       </Text>

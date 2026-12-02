@@ -1,21 +1,21 @@
 import { useState } from 'react'
 import { Modal, Pressable, Text, View } from 'react-native'
 import { router, type Href } from 'expo-router'
-import { CalendarDays, Megaphone, Menu, MessageSquare, Palette, Scale, Settings, Users } from 'lucide-react-native'
+import { CalendarDotsIcon, ChatCenteredTextIcon, GearIcon, ListIcon, MegaphoneIcon, PaletteIcon, ScalesIcon, UsersIcon } from 'phosphor-react-native'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { useProvidedAppearanceId } from '../lib/cluster-theme'
 
 export type ClusterSection = 'room' | 'appearance' | 'members' | 'signals' | 'votes' | 'meetups' | 'settings'
 
-const SECTIONS: { key: ClusterSection; label: string; icon: typeof MessageSquare; href: (clusterId: string) => Href }[] = [
-  { key: 'room', label: 'Room', icon: MessageSquare, href: (id) => ({ pathname: '/cluster/[clusterId]/room', params: { clusterId: id } }) },
-  { key: 'appearance', label: 'Appearance', icon: Palette, href: (id) => ({ pathname: '/cluster/[clusterId]/appearance', params: { clusterId: id } }) },
-  { key: 'members', label: 'Members', icon: Users, href: (id) => ({ pathname: '/cluster/[clusterId]/members', params: { clusterId: id } }) },
-  { key: 'meetups', label: 'Meetups', icon: CalendarDays, href: (id) => ({ pathname: '/cluster/[clusterId]/meetups', params: { clusterId: id } }) },
-  { key: 'signals', label: 'Signals', icon: Megaphone, href: (id) => ({ pathname: '/cluster/[clusterId]/signals', params: { clusterId: id } }) },
-  { key: 'votes', label: 'Governance', icon: Scale, href: (id) => ({ pathname: '/cluster/[clusterId]/votes', params: { clusterId: id } }) },
-  { key: 'settings', label: 'Settings', icon: Settings, href: (id) => ({ pathname: '/cluster/[clusterId]/settings', params: { clusterId: id } }) },
+const SECTIONS: { key: ClusterSection; label: string; icon: typeof ChatCenteredTextIcon; href: (clusterId: string) => Href }[] = [
+  { key: 'room', label: 'Room', icon: ChatCenteredTextIcon, href: (id) => ({ pathname: '/cluster/[clusterId]/room', params: { clusterId: id } }) },
+  { key: 'appearance', label: 'Appearance', icon: PaletteIcon, href: (id) => ({ pathname: '/cluster/[clusterId]/appearance', params: { clusterId: id } }) },
+  { key: 'members', label: 'Members', icon: UsersIcon, href: (id) => ({ pathname: '/cluster/[clusterId]/members', params: { clusterId: id } }) },
+  { key: 'meetups', label: 'Meetups', icon: CalendarDotsIcon, href: (id) => ({ pathname: '/cluster/[clusterId]/meetups', params: { clusterId: id } }) },
+  { key: 'signals', label: 'Signals', icon: MegaphoneIcon, href: (id) => ({ pathname: '/cluster/[clusterId]/signals', params: { clusterId: id } }) },
+  { key: 'votes', label: 'Governance', icon: ScalesIcon, href: (id) => ({ pathname: '/cluster/[clusterId]/votes', params: { clusterId: id } }) },
+  { key: 'settings', label: 'Settings', icon: GearIcon, href: (id) => ({ pathname: '/cluster/[clusterId]/settings', params: { clusterId: id } }) },
 ]
 
 export function ClusterSectionHeader({
@@ -50,7 +50,7 @@ export function ClusterMenu({ clusterId, active }: { clusterId: string; active: 
         hitSlop={8}
         style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Menu size={20} color={t.onSurfaceVariant} strokeWidth={1.5} />
+        <ListIcon size={20} color={t.onSurfaceVariant} />
       </Pressable>
       <Modal
         visible={open}
@@ -103,7 +103,7 @@ export function ClusterMenu({ clusterId, active }: { clusterId: string; active: 
                       backgroundColor: isActive ? t.surfaceContainer : 'transparent',
                     }}
                   >
-                    <Icon size={16} color={isActive ? t.primary : t.onSurface} strokeWidth={1.5} />
+                    <Icon size={16} color={isActive ? t.primary : t.onSurface} />
                     <Text
                       style={{
                         fontSize: 14,

@@ -1,6 +1,6 @@
 import { useState, type RefObject } from 'react'
 import { Pressable, Text, View, type ViewInstance } from 'react-native'
-import { CornerUpLeft, Heart, MoreVertical } from 'lucide-react-native'
+import { ArrowBendUpLeftIcon, DotsThreeVerticalIcon, HeartIcon } from 'phosphor-react-native'
 import { useAuth } from '../auth-context'
 import { Avatar } from './Avatar'
 import { MentionText } from './room/MentionText'
@@ -123,11 +123,10 @@ export function CommentItem({
               hitSlop={8}
               style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 8, minHeight: 44 }}
             >
-              <Heart
+              <HeartIcon
                 size={22}
                 color={likedByMe ? t.like : t.onSurfaceVariant}
-                strokeWidth={2}
-                fill={likedByMe ? t.like : 'transparent'}
+                weight={likedByMe ? 'fill' : 'bold'}
               />
               <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurfaceVariant }}>
                 {likeCount}
@@ -142,7 +141,7 @@ export function CommentItem({
               hitSlop={8}
               style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 8, paddingHorizontal: 8, minHeight: 44 }}
             >
-              <CornerUpLeft size={20} color={t.onSurfaceVariant} strokeWidth={1.5} />
+              <ArrowBendUpLeftIcon size={20} color={t.onSurfaceVariant} />
               <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurfaceVariant }}>Reply</Text>
             </Pressable>
           ) : null}
@@ -153,7 +152,7 @@ export function CommentItem({
             hitSlop={8}
             style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 8, paddingHorizontal: 8, minHeight: 44 }}
           >
-            <MoreVertical size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <DotsThreeVerticalIcon size={20} weight="bold" color={t.onSurfaceVariant} />
           </Pressable>
         </View>
       </View>

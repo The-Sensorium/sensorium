@@ -14,7 +14,7 @@ For a quick start and the front-door overview, see the [README](../README.md).
 | Router | react-router 8 |
 | Data fetching | TanStack Query 5 |
 | Styling | Tailwind CSS 4 via the Vite plugin |
-| Icons | lucide-react |
+| Icons | lucide-react (web), phosphor-react-native (mobile) |
 | Fonts | Plus Jakarta Sans, Special Elite (via @fontsource) |
 | Build tool | Vite 8, TypeScript ~6.0 (project references) |
 | Linting | oxlint |

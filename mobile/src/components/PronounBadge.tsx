@@ -7,7 +7,7 @@ export function PronounBadge({ pronouns }: { pronouns: string }) {
   return (
     <View
       style={{
-        backgroundColor: t.surfaceContainer,
+        backgroundColor: t.surfaceHigh,
         borderRadius: radii.pill,
         paddingHorizontal: 10,
         paddingVertical: 4,

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Link, router } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { Cake, MapPin, PartyPopper } from 'lucide-react-native'
+import { CakeIcon, ConfettiIcon, MapPinIcon } from 'phosphor-react-native'
 import { requireSupabase } from '../../src/lib/supabase'
 import { countryName } from '../../src/lib/countries'
 import {
@@ -91,7 +91,7 @@ export default function ClusterCreatedScreen() {
         <View
           style={{ width: 64, height: 64, borderRadius: 16, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}
         >
-          <PartyPopper size={32} color={t.onPrimary} strokeWidth={1.5} />
+          <ConfettiIcon size={32} color={t.onPrimary} />
         </View>
         <Text style={{ marginTop: 20, fontSize: 28, lineHeight: 34, letterSpacing: -0.2, fontWeight: '600', color: t.onSurface }} accessibilityRole="header">
           Your cluster is ready
@@ -127,7 +127,7 @@ export default function ClusterCreatedScreen() {
                 <View style={{ flexDirection: 'row', gap: 12, marginTop: 2 }}>
                   {member.country_code ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                      <MapPin size={12} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                      <MapPinIcon size={12} color={t.onSurfaceVariant} />
                       <Text style={{ fontSize: 12, color: t.onSurfaceVariant }}>
                         {countryName(member.country_code)}
                       </Text>
@@ -135,7 +135,7 @@ export default function ClusterCreatedScreen() {
                   ) : null}
                   {member.birth_year ? (
                     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                      <Cake size={12} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                      <CakeIcon size={12} color={t.onSurfaceVariant} />
                       <Text style={{ fontSize: 12, color: t.onSurfaceVariant }}>
                         {member.birth_year}
                       </Text>

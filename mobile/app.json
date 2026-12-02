@@ -68,6 +68,7 @@
         }
       ],
       "expo-status-bar",
+      "expo-system-ui",
       [
         "expo-splash-screen",
         {

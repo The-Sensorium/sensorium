@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ActivityIndicator, Linking, Pressable, Text, View } from 'react-native'
 import { useCameraPermissions, useMicrophonePermissions } from 'expo-camera'
-import { Mic, MicOff, Video, VideoOff } from 'lucide-react-native'
+import { MicrophoneIcon, MicrophoneSlashIcon, VideoCameraIcon, VideoCameraSlashIcon } from 'phosphor-react-native'
 import { radii } from '../../../lib/theme-tokens'
 import { useTheme } from '../../../lib/use-theme'
 
@@ -133,8 +133,8 @@ export function PreJoin({ initialMicOn, initialCameraOn, onJoin, onCancel }: Pre
       on: mic,
       granted: micGranted,
       onPress: () => setMic((v) => !v),
-      onIcon: <Mic size={20} color={t.onPrimary} strokeWidth={2} />,
-      offIcon: <MicOff size={20} color={t.onSurface} strokeWidth={2} />,
+      onIcon: <MicrophoneIcon size={20} color={t.onPrimary} weight="bold" />,
+      offIcon: <MicrophoneSlashIcon size={20} color={t.onSurface} weight="bold" />,
     },
     {
       key: 'camera',
@@ -142,8 +142,8 @@ export function PreJoin({ initialMicOn, initialCameraOn, onJoin, onCancel }: Pre
       on: camera,
       granted: camGranted,
       onPress: () => setCamera((v) => !v),
-      onIcon: <Video size={20} color={t.onPrimary} strokeWidth={2} />,
-      offIcon: <VideoOff size={20} color={t.onSurface} strokeWidth={2} />,
+      onIcon: <VideoCameraIcon size={20} color={t.onPrimary} weight="bold" />,
+      offIcon: <VideoCameraSlashIcon size={20} color={t.onSurface} weight="bold" />,
     },
   ]
 

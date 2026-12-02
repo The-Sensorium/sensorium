@@ -1,5 +1,5 @@
 import { Pressable, Text, View } from 'react-native'
-import { Check } from 'lucide-react-native'
+import { CheckIcon } from 'phosphor-react-native'
 import { MATCHING_MODES, type MatchingMode } from '../../lib/modes'
 import type { OnboardingDraft } from '../../lib/onboarding-draft'
 import { radii } from '../../lib/theme-tokens'
@@ -66,7 +66,7 @@ export function StepModes({
                 justifyContent: 'center',
               }}
             >
-              {active ? <Check size={16} color={t.onPrimary} strokeWidth={2} /> : null}
+              {active ? <CheckIcon size={16} color={t.onPrimary} weight="bold" /> : null}
             </View>
             <View
               style={{
@@ -78,7 +78,7 @@ export function StepModes({
                 justifyContent: 'center',
               }}
             >
-              <Icon size={20} color={t.primary} strokeWidth={1.5} />
+              <Icon size={20} color={t.primary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>

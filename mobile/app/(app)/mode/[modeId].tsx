@@ -1,7 +1,7 @@
 import { Pressable, Text, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react-native'
+import { ArrowLeftIcon } from 'phosphor-react-native'
 import { isMatchingMode, modeInfo } from '../../../src/lib/modes'
 import { useClustersByMode } from '../../../src/features/discovery'
 import { useMyClusters } from '../../../src/features/matching'
@@ -47,7 +47,7 @@ export default function DiscoveryModeScreen() {
           hitSlop={8}
           style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 12, minHeight: 48 }}
         >
-          <ArrowLeft size={16} color={t.primary} strokeWidth={2} />
+          <ArrowLeftIcon size={16} color={t.primary} weight="bold" />
           <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.primary }}>
             Back
           </Text>
@@ -75,7 +75,7 @@ export default function DiscoveryModeScreen() {
           marginBottom: 8,
         }}
       >
-        <ArrowLeft size={18} color={t.primary} strokeWidth={2} />
+        <ArrowLeftIcon size={18} color={t.primary} weight="bold" />
         <Text style={{ fontSize: 15, fontWeight: '600', color: t.primary }}>
           Back
         </Text>

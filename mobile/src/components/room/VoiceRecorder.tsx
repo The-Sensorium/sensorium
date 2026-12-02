@@ -9,7 +9,7 @@ import {
   useAudioRecorder,
   useAudioRecorderState,
 } from 'expo-audio'
-import { Mic, Pause, Play, Send, Square, Trash2, X } from 'lucide-react-native'
+import { MicrophoneIcon, PaperPlaneTiltIcon, PauseIcon, PlayIcon, SquareIcon, TrashIcon, XIcon } from 'phosphor-react-native'
 import { claimVoicePlayback, releaseVoicePlayback, stopActiveVoicePlayback } from '../../features/voice-notes'
 import { VOICE_MAX_SEC, extForVoiceMime, formatVoiceDuration } from '../../lib/audio-format'
 import { normalizePeaks } from '../../lib/audio-waveform'
@@ -173,7 +173,7 @@ export function VoiceRecorder({
           hitSlop={8}
           style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
         >
-          <X size={20} color={t.onSurfaceVariant} />
+          <XIcon size={20} color={t.onSurfaceVariant} />
         </Pressable>
       </View>
     )
@@ -196,7 +196,7 @@ export function VoiceRecorder({
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}>
       <View style={{ flexShrink: 0 }}>
-        <Mic size={18} color={recorderState.isRecording ? t.primary : t.onSurfaceVariant} />
+        <MicrophoneIcon size={18} color={recorderState.isRecording ? t.primary : t.onSurfaceVariant} />
       </View>
       <Text
         numberOfLines={1}
@@ -216,9 +216,9 @@ export function VoiceRecorder({
         style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
       >
         {recorderState.isRecording ? (
-          <Pause size={20} color={t.onSurface} />
+          <PauseIcon size={20} color={t.onSurface} />
         ) : (
-          <Play size={20} color={t.onSurface} />
+          <PlayIcon size={20} color={t.onSurface} />
         )}
       </Pressable>
       <Pressable
@@ -231,7 +231,7 @@ export function VoiceRecorder({
         hitSlop={8}
         style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
       >
-        <Square size={20} color={t.onSurface} />
+        <SquareIcon size={20} color={t.onSurface} />
       </Pressable>
       <Pressable
         accessibilityLabel="Discard voice note"
@@ -240,7 +240,7 @@ export function VoiceRecorder({
         hitSlop={8}
         style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
       >
-        <Trash2 size={20} color={t.destructive} />
+        <TrashIcon size={20} color={t.destructive} />
       </Pressable>
     </View>
   )
@@ -329,9 +329,9 @@ function VoicePreview({
         }}
       >
         {status.playing ? (
-          <Pause size={20} color={t.onPrimary} />
+          <PauseIcon size={20} color={t.onPrimary} />
         ) : (
-          <Play size={20} color={t.onPrimary} />
+          <PlayIcon size={20} color={t.onPrimary} />
         )}
       </Pressable>
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -351,7 +351,7 @@ function VoicePreview({
         hitSlop={8}
         style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0, opacity: sending ? 0.4 : 1 }}
       >
-        <Trash2 size={20} color={t.destructive} />
+        <TrashIcon size={20} color={t.destructive} />
       </Pressable>
       <Pressable
         accessibilityLabel="Send voice note"
@@ -373,7 +373,7 @@ function VoicePreview({
         {sending ? (
           <ActivityIndicator size="small" color={t.onPrimary} />
         ) : (
-          <Send size={20} color={t.onPrimary} />
+          <PaperPlaneTiltIcon size={20} color={t.onPrimary} />
         )}
       </Pressable>
     </View>

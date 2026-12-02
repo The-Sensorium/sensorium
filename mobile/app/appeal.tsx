@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
-import { ArrowLeft, Clock3, MailWarning } from 'lucide-react-native'
+import { ArrowLeftIcon, ClockIcon, EnvelopeSimpleIcon } from 'phosphor-react-native'
 import { useMyAccess } from '../src/features/access'
 import { goBackWithFallback } from '../src/lib/use-cluster-back'
 import { useActiveAccountGate } from '../src/lib/use-active-account'
@@ -74,7 +74,7 @@ export default function AppealScreen() {
             <View
               style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: t.surfaceContainer, alignItems: 'center', justifyContent: 'center' }}
             >
-              <MailWarning size={24} color={t.primary} strokeWidth={1.5} />
+              <EnvelopeSimpleIcon size={24} color={t.primary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text accessibilityRole="header" style={{ fontSize: 22, fontWeight: '600', color: t.onSurface }}>
@@ -93,7 +93,7 @@ export default function AppealScreen() {
           ) : open && current ? (
             <View style={{ marginTop: 24, gap: 16 }}>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                <Clock3 size={20} color={t.onSurfaceVariant} />
+                <ClockIcon size={20} color={t.onSurfaceVariant} />
                 <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurfaceVariant }}>
                   {APPEAL_STATUS_LABELS[current.status]}
                 </Text>
@@ -200,7 +200,7 @@ export default function AppealScreen() {
           hitSlop={8}
           style={{ marginTop: 24, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 12, minHeight: 48, justifyContent: 'center' }}
         >
-          <ArrowLeft size={16} color={t.primary} strokeWidth={2} />
+          <ArrowLeftIcon size={16} color={t.primary} weight="bold" />
           <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: t.primary }}>
             Back
           </Text>

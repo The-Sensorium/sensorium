@@ -21,7 +21,7 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import * as Clipboard from 'expo-clipboard'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowDown, ArrowLeft, ChevronRight, Phone, Users } from 'lucide-react-native'
+import { ArrowDownIcon, ArrowLeftIcon, CaretRightIcon, PhoneIcon, UsersIcon } from 'phosphor-react-native'
 import { useAuth } from '../../../../src/auth-context'
 import { useClusterMembers } from '../../../../src/features/matching'
 import type { MentionMember } from '../../../../src/features/mentions'
@@ -1077,7 +1077,7 @@ function RoomScreenContent() {
             hitSlop={8}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, justifyContent: 'center', paddingRight: 8 }}
           >
-            <ArrowLeft size={18} color={accentText} strokeWidth={2} />
+            <ArrowLeftIcon size={18} color={accentText} weight="bold" />
             <Text style={{ fontSize: 15, fontWeight: '600', color: accentText }}>
               Home
             </Text>
@@ -1117,7 +1117,7 @@ function RoomScreenContent() {
             hitSlop={8}
             style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, justifyContent: 'center', paddingRight: 8 }}
           >
-            <ArrowLeft size={18} color={accentText} strokeWidth={2} />
+            <ArrowLeftIcon size={18} color={accentText} weight="bold" />
             <Text style={{ fontSize: 15, fontWeight: '600', color: accentText }}>
               Home
             </Text>
@@ -1171,7 +1171,7 @@ function RoomScreenContent() {
                   backgroundColor: t.primary,
                 }}
               >
-                <Phone size={16} color={onAccent} strokeWidth={2} />
+                <PhoneIcon size={16} color={onAccent} weight="bold" />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }} numberOfLines={1}>
@@ -1228,7 +1228,6 @@ function RoomScreenContent() {
             </View>
           </View>
         )}
-
 
         <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
           <Pressable
@@ -1310,11 +1309,11 @@ function RoomScreenContent() {
                 ) : null}
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <Users size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                <UsersIcon size={14} color={t.onSurfaceVariant} />
                 <Text style={{ fontSize: 12, color: t.onSurfaceVariant }}>
                   {memberCount}
                 </Text>
-                <ChevronRight size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                <CaretRightIcon size={14} color={t.onSurfaceVariant} />
               </View>
             </View>
           </Pressable>
@@ -1517,7 +1516,7 @@ function RoomScreenContent() {
                 minHeight: 48,
               }}
             >
-              <ArrowDown size={16} color={onAccent} strokeWidth={2} />
+              <ArrowDownIcon size={16} color={onAccent} weight="bold" />
               <Text style={{ fontSize: 14, fontWeight: '600', color: onAccent }}>
                 {newCount} new message{newCount === 1 ? '' : 's'}
               </Text>

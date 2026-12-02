@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { router } from 'expo-router'
-import { CalendarDays, X } from 'lucide-react-native'
+import { CalendarDotsIcon, XIcon } from 'phosphor-react-native'
 import { useAuth } from '../../auth-context'
 import { useClusterMeetups, useMeetupState } from '../../features/meetups'
 import { MEETUP_ENABLED, formatSlotCompact24, hasEnded, metThisWeek } from '../../lib/meetup'
@@ -152,7 +152,7 @@ export function MeetupEntry({ clusterId, callLive = false }: { clusterId: string
           backgroundColor: t.primary,
         }}
       >
-        <CalendarDays size={16} color={onAccent} strokeWidth={1.5} />
+        <CalendarDotsIcon size={16} color={onAccent} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }} numberOfLines={1}>
@@ -184,7 +184,7 @@ export function MeetupEntry({ clusterId, callLive = false }: { clusterId: string
         hitSlop={8}
         style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}
       >
-        <X size={18} color={t.onSurfaceVariant} strokeWidth={1.5} />
+        <XIcon size={18} color={t.onSurfaceVariant} />
       </Pressable>
     </View>
   )

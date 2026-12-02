@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Tabs } from 'expo-router'
-import { Bell, Home, Newspaper, Settings, Users } from 'lucide-react-native'
+import { GearIcon, HouseIcon, NewspaperIcon, UsersIcon, type Icon } from 'phosphor-react-native'
+import { BellTabIcon } from '../../../src/components/BellTabIcon'
 import { useUnreadCount } from '../../../src/features/notifications'
 import { useMyClusters } from '../../../src/features/matching'
 import { useNewPostsCounts } from '../../../src/features/posts-badge'
@@ -10,6 +11,11 @@ import { badgeLabel } from '../../../src/lib/tab-badge'
 // Deep links and push cold starts seed this group, so Home is the base tab a
 // pushed detail returns to instead of whichever route sorts first.
 export const unstable_settings = { anchor: 'home' }
+
+function TabIcon({ icon: Glyph, focused, size }: { icon: Icon; focused: boolean; size: number }) {
+  const t = useTheme()
+  return <Glyph size={size} color={focused ? t.primary : t.onSurfaceVariant} weight={focused ? 'fill' : 'regular'} />
+}
 
 export default function AppTabs() {
   const t = useTheme()
@@ -49,7 +55,7 @@ export default function AppTabs() {
         name="home"
         options={{
           title: 'Home',
-          tabBarIcon: ({ color, size }) => <Home size={size} color={color} strokeWidth={1.5} />,
+          tabBarIcon: ({ focused, size }) => <TabIcon icon={HouseIcon} focused={focused} size={size} />,
         }}
       />
       <Tabs.Screen
@@ -57,7 +63,7 @@ export default function AppTabs() {
         options={{
           title: 'Posts',
           tabBarBadge: postsBadge,
-          tabBarIcon: ({ color, size }) => <Newspaper size={size} color={color} strokeWidth={1.5} />,
+          tabBarIcon: ({ focused, size }) => <TabIcon icon={NewspaperIcon} focused={focused} size={size} />,
         }}
       />
       <Tabs.Screen
@@ -65,21 +71,21 @@ export default function AppTabs() {
         options={{
           title: 'Notifications',
           tabBarBadge: badge,
-          tabBarIcon: ({ color, size }) => <Bell size={size} color={color} strokeWidth={1.5} />,
+          tabBarIcon: ({ focused, size }) => <BellTabIcon focused={focused} size={size} color={focused ? t.primary : t.onSurfaceVariant} />,
         }}
       />
       <Tabs.Screen
         name="clusters"
         options={{
           title: 'Clusters',
-          tabBarIcon: ({ color, size }) => <Users size={size} color={color} strokeWidth={1.5} />,
+          tabBarIcon: ({ focused, size }) => <TabIcon icon={UsersIcon} focused={focused} size={size} />,
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
           title: 'Settings',
-          tabBarIcon: ({ color, size }) => <Settings size={size} color={color} strokeWidth={1.5} />,
+          tabBarIcon: ({ focused, size }) => <TabIcon icon={GearIcon} focused={focused} size={size} />,
         }}
       />
     </Tabs>

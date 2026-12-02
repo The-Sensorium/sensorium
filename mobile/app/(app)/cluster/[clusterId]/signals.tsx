@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Link, useLocalSearchParams } from 'expo-router'
-import { ChevronDown, MessageSquare, Plus } from 'lucide-react-native'
+import { CaretDownIcon, ChatCenteredTextIcon, PlusIcon } from 'phosphor-react-native'
 import { useClusterMembers } from '../../../../src/features/matching'
 import { useCluster } from '../../../../src/features/introductions'
 import { useClusterSignals, useSignalReplies, useRaiseSignal, type Signal } from '../../../../src/features/signals'
@@ -104,7 +104,7 @@ function SignalsScreenContent() {
           accessibilityLabel="Raise a signal"
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.primary, borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 8, minHeight: 48, justifyContent: 'center', flexShrink: 0 }}
         >
-          <Plus size={16} color={onAccent} strokeWidth={2} />
+          <PlusIcon size={16} color={onAccent} weight="bold" />
           <Text style={{ fontSize: 14, fontWeight: '600', color: onAccent }}>Raise</Text>
         </Pressable>
       </View>
@@ -163,7 +163,7 @@ function SignalsScreenContent() {
                   Resolved ({resolved.length})
                 </Text>
                 <View style={{ transform: [{ rotate: showResolved ? '180deg' : '0deg' }] }}>
-                  <ChevronDown size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                  <CaretDownIcon size={16} color={t.onSurfaceVariant} />
                 </View>
               </Pressable>
               {showResolved ? (
@@ -268,7 +268,7 @@ function SignalCard({
           {signal.prompt}
         </Text>
         <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          <MessageSquare size={20} color={t.onSurfaceVariant} strokeWidth={1.5} />
+          <ChatCenteredTextIcon size={20} color={t.onSurfaceVariant} />
           <Text style={{ fontSize: 14, color: t.onSurfaceVariant }}>
             {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
           </Text>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
-import { CalendarDays, Check, Clock, Trash2, Users } from 'lucide-react-native'
+import { CalendarDotsIcon, CheckIcon, ClockIcon, TrashIcon, UsersIcon } from 'phosphor-react-native'
 import { useAuth } from '../../../../src/auth-context'
 import { useClusterMembers } from '../../../../src/features/matching'
 import { useClusterChannel } from '../../../../src/features/realtime'
@@ -126,7 +126,7 @@ function ProposeCard({ clusterId }: { clusterId: string }) {
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <View style={{ width: 48, height: 48, borderRadius: radii.lg, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}>
-          <CalendarDays size={24} color={onAccent} strokeWidth={1.5} />
+          <CalendarDotsIcon size={24} color={onAccent} />
         </View>
         <View style={{ flex: 1 }}>
           <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>Cluster Meetup</Text>
@@ -287,7 +287,7 @@ function MeetupDetail({
         <View style={{ gap: 16 }}>
           <Card>
             <View style={{ alignItems: 'center' }}>
-              <CalendarDays size={30} color={t.primary} strokeWidth={1.5} />
+              <CalendarDotsIcon size={30} color={t.primary} />
             </View>
             <Text style={{ marginTop: 10, fontSize: 18, lineHeight: 26, fontWeight: '600', color: t.onSurface, textAlign: 'center' }}>You met this week</Text>
             <Text style={{ marginTop: 4, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant, textAlign: 'center' }}>
@@ -350,7 +350,7 @@ function MeetupDetail({
       <View style={{ gap: 16 }}>
         <Card>
           <View style={{ alignItems: 'center' }}>
-            <CalendarDays size={30} color={t.primary} strokeWidth={1.5} />
+            <CalendarDotsIcon size={30} color={t.primary} />
           </View>
           <Text style={{ marginTop: 10, fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface, textAlign: 'center' }}>Your cluster meetup is set</Text>
           <Text style={{ marginTop: 6, fontSize: 22, lineHeight: 30, fontWeight: '700', color: t.onSurface, textAlign: 'center' }}>
@@ -403,7 +403,7 @@ function MeetupDetail({
           </Text>
           {live ? (
             <View style={{ marginTop: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-              <Clock size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+              <ClockIcon size={16} color={t.onSurfaceVariant} />
               <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
                 <Text style={{ fontWeight: '600', color: t.primary }}>Live now</Text>
                 {row.ends_at ? ` - ends ${new Date(row.ends_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}` : ''}
@@ -411,7 +411,7 @@ function MeetupDetail({
             </View>
           ) : callLive && hasStarted(row.starts_at) ? (
             <View style={{ marginTop: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-              <Clock size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+              <ClockIcon size={16} color={t.onSurfaceVariant} />
               <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
                 <Text style={{ fontWeight: '600', color: t.primary }}>Live now</Text>
                 {' - call still live'}
@@ -419,7 +419,7 @@ function MeetupDetail({
             </View>
           ) : row.starts_at && !hasStarted(row.starts_at) ? (
             <View style={{ marginTop: 3, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-              <Clock size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+              <ClockIcon size={16} color={t.onSurfaceVariant} />
               <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
                 Starts in <CountdownTimer deadline={row.starts_at} />
               </Text>
@@ -514,7 +514,7 @@ function MeetupDetail({
         </Text>
         {editing && row.voting_closes_at ? (
           <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Clock size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <ClockIcon size={16} color={t.onSurfaceVariant} />
             <Text style={{ flex: 1, flexShrink: 1, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
               Voting closes in <CountdownTimer deadline={row.voting_closes_at} />
             </Text>
@@ -545,7 +545,7 @@ function MeetupDetail({
             </View>
             {row.voting_closes_at ? (
               <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <Clock size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                <ClockIcon size={16} color={t.onSurfaceVariant} />
                 <Text style={{ flex: 1, flexShrink: 1, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
                   Voting closes in <CountdownTimer deadline={row.voting_closes_at} />
                 </Text>
@@ -594,7 +594,7 @@ function MeetupDetail({
                     >
                       {activeSlot ? (
                         editing ? (
-                          <Check size={12} color={onAccent} strokeWidth={3} />
+                          <CheckIcon size={12} color={onAccent} weight="bold" />
                         ) : (
                           <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: onAccent }} />
                         )
@@ -680,7 +680,7 @@ function MeetupDetail({
               </View>
             <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
               <View style={{ marginTop: 2 }}>
-                <Users size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                <UsersIcon size={16} color={t.onSurfaceVariant} />
               </View>
               <Text style={{ flex: 1, flexShrink: 1, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
                 A meetup is set when {quorum} members choose the same time.
@@ -721,7 +721,7 @@ function CancelRow({ clusterId, meetupId, onError }: { clusterId: string; meetup
           hitSlop={8}
           style={{ marginTop: 4, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}
         >
-          <Trash2 size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+          <TrashIcon size={16} color={t.onSurfaceVariant} />
           <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurfaceVariant }}>
             Withdraw proposal
           </Text>
@@ -754,5 +754,4 @@ function CancelRow({ clusterId, meetupId, onError }: { clusterId: string; meetup
     />
   )
 }
-
 

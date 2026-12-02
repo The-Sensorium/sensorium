@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ActivityIndicator, Image, Pressable, Text, TextInput, View } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
-import { ImagePlay, ImagePlus, Plus, Send, X } from 'lucide-react-native'
+import { GifIcon, ImageSquareIcon, PaperPlaneTiltIcon, PlusIcon, XIcon } from 'phosphor-react-native'
 import { GifPicker } from './room/GifPicker'
 import { useCreatePost, uploadPostImage, POST_CONTENT_MAX, POST_TITLE_MAX } from '../features/posts'
 import type { Gif } from '../features/gifs'
@@ -92,9 +92,9 @@ export function PostComposer({ clusterId, onPosted }: { clusterId: string; onPos
       <Pressable
         accessibilityLabel="New post"
         onPress={() => setOpen(true)}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.primary, borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 14, minHeight: 48, alignSelf: 'flex-start', marginBottom: 16 }}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.primary, borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 12, minHeight: 48, alignSelf: 'flex-start', marginBottom: 16 }}
       >
-        <Plus size={16} color={t.onPrimary} strokeWidth={2} />
+        <PlusIcon size={16} color={t.onPrimary} weight="bold" />
         <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onPrimary }}>New post</Text>
       </Pressable>
     )
@@ -153,9 +153,9 @@ export function PostComposer({ clusterId, onPosted }: { clusterId: string; onPos
           ) : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.surfaceContainer, borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 6 }}>
             {image ? (
-              <ImagePlus size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+              <ImageSquareIcon size={14} color={t.onSurfaceVariant} />
             ) : (
-              <ImagePlay size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+              <GifIcon size={14} color={t.onSurfaceVariant} />
             )}
             <Text style={{ fontSize: 12, color: t.onSurfaceVariant }} numberOfLines={1}>
               {image ? image.name : gif?.title || 'GIF'}
@@ -170,7 +170,7 @@ export function PostComposer({ clusterId, onPosted }: { clusterId: string; onPos
             hitSlop={14}
             style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}
           >
-            <X size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <XIcon size={14} color={t.onSurfaceVariant} />
           </Pressable>
         </View>
       ) : null}
@@ -197,7 +197,7 @@ export function PostComposer({ clusterId, onPosted }: { clusterId: string; onPos
           hitSlop={8}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 12, minHeight: 48, flexShrink: 0 }}
         >
-          <ImagePlus size={16} color={image ? t.primary : t.onSurfaceVariant} strokeWidth={1.5} />
+          <ImageSquareIcon size={16} color={image ? t.primary : t.onSurfaceVariant} />
           <Text style={{ fontSize: 14, fontWeight: '600', color: image ? t.primary : t.onSurfaceVariant }}>
             Image
           </Text>
@@ -208,7 +208,7 @@ export function PostComposer({ clusterId, onPosted }: { clusterId: string; onPos
           hitSlop={8}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 12, paddingVertical: 12, minHeight: 48, flexShrink: 0 }}
         >
-          <ImagePlay size={16} color={gif ? t.primary : t.onSurfaceVariant} strokeWidth={1.5} />
+          <GifIcon size={16} color={gif ? t.primary : t.onSurfaceVariant} />
           <Text style={{ fontSize: 14, fontWeight: '600', color: gif ? t.primary : t.onSurfaceVariant }}>
             GIF
           </Text>
@@ -236,7 +236,7 @@ export function PostComposer({ clusterId, onPosted }: { clusterId: string; onPos
             {create.isPending ? (
               <ActivityIndicator size="small" color={t.onPrimary} />
             ) : (
-              <Send size={16} color={t.onPrimary} strokeWidth={1.5} />
+              <PaperPlaneTiltIcon size={16} color={t.onPrimary} />
             )}
             <Text numberOfLines={1} style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onPrimary, flexShrink: 1 }}>
               {create.isPending ? 'Posting...' : 'Post'}
