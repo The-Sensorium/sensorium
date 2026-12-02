@@ -1,8 +1,8 @@
 import { MATCHING_MODES, type MatchingMode, type ModeInfo } from './modes'
 
-/** Modes hidden from the mobile UI. The backend, queues and mode code stay
- * intact; remove a mode from this list to offer it again. Kept outside
- * `modes.ts` because that file is generated from the web copy. */
+/** Modes hidden from the member UI on web and mobile (mobile copies this file).
+ * The backend, queues and mode code stay intact; remove a mode from this list
+ * to offer it again. */
 export const HIDDEN_MODES: readonly MatchingMode[] = ['local']
 
 export function isModeAvailable(mode: MatchingMode): boolean {
