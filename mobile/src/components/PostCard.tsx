@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
 import { Link, router } from 'expo-router'
 import { ChatCenteredTextIcon, DotsThreeVerticalIcon, HeartIcon } from 'phosphor-react-native'
@@ -17,6 +17,51 @@ import { formatPostAge, formatPostTimestamp } from './room/format'
 import { fonts, radii, shadowShape } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { PrimaryButton } from './ui'
+
+/** One half of the post action row. Only the icon and word are centered, so
+ * they sit in the same place on every card; the count hangs off the word's
+ * right edge (absolutely positioned) and never shifts them. */
+function PostAction({
+  icon,
+  label,
+  count,
+  accessibilityLabel,
+  selected,
+  onPress,
+}: {
+  icon: ReactNode
+  label: string
+  count: number
+  accessibilityLabel: string
+  selected?: boolean
+  onPress: () => void
+}) {
+  const t = useTheme()
+  const textStyle = { fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurfaceVariant } as const
+  return (
+    <Pressable
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="button"
+      accessibilityState={selected === undefined ? undefined : { selected }}
+      onPress={onPress}
+      style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: radii.pill, backgroundColor: pressed ? t.surfaceHigh : 'transparent' })}
+    >
+      {icon}
+      <View>
+        <Text style={textStyle} maxFontSizeMultiplier={1.4}>{label}</Text>
+        {count > 0 ? (
+          <Text
+            style={{ ...textStyle, position: 'absolute', left: '100%', top: 0, width: 72 }}
+            numberOfLines={1}
+            maxFontSizeMultiplier={1.4}
+          >
+            {` · ${count}`}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  )
+}
 
 export function PostCard({
   post,
@@ -184,45 +229,34 @@ export function PostCard({
             </Pressable>
           ) : null}
           <PostMedia imageUrl={post.image_url} gifUrl={post.gif_url} alt={post.content ?? 'Post media'} compact={compact} onReady={onReady} />
-          {/* Like and Comment split the row in equal halves with a label, so
-              the row reads clearly even when counts are zero. Contents are
-              left-aligned in each half so the icon and label sit in the same
-              place on every card; a count only extends the label rightward.
-              The negative margins pull the buttons' padding into the card
-              padding (still inside the Pressable), so the heart lines up with
-              the text edge and no extra space trails the last row. */}
-          <View style={{ marginTop: 8, marginHorizontal: -12, marginBottom: -8, flexDirection: 'row', gap: 8 }}>
-            <Pressable
+          {/* Like and Comment split the row in equal halves. The negative
+              bottom margin pulls the 48px buttons into the card padding so no
+              extra space trails the last row. */}
+          <View style={{ marginTop: 8, marginBottom: -8, flexDirection: 'row', gap: 8 }}>
+            <PostAction
+              icon={
+                <HeartIcon
+                  size={22}
+                  color={likedByMe ? t.like : t.onSurfaceVariant}
+                  weight={likedByMe ? 'fill' : 'bold'}
+                />
+              }
+              label="Like"
+              count={likeCount}
               accessibilityLabel={likeCount > 0 ? `Like post, ${likeCount}` : 'Like post'}
-              accessibilityRole="button"
-              accessibilityState={{ selected: likedByMe }}
+              selected={likedByMe}
               onPress={() => {
                 lightHaptic()
                 onLike(post.id)
               }}
-              style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 8, paddingHorizontal: 12, minHeight: 48, borderRadius: radii.pill, backgroundColor: pressed ? t.surfaceHigh : 'transparent' })}
-            >
-              <HeartIcon
-                size={22}
-                color={likedByMe ? t.like : t.onSurfaceVariant}
-                weight={likedByMe ? 'fill' : 'bold'}
-              />
-              <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurfaceVariant }} maxFontSizeMultiplier={1.4}>
-                {likeCount > 0 ? `Like · ${likeCount}` : 'Like'}
-              </Text>
-            </Pressable>
-
-            <Pressable
+            />
+            <PostAction
+              icon={<ChatCenteredTextIcon size={22} color={t.onSurfaceVariant} weight="bold" />}
+              label="Comment"
+              count={commentCount}
               accessibilityLabel={commentCount > 0 ? `View comments, ${commentCount}` : 'Comment'}
-              accessibilityRole="button"
               onPress={() => router.push({ pathname: '/posts/[postId]', params: { postId: post.id } })}
-              style={({ pressed }) => ({ flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 8, paddingHorizontal: 12, minHeight: 48, borderRadius: radii.pill, backgroundColor: pressed ? t.surfaceHigh : 'transparent' })}
-            >
-              <ChatCenteredTextIcon size={22} color={t.onSurfaceVariant} weight="bold" />
-              <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurfaceVariant }} maxFontSizeMultiplier={1.4}>
-                {commentCount > 0 ? `Comment · ${commentCount}` : 'Comment'}
-              </Text>
-            </Pressable>
+            />
           </View>
         </Pressable>
       </Link>
