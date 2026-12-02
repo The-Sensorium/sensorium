@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import { Tabs } from 'expo-router'
-import { BellIcon, GearIcon, HouseIcon, NewspaperIcon, UsersIcon, type Icon } from 'phosphor-react-native'
+import { GearIcon, HouseIcon, NewspaperIcon, UsersIcon, type Icon } from 'phosphor-react-native'
+import { BellTabIcon } from '../../../src/components/BellTabIcon'
 import { useUnreadCount } from '../../../src/features/notifications'
 import { useMyClusters } from '../../../src/features/matching'
 import { useNewPostsCounts } from '../../../src/features/posts-badge'
@@ -70,7 +71,7 @@ export default function AppTabs() {
         options={{
           title: 'Notifications',
           tabBarBadge: badge,
-          tabBarIcon: ({ focused, size }) => <TabIcon icon={BellIcon} focused={focused} size={size} />,
+          tabBarIcon: ({ focused, size }) => <BellTabIcon focused={focused} size={size} color={focused ? t.primary : t.onSurfaceVariant} />,
         }}
       />
       <Tabs.Screen

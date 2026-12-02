@@ -170,7 +170,7 @@ function ModeTile({
             </Text>
           </View>
           <View
-            style={{ backgroundColor: t.surfaceHigh, borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 6 }}
+            style={{ backgroundColor: t.cardAction, borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 6 }}
           >
             <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurfaceVariant }}>
               {count === undefined ? '…' : `${count} ${count === 1 ? 'cluster' : 'clusters'}`}
