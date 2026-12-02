@@ -30,8 +30,10 @@ import { MutedHideBar, MutedPlaceholder } from '../components/MutedPlaceholder'
 import { PostCard } from '../components/PostCard'
 import { isMutedAuthor, mutedIds, toggleRevealedId, useMyMutes } from '../features/moderation'
 import { toErrorMessage } from '../lib/error'
+import type { MatchingMode } from '../lib/modes'
+import { isModeAvailable } from '../lib/mode-availability'
 
-const GET_STARTED_STEPS = [
+const ALL_GET_STARTED_STEPS: { to: string; title: string; desc: string; mode?: MatchingMode }[] = [
   {
     to: '/settings/profile',
     title: 'Set up your profile',
@@ -41,13 +43,16 @@ const GET_STARTED_STEPS = [
     to: '/discovery/local',
     title: 'Set your local area',
     desc: 'Pick a radius and you’ll be matched with people nearby.',
+    mode: 'local',
   },
   {
     to: '/clusters',
     title: 'Join a queue',
     desc: 'Choose a matching mode. Clusters form when 8 people match.',
   },
-] as const
+]
+
+const GET_STARTED_STEPS = ALL_GET_STARTED_STEPS.filter((s) => !s.mode || isModeAvailable(s.mode))
 
 function daypart(): { label: string; Icon: typeof Sun } {
   const hour = new Date().getHours()
