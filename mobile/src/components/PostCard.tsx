@@ -49,15 +49,13 @@ function PostAction({
       {icon}
       <View>
         <Text style={textStyle} maxFontSizeMultiplier={1.4}>{label}</Text>
-        {count > 0 ? (
-          <Text
-            style={{ ...textStyle, position: 'absolute', left: '100%', top: 0, width: 72 }}
-            numberOfLines={1}
-            maxFontSizeMultiplier={1.4}
-          >
-            {` · ${count}`}
-          </Text>
-        ) : null}
+        <Text
+          style={{ ...textStyle, position: 'absolute', left: '100%', top: 0, width: 72 }}
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.4}
+        >
+          {` · ${count}`}
+        </Text>
       </View>
     </Pressable>
   )
@@ -243,7 +241,7 @@ export function PostCard({
               }
               label="Like"
               count={likeCount}
-              accessibilityLabel={likeCount > 0 ? `Like post, ${likeCount}` : 'Like post'}
+              accessibilityLabel={`Like post, ${likeCount}`}
               selected={likedByMe}
               onPress={() => {
                 lightHaptic()
@@ -254,7 +252,7 @@ export function PostCard({
               icon={<ChatCenteredTextIcon size={22} color={t.onSurfaceVariant} weight="bold" />}
               label="Comment"
               count={commentCount}
-              accessibilityLabel={commentCount > 0 ? `View comments, ${commentCount}` : 'Comment'}
+              accessibilityLabel={`View comments, ${commentCount}`}
               onPress={() => router.push({ pathname: '/posts/[postId]', params: { postId: post.id } })}
             />
           </View>
