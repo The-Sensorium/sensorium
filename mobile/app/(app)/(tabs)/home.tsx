@@ -25,7 +25,7 @@ import { useTheme } from '../../../src/lib/use-theme'
 import { Card, LoadingView, PrimaryButton, Screen } from '../../../src/components/ui'
 import { Modal } from '../../../src/components/Modal'
 import { PushPermissionPrompt } from '../../../src/components/PushPermissionPrompt'
-import { MemberClusterCard } from '../../../src/components/ClusterCard'
+import { ClusterCard } from '../../../src/components/ClusterCard'
 import { useUnreadChatCounts } from '../../../src/features/notifications'
 
 function daypart(): { label: string; Icon: typeof SunIcon } {
@@ -425,7 +425,7 @@ export default function HomeScreen() {
               </Link>
             </View>
             {(clusters.data ?? []).map((item) => (
-              <MemberClusterCard
+              <ClusterCard
                 key={item.cluster.id}
                 item={item}
                 unreadCount={unreadByCluster.get(item.cluster.id) ?? 0}

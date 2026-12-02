@@ -13,7 +13,7 @@ import { radii } from '../../../src/lib/theme-tokens'
 import { useTheme } from '../../../src/lib/use-theme'
 import { Card, ErrorText, LoadingView, Screen } from '../../../src/components/ui'
 import { usePullToRefresh } from '../../../src/lib/use-pull-to-refresh'
-import { MemberClusterCard } from '../../../src/components/ClusterCard'
+import { ClusterCard } from '../../../src/components/ClusterCard'
 import { useUnreadChatCounts } from '../../../src/features/notifications'
 
 export default function ClustersScreen() {
@@ -116,14 +116,14 @@ function ClusterList({
   return (
     <View>
       {pending.map((item) => (
-        <MemberClusterCard
+        <ClusterCard
           key={item.cluster.id}
           item={item}
           unreadCount={unreadByCluster.get(item.cluster.id) ?? 0}
         />
       ))}
       {active.map((item) => (
-        <MemberClusterCard
+        <ClusterCard
           key={item.cluster.id}
           item={item}
           unreadCount={unreadByCluster.get(item.cluster.id) ?? 0}
