@@ -23,6 +23,9 @@ export const colors = {
   cardAction: '#ffffff',
   // Read notification rows: white in light, surface-lowest in dark.
   notificationRead: '#ffffff',
+  // Member cards: white in light, surface-lowest in dark, matching how
+  // post cards stand apart from the page in both modes.
+  surfaceMemberCard: '#ffffff',
   // Mobile-only softer warm text; web uses #211a17 (see docs/DESIGN.md).
   onSurface: '#2e211c',
   // Mobile-only warmer tone; web uses #56423c (see docs/DESIGN.md). AA on
@@ -71,6 +74,7 @@ export const darkColors: Record<keyof typeof colors, string> = {
   toggleThumb: '#111111',
   cardAction: '#111111',
   notificationRead: '#111111',
+  surfaceMemberCard: '#111111',
   onSurface: '#fcf9f2',
   onSurfaceVariant: '#A8A29E',
   inverseSurface: '#fcf9f2',

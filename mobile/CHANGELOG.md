@@ -33,6 +33,7 @@ release) for the release ritual.
 - The Appearance and Account sections in Settings now show their icons, matching the other sections.
 - The app icon no longer looks oversized on Android or iOS; the logo now has the same padding and proportions as the Play Store listing.
 - Like and Comment on post cards are now centered with their counts, so both buttons have the same space on either side.
+- In light mode, member cards on the Members page are now white so they stand out from the page, like post cards.
 
 ### Changed
 

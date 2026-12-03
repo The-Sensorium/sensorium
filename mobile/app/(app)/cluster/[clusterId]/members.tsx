@@ -117,7 +117,7 @@ function MembersScreenContent() {
             <View
               key={member.id}
               style={{
-                backgroundColor: themed ? t.surface : t.surfaceLowest,
+                backgroundColor: themed ? t.surface : t.surfaceMemberCard,
                 borderWidth: 1,
                 borderColor: themed ? t.outlineVariant : 'transparent',
                 borderRadius: radii.xl,
