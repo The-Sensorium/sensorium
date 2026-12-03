@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { createContext, useContext, useSyncExternalStore } from 'react'
 import { useAuth } from '../app/auth-context'
 
 /** Per-cluster chat themes, shared with the mobile app. The palettes live in
@@ -71,15 +71,11 @@ export function useClusterAppearance(clusterId: string | null | undefined): Clus
   )
 }
 
-/** Themes the whole page while a cluster is open, the way the cluster screens
- * fill the phone on mobile. The attribute is removed on leave. */
-export function useApplyClusterAppearance(appearance: ClusterAppearanceId): void {
-  useEffect(() => {
-    if (appearance === 'default') return
-    const root = document.documentElement
-    root.dataset.clusterAppearance = appearance
-    return () => {
-      delete root.dataset.clusterAppearance
-    }
-  }, [appearance])
+/** The theme of the cluster being viewed. ClusterLayout scopes the theme to
+ * the cluster area, so the app's own navigation keeps the app look; portaled
+ * surfaces such as modals read this to carry the same theme. */
+export const ClusterAppearanceContext = createContext<ClusterAppearanceId>('default')
+
+export function useScopedClusterAppearance(): ClusterAppearanceId {
+  return useContext(ClusterAppearanceContext)
 }

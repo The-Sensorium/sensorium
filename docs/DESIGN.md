@@ -222,7 +222,7 @@ The shape language is characterized by **Generous Radii**, mimicking organic for
 ### Cards
 
 - **Web parity:** the web app mirrors the mobile cards. Post cards sit on `surface-lowest` (white in light, `#111111` in dark) with no border, a header of author over a meta line (cluster name, a short age such as `3h` in feeds, `edited`), the actions button in the top-right corner, a 5-line preview that ends with an inline `… more`, and evenly spaced `Like · n` and `Comment · n` items. Cluster cards drop the status line: mode and member count on top, then a chat circle with the unread badge and the cluster name.
-- **Cluster themes:** a member can give each cluster a personal chat theme (Default, Lavender, Sage, Ocean, Amber) from the cluster's Appearance section. The palettes are the mobile ones (`mobile/src/lib/cluster-appearance.ts`); on the web they are `[data-cluster-appearance]` token overrides in `src/index.css`, applied to `<html>` while the cluster is open and to its cluster card. The choice is stored on the device only.
+- **Cluster themes:** a member can give each cluster a personal chat theme (Default, Lavender, Sage, Ocean, Amber) from the cluster's Appearance section. The palettes are the mobile ones (`mobile/src/lib/cluster-appearance.ts`); on the web they are `[data-cluster-appearance]` token overrides in `src/index.css`, applied to the cluster area (and the modals opened from it) and to its cluster card. The app navigation around a cluster keeps the app theme. The choice is stored on the device only.
 - Surfaces should be white or a very light cream.
 - Padding should be generous (20px or 24px) to ensure internal elements breathe.
 - Content within cards is organized by soft dividers (1px, low-opacity neutral).

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
+import { useScopedClusterAppearance } from '../lib/cluster-appearance'
 import type { ReactNode } from 'react'
 
 export function Modal({
@@ -15,6 +16,7 @@ export function Modal({
   children: ReactNode
 }) {
   const panelRef = useRef<HTMLDivElement>(null)
+  const appearance = useScopedClusterAppearance()
   const previouslyFocused = useRef<Element | null>(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
@@ -73,6 +75,7 @@ export function Modal({
   // below overlapping chrome instead of covering it.
   return createPortal(
     <div
+      data-cluster-appearance={appearance === 'default' ? undefined : appearance}
       className="fixed inset-0 z-50 flex items-center justify-center bg-inverse-surface/40 p-4"
       role="presentation"
       onClick={(e) => {
