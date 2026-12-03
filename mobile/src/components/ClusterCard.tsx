@@ -113,7 +113,8 @@ export function ClusterCard({
                 backgroundColor: t.cardAction,
               }}
             >
-              <ChatsIcon size={22} color={accent} />
+              {/* Neutral until there is something to read, like the mute bell. */}
+              <ChatsIcon size={22} color={count > 0 ? accent : t.onSurfaceVariant} />
               {count > 0 && (
                 <View
                   testID={`cluster-unread-badge-${cluster.id}`}
