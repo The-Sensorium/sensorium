@@ -5,7 +5,7 @@
 <h1 align="center">Sensorium</h1>
 
 <p align="center">
-  <strong>Eight people. One cluster.</strong>
+  <strong>A new way to make friends.</strong>
 </p>
 
 <p align="center">

@@ -11,7 +11,7 @@ This document defines what Sensorium is, who it is for, and how it should behave
 
 **Product Name:** Sensorium
 
-**Tagline:** Eight people. One cluster.
+**Tagline:** A new way to make friends.
 
 ## Naming Note
 
@@ -611,7 +611,7 @@ Sections:
 ```text
 Sensorium
 
-Eight people. One cluster.
+A new way to make friends.
 
 Build meaningful friendships through small permanent groups.
 ```
