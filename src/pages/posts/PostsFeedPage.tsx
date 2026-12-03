@@ -12,7 +12,7 @@ import {
 } from '../../features/posts'
 import {
   useClusterPosts,
-  useClusterPostLikes,
+  useMyClusterPostLikes,
   usePostCounts,
   useTogglePostLike,
 } from '../../features/posts'
@@ -21,6 +21,7 @@ import { isMutedAuthor, mutedIds, toggleRevealedId, useMyMutes } from '../../fea
 import { MutedHideBar, MutedPlaceholder } from '../../components/MutedPlaceholder'
 import { PostComposer } from '../../components/PostComposer'
 import { PostCard } from '../../components/PostCard'
+import { useMarkPostsSeen, useNewPostsCounts } from '../../features/posts-badge'
 
 export function PostsFeedPage() {
   useDocumentTitle('Posts')
@@ -42,7 +43,14 @@ export function PostsFeedPage() {
   const clusterId = selectedId
   const posts = useClusterPosts(clusterId)
   const members = useClusterMembers(clusterId)
-  const likes = useClusterPostLikes(clusterId)
+  const likes = useMyClusterPostLikes(clusterId)
+  const newPosts = useNewPostsCounts(clusterIds)
+  const markSeen = useMarkPostsSeen()
+  // Clear only the cluster whose feed is open; other chips keep their counts.
+  const newestPostId = posts.data?.[0]?.id
+  useEffect(() => {
+    if (clusterId) markSeen(clusterId)
+  }, [clusterId, newestPostId, markSeen])
   const counts = usePostCounts(clusterId)
   const toggle = useTogglePostLike(clusterId)
   const loadEarlier = useLoadEarlierPosts(clusterId)
@@ -110,14 +118,11 @@ export function PostsFeedPage() {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="font-display text-lg font-semibold text-on-surface">Posts</h1>
-          <p className="text-xs text-on-surface-variant">Share something with your cluster.</p>
-        </div>
+        <h1 className="font-display text-3xl font-semibold text-on-surface">Posts</h1>
         <div
           role="group"
           aria-label="Sort posts"
-          className="inline-flex items-center gap-1 rounded-pill border border-outline-variant/70 p-1"
+          className="inline-flex items-center gap-1 rounded-pill bg-surface-container p-1"
         >
           {(['new', 'top'] as const).map((option) => (
             <button
@@ -128,8 +133,8 @@ export function PostsFeedPage() {
               className={cn(
                 'min-h-[44px] rounded-pill px-4 py-2.5 text-xs font-semibold capitalize transition-colors',
                 sort === option
-                  ? 'bg-primary-container/15 text-primary'
-                  : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                  ? 'bg-surface-lowest text-on-surface shadow-soft dark:bg-surface-highest'
+                  : 'text-on-surface-variant hover:text-on-surface',
               )}
             >
               {option}
@@ -160,40 +165,70 @@ export function PostsFeedPage() {
       ) : (
         <>
           <div className="flex flex-wrap gap-2" role="tablist" aria-label="Choose a cluster">
-            {(clusters.data ?? []).map((c) => (
-              <button
-                key={c.cluster.id}
-                type="button"
-                role="tab"
-                aria-selected={c.cluster.id === selectedId}
-                onClick={() => setSelectedId(c.cluster.id)}
-                className={cn(
-                  'min-h-[44px] rounded-pill px-5 py-2.5 text-sm font-semibold transition-colors',
-                  c.cluster.id === selectedId
-                    ? 'bg-primary-container/15 text-primary'
-                    : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
-                )}
-              >
-                {c.cluster.name}
-              </button>
-            ))}
+            {(clusters.data ?? []).map((c) => {
+              const active = c.cluster.id === selectedId
+              // The open cluster is being read now, so hide its count before
+              // the mark-seen refetch lands.
+              const newCount = active ? 0 : (newPosts.data?.get(c.cluster.id) ?? 0)
+              return (
+                <button
+                  key={c.cluster.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  aria-label={
+                    newCount > 0
+                      ? `${c.cluster.name}, ${newCount} new ${newCount === 1 ? 'post' : 'posts'}`
+                      : undefined
+                  }
+                  onClick={() => setSelectedId(c.cluster.id)}
+                  className={cn(
+                    'inline-flex min-h-[48px] items-center gap-1.5 rounded-pill px-4 py-3 text-sm font-semibold transition-colors',
+                    active
+                      ? 'bg-surface-container text-primary'
+                      : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                  )}
+                >
+                  {c.cluster.name}
+                  {newCount > 0 && (
+                    <span
+                      data-e2e={`cluster-new-posts-${c.cluster.id}`}
+                      className="grid min-h-[20px] min-w-[20px] place-items-center rounded-full bg-error px-1 text-[11px] font-semibold leading-4 text-on-error"
+                    >
+                      {newCount > 9 ? '9+' : newCount}
+                    </span>
+                  )}
+                </button>
+              )
+            })}
           </div>
 
           {clusterId && <PostComposer clusterId={clusterId} />}
 
-          {posts.isLoading || myMutes.isLoading || !selected ? (
-            <div role="status" aria-label="Loading posts" className="space-y-4">
-              <div className="flex items-center gap-2 text-sm text-on-surface-variant">
-                <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden /> Loading posts…
-              </div>
-              <div aria-hidden className="space-y-4">
-                {[0, 1, 2].map((i) => (
-                  <div
-                    key={i}
-                    className="h-24 animate-pulse rounded-2xl border border-outline-variant/60 bg-surface-container/60 motion-reduce:animate-none"
-                  />
-                ))}
-              </div>
+          {/* Cards appear once with their real author and counts instead of
+              filling in afterwards. */}
+          {[posts, myMutes, members, counts, likes].some((q) => q.isPending) || !selected ? (
+            <div role="status" aria-label="Loading posts" className="space-y-3">
+              {[0, 1, 2].map((i) => (
+                <div
+                  key={i}
+                  aria-hidden
+                  className="animate-pulse rounded-xl bg-surface-lowest p-4 shadow-soft motion-reduce:animate-none"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="h-10 w-10 rounded-full bg-surface-container" />
+                    <div className="flex-1 space-y-2">
+                      <div className="h-3.5 w-32 rounded-pill bg-surface-container" />
+                      <div className="h-3 w-16 rounded-pill bg-surface-container" />
+                    </div>
+                  </div>
+                  <div className="mt-4 space-y-2">
+                    <div className="h-3.5 w-full rounded-pill bg-surface-container" />
+                    <div className="h-3.5 w-4/5 rounded-pill bg-surface-container" />
+                  </div>
+                  <div className="mt-4 h-8 rounded-pill bg-surface-container/60" />
+                </div>
+              ))}
             </div>
           ) : posts.isError || myMutes.isError ? (
             <div role="alert" className="flex items-center gap-3 rounded-2xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error">
@@ -218,7 +253,7 @@ export function PostsFeedPage() {
             </div>
           ) : (
             <>
-              <div className="space-y-4">
+              <div className="space-y-3">
                 {sorted.map((post) => {
                   const postMuted = isMutedAuthor(mutedSet, post.author_id)
                   if (postMuted && !revealed.has(post.id)) {

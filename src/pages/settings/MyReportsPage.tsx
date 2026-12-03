@@ -35,7 +35,6 @@ export function MyReportsPage() {
 
       <header>
         <h1 className="font-display text-3xl font-semibold text-on-surface">My reports</h1>
-        <p className="mt-1 text-sm text-on-surface-variant">Reports you submitted.</p>
       </header>
 
       {reports.isLoading ? (

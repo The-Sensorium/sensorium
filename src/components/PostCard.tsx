@@ -10,15 +10,7 @@ import { ReportModal } from './ReportModal'
 import { useDeletePost, useEditPost, type Post } from '../features/posts'
 import { toErrorMessage } from '../lib/error'
 import { cn } from '../lib/utils'
-
-const postDatePart = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
-const postTimePart = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' })
-
-/** Post card header timestamp as `29 Sept · 10:46 PM` (locale hour cycle). */
-function formatPostTimestamp(value: Date | string | number): string {
-  const d = new Date(value)
-  return `${postDatePart.format(d)} · ${postTimePart.format(d)}`
-}
+import { formatPostAge, formatPostTimestamp } from '../pages/cluster/room/format'
 
 export function PostCard({
   post,
@@ -141,51 +133,49 @@ export function PostCard({
     }
   }
 
+  // Feeds show a short age; the detail view keeps the exact date and time.
+  const fullTimestamp = formatPostTimestamp(post.created_at)
+  const shownTime = compact ? formatPostAge(post.created_at) : fullTimestamp
+  const authorName = author?.display_name ?? 'Member'
+
   return (
     <article
       onClick={handleCardClick}
-      className={cn('cursor-pointer rounded-2xl border border-outline-variant/60 bg-surface shadow-soft', compact ? 'flex flex-col p-4' : 'p-5')}
+      className="relative cursor-pointer rounded-xl bg-surface-lowest p-4 shadow-soft"
     >
-      <Link to={`/posts/${post.id}`} className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
-        {compact ? (
-          <div className="flex items-center gap-3">
-            <Avatar
-              name={author?.display_name ?? 'Member'}
-              src={author?.avatar_url}
-              thumbSrc={author?.avatar_thumb_url ?? author?.avatar_url}
-              className="h-10 w-10"
-              textClassName="text-sm"
-            />
-            <div className="min-w-0">
-              <p className="truncate text-sm text-on-surface">
-                <span className="font-medium">{author?.display_name ?? 'Member'}</span>
-                {isMine && <span className="text-on-surface-variant"> (you)</span>}
-                <span className="text-on-surface-variant"> · {formatPostTimestamp(post.created_at)}</span>
-                {post.edited_at && <span className="text-on-surface-variant"> · edited</span>}
-              </p>
-              {clusterName && <p className="mt-0.5 truncate text-xs font-semibold text-primary">{clusterName}</p>}
-            </div>
+      <Link to={`/posts/${post.id}`} className="block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40">
+        {/* Right padding leaves room for the actions button in the corner. */}
+        <div className="flex items-center gap-3 pr-10">
+          <Avatar
+            name={authorName}
+            src={author?.avatar_url}
+            thumbSrc={author?.avatar_thumb_url ?? author?.avatar_url}
+            className="h-10 w-10"
+            textClassName="text-sm"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-[15px] leading-5 text-on-surface">
+              <span className="font-semibold">{authorName}</span>
+              {isMine && <span className="text-[13px] text-on-surface-variant"> (you)</span>}
+            </p>
+            <p className="mt-0.5 truncate text-[13px] leading-[18px] text-on-surface-variant">
+              {clusterName && (
+                <>
+                  <span className="font-semibold text-primary">{clusterName}</span>
+                  {' · '}
+                </>
+              )}
+              <time dateTime={post.created_at} title={fullTimestamp}>
+                {shownTime}
+              </time>
+              {post.edited_at && ' · edited'}
+            </p>
           </div>
-        ) : (
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <Avatar
-              name={author?.display_name ?? 'Member'}
-              src={author?.avatar_url}
-              thumbSrc={author?.avatar_thumb_url ?? author?.avatar_url}
-              className="h-10 w-10"
-              textClassName="text-sm"
-            />
-            <span className="text-sm font-medium text-on-surface">{author?.display_name ?? 'Member'}</span>
-            {isMine && <span className="text-xs text-on-surface-variant">(you)</span>}
-            <span className="text-xs text-on-surface-variant">· {formatPostTimestamp(post.created_at)}</span>
-            {clusterName && <span className="text-xs font-semibold text-primary">· {clusterName}</span>}
-            {post.edited_at && <span className="text-xs text-on-surface-variant">· edited</span>}
-          </div>
-        )}
+        </div>
         {post.title && (
           <h3
             className={cn(
-              'mt-2 font-display text-base font-semibold leading-tight text-on-surface',
+              'mt-3 font-display text-[17px] font-semibold leading-6 tracking-[-0.2px] text-on-surface',
               compact && 'line-clamp-2',
             )}
           >
@@ -193,136 +183,136 @@ export function PostCard({
           </h3>
         )}
         {post.content && !(compact && hasMedia) && (
-          <p
-            ref={bodyRef}
-            className={cn(
-              'mt-2 whitespace-pre-wrap text-sm leading-6 text-on-surface',
-              compact && 'line-clamp-5',
+          <div className={cn('relative', post.title ? 'mt-1' : 'mt-3')}>
+            <p
+              ref={bodyRef}
+              className={cn('whitespace-pre-wrap text-[15px] leading-[22px] text-on-surface', compact && 'line-clamp-5')}
+            >
+              <LinkifiedText text={post.content} />
+            </p>
+            {/* The card is the link to the full post, so "more" is a cue at the
+                end of the last line, not a second control. */}
+            {compact && bodyOverflows && (
+              <span
+                aria-hidden
+                className="absolute bottom-0 right-0 bg-surface-lowest pl-1 text-[15px] font-semibold leading-[22px] text-primary"
+              >
+                <span className="font-normal text-on-surface">… </span>more
+              </span>
             )}
-          >
-            <LinkifiedText text={post.content} />
-          </p>
+          </div>
         )}
         <PostMedia imageUrl={post.image_url} gifUrl={post.gif_url} alt={post.content ?? 'Post media'} compact={compact} />
       </Link>
-      {compact && !hasMedia && bodyOverflows && (
-        <button
-          type="button"
-          onClick={() => void navigate(`/posts/${post.id}`)}
-          className="mt-1 inline-flex min-h-[44px] items-center self-start px-1 text-sm font-semibold text-primary transition-colors hover:underline"
-        >
-          Read more
-        </button>
-      )}
 
-      <div className="mt-3 flex items-center gap-4">
+      {/* Like and Comment are spaced evenly across the card. */}
+      <div className="-mb-2 mt-2 flex justify-evenly">
         <button
           type="button"
           aria-pressed={likedByMe}
+          aria-label={`Like post, ${likeCount}`}
           onClick={() => onLike(post.id)}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 px-2 py-2 text-sm font-semibold transition hover:text-primary active:scale-90 sm:min-h-[36px] sm:min-w-[36px] sm:px-1.5 sm:py-1"
-          style={{ color: likedByMe ? 'var(--color-like)' : undefined }}
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-pill px-4 text-sm font-semibold text-on-surface-variant transition-colors hover:bg-surface-high"
         >
           <Heart
-            className="h-5 w-5"
-            strokeWidth={2}
+            className={cn('h-[22px] w-[22px] transition-transform active:scale-90', likedByMe && 'text-like')}
+            strokeWidth={2.25}
             aria-hidden
             {...(likedByMe ? { fill: 'currentcolor' } : {})}
           />
-          {likeCount}
+          Like · {likeCount}
         </button>
-
-        <Link
-          to={`/posts/${post.id}`}
-          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 px-2 py-2 text-sm font-semibold text-on-surface-variant transition-colors hover:text-on-surface sm:min-h-[36px] sm:min-w-[36px] sm:px-1.5 sm:py-1"
+        <span
+          aria-label={`${commentCount} comments`}
+          className="inline-flex min-h-[48px] items-center justify-center gap-2 px-4 text-sm font-semibold text-on-surface-variant"
         >
-          <MessageSquare className="h-5 w-5" strokeWidth={2} aria-hidden />
-          {commentCount}
-        </Link>
+          <MessageSquare className="h-[22px] w-[22px]" strokeWidth={2.25} aria-hidden />
+          Comment · {commentCount}
+        </span>
+      </div>
 
-        <div ref={wrapRef} className="relative ml-auto">
-          <button
-            type="button"
-            aria-label="Post actions"
-            aria-haspopup="menu"
-            aria-expanded={menuOpen}
-            onClick={toggleMenu}
-            className="grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
-          >
-            <MoreVertical className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-          </button>
-          {menuOpen && (
-            <>
+      <div ref={wrapRef} className="absolute right-1 top-3">
+        <button
+          type="button"
+          aria-label="Post actions"
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          onClick={toggleMenu}
+          className="grid h-12 w-12 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
+        >
+          <MoreVertical className="h-5 w-5" strokeWidth={2.25} aria-hidden />
+        </button>
+        {menuOpen && (
+          <>
+            <button
+              type="button"
+              aria-label="Close post actions"
+              className="fixed inset-0 z-10 cursor-default"
+              onClick={() => setMenuOpen(false)}
+              tabIndex={-1}
+            />
+            <div
+              role="menu"
+              aria-label="Post actions"
+              className={cn(
+                'absolute right-0 z-20 flex w-40 flex-col gap-1 rounded-xl bg-surface-lowest p-2 shadow-lift',
+                menuAbove ? 'bottom-full mb-1' : 'top-full mt-1',
+              )}
+            >
               <button
                 type="button"
-                aria-label="Close post actions"
-                className="fixed inset-0 z-10 cursor-default"
-                onClick={() => setMenuOpen(false)}
-                tabIndex={-1}
-              />
-              <div
-                role="menu"
-                aria-label="Post actions"
-                className={cn(
-                  'absolute right-0 z-20 flex w-40 flex-col gap-1 rounded-2xl border border-outline-variant/60 bg-surface p-2 shadow-lift',
-                  menuAbove ? 'bottom-full mb-2' : 'top-full mt-1',
-                )}
+                role="menuitem"
+                onClick={() => void handleCopy()}
+                className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-on-surface transition-colors hover:bg-surface-container sm:min-h-0 sm:py-2"
               >
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => void handleCopy()}
-                  className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container sm:min-h-0 sm:py-2"
-                >
-                  {copied ? (
-                    <Check className="h-4 w-4 text-primary" strokeWidth={1.5} aria-hidden />
-                  ) : (
-                    <Copy className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-                  )}
-                  {copied ? 'Copied!' : 'Copy link'}
-                </button>
-                {isMine ? (
-                  <>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setEditing(true)
-                        setMenuOpen(false)
-                      }}
-                      className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container sm:min-h-0 sm:py-2"
-                    >
-                      <Pencil className="h-4 w-4" strokeWidth={1.5} aria-hidden /> Edit
-                    </button>
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setMenuOpen(false)
-                        setConfirmOpen(true)
-                      }}
-                      className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-error transition-colors hover:bg-error/10 sm:min-h-0 sm:py-2"
-                    >
-                      <Trash2 className="h-4 w-4" strokeWidth={1.5} aria-hidden /> Delete
-                    </button>
-                  </>
+                {copied ? (
+                  <Check className="h-4 w-4 text-primary" strokeWidth={1.5} aria-hidden />
                 ) : (
+                  <Copy className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                )}
+                {copied ? 'Copied!' : 'Copy link'}
+              </button>
+              {isMine ? (
+                <>
                   <button
                     type="button"
                     role="menuitem"
                     onClick={() => {
-                      setReportOpen(true)
+                      setEditing(true)
                       setMenuOpen(false)
                     }}
-                    className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container sm:min-h-0 sm:py-2"
+                    className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-on-surface transition-colors hover:bg-surface-container sm:min-h-0 sm:py-2"
                   >
-                    <Flag className="h-4 w-4" strokeWidth={1.5} aria-hidden /> Report
+                    <Pencil className="h-4 w-4" strokeWidth={1.5} aria-hidden /> Edit
                   </button>
-                )}
-              </div>
-            </>
-          )}
-        </div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenuOpen(false)
+                      setConfirmOpen(true)
+                    }}
+                    className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-on-surface transition-colors hover:bg-surface-container sm:min-h-0 sm:py-2"
+                  >
+                    <Trash2 className="h-4 w-4" strokeWidth={1.5} aria-hidden /> Delete
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setReportOpen(true)
+                    setMenuOpen(false)
+                  }}
+                  className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-error transition-colors hover:bg-error/10 sm:min-h-0 sm:py-2"
+                >
+                  <Flag className="h-4 w-4" strokeWidth={1.5} aria-hidden /> Report
+                </button>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
       <Modal

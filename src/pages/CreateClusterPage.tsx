@@ -77,13 +77,13 @@ export function CreateClusterPage() {
         <h1 className="mt-2 font-display text-3xl font-semibold text-on-surface">
           {step === 0 ? 'Name your cluster' : step === 1 ? 'Invite people' : 'Review your cluster'}
         </h1>
-        <p className="mt-1 text-sm text-on-surface-variant">
-          {step === 0
-            ? 'Give your cluster a name.'
-            : step === 1
+        {step > 0 && (
+          <p className="mt-1 text-sm text-on-surface-variant">
+            {step === 1
               ? 'You can invite people you’ve previously shared a cluster with.'
               : 'You’ll send invitations to these people. The cluster becomes active once at least 3 members have joined.'}
-        </p>
+          </p>
+        )}
       </header>
 
       {error && (

@@ -20,13 +20,13 @@
   --color-background: #fff8f6;
 
   /* text */
-  --color-on-surface: #211a17;
-  --color-on-surface-variant: #56423c;
+  --color-on-surface: #2e211c;
+  --color-on-surface-variant: #764c3c;
   --color-inverse-surface: #372f2b;
   --color-inverse-on-surface: #fdeee8;
 
   /* borders / outlines */
-  --color-outline: #8a726b;
+  --color-outline: #a5857a;
   --color-outline-variant: #ddc0b8;
 
   /* primary (terracotta) */
@@ -156,11 +156,142 @@
   --color-like: #e5484d;
 
   /* chat - dark override: navy outgoing. Outgoing mentions stay on-primary. */
-  --color-chat-outgoing: #344fa3;
+  --color-chat-outgoing: #3568c9;
 
   /* elevation - deeper + neutral in dark */
   --shadow-soft: 0 4px 20px rgba(0, 0, 0, 0.35);
   --shadow-lift: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+
+/*
+  Cluster chat themes (Appearance in a cluster's menu), shared with the mobile
+  app palettes in mobile/src/lib/cluster-appearance.ts. Each theme overrides
+  the room tokens; set on <html> while a cluster is open and on cluster cards.
+*/
+/* Default restores the base room tokens, for previews inside a themed page. */
+[data-cluster-appearance='default'] {
+  --color-background: #fff8f6;
+  --color-surface-container: #faebe6;
+  --color-chat-outgoing: #b5573a;
+  --color-primary: #9d3d1c;
+  --color-on-primary: #ffffff;
+  --color-surface: #fff8f6;
+  --color-surface-lowest: #ffffff;
+  --color-outline-variant: #ddc0b8;
+  --color-primary-container: #bd5532;
+}
+
+.dark[data-cluster-appearance='default'],
+.dark [data-cluster-appearance='default'] {
+  --color-background: #181818;
+  --color-surface-container: #222222;
+  --color-chat-outgoing: #3568c9;
+  --color-primary: #2f6bee;
+  --color-on-primary: #ffffff;
+  --color-surface: #181818;
+  --color-surface-lowest: #111111;
+  --color-outline-variant: #404040;
+  --color-primary-container: #1e3a8a;
+}
+
+[data-cluster-appearance='lavender'] {
+  --color-background: #faf8ff;
+  --color-surface-container: #ede7f7;
+  --color-chat-outgoing: #7656b8;
+  --color-primary: #6d4ca8;
+  --color-on-primary: #ffffff;
+  --color-surface: #f8f5fd;
+  --color-surface-lowest: #fbf9ff;
+  --color-outline-variant: #b6a2d5;
+  --color-primary-container: #7656b8;
+}
+
+.dark[data-cluster-appearance='lavender'],
+.dark [data-cluster-appearance='lavender'] {
+  --color-background: #111014;
+  --color-surface-container: #252128;
+  --color-chat-outgoing: #7656d6;
+  --color-primary: #9a86f0;
+  --color-on-primary: #111014;
+  --color-surface: #1c1921;
+  --color-surface-lowest: #17141c;
+  --color-outline-variant: #574c7b;
+  --color-primary-container: #7656d6;
+}
+
+[data-cluster-appearance='sage'] {
+  --color-background: #f7faf7;
+  --color-surface-container: #e1ebe2;
+  --color-chat-outgoing: #4f7960;
+  --color-primary: #38634a;
+  --color-on-primary: #ffffff;
+  --color-surface: #eff4ef;
+  --color-surface-lowest: #f3f7f3;
+  --color-outline-variant: #95b09d;
+  --color-primary-container: #4f7960;
+}
+
+.dark[data-cluster-appearance='sage'],
+.dark [data-cluster-appearance='sage'] {
+  --color-background: #101412;
+  --color-surface-container: #222825;
+  --color-chat-outgoing: #477f5e;
+  --color-primary: #65a978;
+  --color-on-primary: #101412;
+  --color-surface: #191f1b;
+  --color-surface-lowest: #141915;
+  --color-outline-variant: #42624d;
+  --color-primary-container: #477f5e;
+}
+
+[data-cluster-appearance='ocean'] {
+  --color-background: #f5fbfb;
+  --color-surface-container: #ddeded;
+  --color-chat-outgoing: #2f767b;
+  --color-primary: #216367;
+  --color-on-primary: #ffffff;
+  --color-surface: #ecf5f5;
+  --color-surface-lowest: #f0f8f8;
+  --color-outline-variant: #8bb4b6;
+  --color-primary-container: #2f767b;
+}
+
+.dark[data-cluster-appearance='ocean'],
+.dark [data-cluster-appearance='ocean'] {
+  --color-background: #0e1415;
+  --color-surface-container: #20282a;
+  --color-chat-outgoing: #2a7b81;
+  --color-primary: #4bb3ba;
+  --color-on-primary: #0e1415;
+  --color-surface: #172022;
+  --color-surface-lowest: #12191b;
+  --color-outline-variant: #366164;
+  --color-primary-container: #2a7b81;
+}
+
+[data-cluster-appearance='amber'] {
+  --color-background: #fffbf3;
+  --color-surface-container: #f5e7d0;
+  --color-chat-outgoing: #8a5200;
+  --color-primary: #8a5200;
+  --color-on-primary: #ffffff;
+  --color-surface: #fbf0de;
+  --color-surface-lowest: #f8e8cc;
+  --color-outline-variant: #c69f61;
+  --color-primary-container: #8a5200;
+}
+
+.dark[data-cluster-appearance='amber'],
+.dark [data-cluster-appearance='amber'] {
+  --color-background: #14100a;
+  --color-surface-container: #25211b;
+  --color-chat-outgoing: #9a6206;
+  --color-primary: #f2b84b;
+  --color-on-primary: #14100a;
+  --color-surface: #211b12;
+  --color-surface-lowest: #292015;
+  --color-outline-variant: #765826;
+  --color-primary-container: #9a6206;
 }
 
 /* Subtle crossfade when switching room views - keeps tabs feeling like one room.

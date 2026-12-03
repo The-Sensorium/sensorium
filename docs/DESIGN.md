@@ -9,11 +9,11 @@ colors:
   surface-container: '#faebe6'
   surface-high: '#f4e5e0'
   surface-highest: '#eedfda'
-  on-surface: '#211a17'
-  on-surface-variant: '#56423c'
+  on-surface: '#2e211c'
+  on-surface-variant: '#764c3c'
   inverse-surface: '#372f2b'
   inverse-on-surface: '#fdeee8'
-  outline: '#8a726b'
+  outline: '#a5857a'
   outline-variant: '#ddc0b8'
   primary: '#9d3d1c'
   on-primary: '#ffffff'
@@ -96,7 +96,7 @@ colors-dark:
   error-container: '#93000a'
   on-error-container: '#ffdad6'
   like: '#e5484d'
-  chat-outgoing: '#344FA3'
+  chat-outgoing: '#3568C9'
 typography:
   display:
     fontFamily: Plus Jakarta Sans
@@ -211,7 +211,7 @@ The shape language is characterized by **Generous Radii**, mimicking organic for
 - **Standard Elements:** Buttons and small cards use a 16px (1rem) radius.
 - **Large Containers:** Section containers and top-level cards use 24px (1.5rem) or 32px (2rem) radii to emphasize softness and safety.
 - **Interactive Elements:** Action-oriented items (chips, small buttons) may use pill-shaped (full-round) styling to distinguish them from structural layout components.
-- **Mobile app:** cards and rows use the 24px (`xl`) radius. General content cards keep a page-colored fill with a 1px `outline-variant` border, and post cards sit on `surfacePost` (white in light, `surface-lowest` in dark) while notification cards sit on `surface-lowest` and member cards on `surfaceMemberCard` (white in light, `surface-lowest` in dark), so they stand apart from cluster cards; nested elements inside a card use tonal surfaces rather than another outline; full pills are reserved for buttons, chips, and segmented controls. Settings sections are general cards with an icon and title header; the Appearance theme choice inside its card is an outlined segmented control (transparent track with a 1px `outline-variant` border, selected segment on `surface-container`) so it matches the card's outlined rows. Cluster cards and mode cards use the `surfaceCard` role (`surface-container` in both themes), and nested chips and icon buttons stay tonal. The selected segment of a segmented control uses `surfaceSelected` (white in light, `surface-highest` in dark) on the `surface-container` track. In mobile light mode `surface-lowest` is the page cream (`#fff8f6`) instead of the web's `#ffffff`, so read notifications, sheets, and the chat room sit on cream. The only white panels are post cards, the post composer (`surfacePost`) and member cards (`surfaceMemberCard`); otherwise white is limited to small controls: the selected segment, the switch thumb (`toggleThumb`), the members pill plus chat and mute circles on cluster cards and the queue count pill on mode cards (`cardAction`, `surface-lowest` in dark), and read notification rows (`notificationRead`, `surface-lowest` in dark). The Android window background follows the theme (`expo-system-ui`) so the transparent system bars never show a white band. Secondary icon actions on cards are borderless icon buttons. In light mode the mobile app uses a softer `on-surface` (`#2e211c`, 12:1 or better on every light surface) than the web's `#211a17`, and a warmer `on-surface-variant` (`#764c3c`) for secondary text and icons than the web's `#56423c`, which read as a muddy gray on phone screens; it keeps at least 5.6:1 contrast on every light surface. Form fields (`Field`, `PasswordField`, the status message) rest on a soft `outline-variant` border and switch to `primary` while focused; other input borders use a lighter warm `outline` (`#a5857a`, 3.2:1 on the page cream) than the web's `#8a726b`, and form field labels are medium weight in `on-surface-variant` so forms are not a wall of bold near-black. Every tappable element is at least 48px in both dimensions (Android 48dp, above the iOS 44pt minimum) through its real size, not `hitSlop`, because Android ignores touches outside the parent view.
+- **Mobile app:** cards and rows use the 24px (`xl`) radius. General content cards keep a page-colored fill with a 1px `outline-variant` border, and post cards sit on `surfacePost` (white in light, `surface-lowest` in dark) while notification cards sit on `surface-lowest` and member cards on `surfaceMemberCard` (white in light, `surface-lowest` in dark), so they stand apart from cluster cards; nested elements inside a card use tonal surfaces rather than another outline; full pills are reserved for buttons, chips, and segmented controls. Settings sections are general cards with an icon and title header; the Appearance theme choice inside its card is an outlined segmented control (transparent track with a 1px `outline-variant` border, selected segment on `surface-container`) so it matches the card's outlined rows. Cluster cards and mode cards use the `surfaceCard` role (`surface-container` in both themes), and nested chips and icon buttons stay tonal. The selected segment of a segmented control uses `surfaceSelected` (white in light, `surface-highest` in dark) on the `surface-container` track. In mobile light mode `surface-lowest` is the page cream (`#fff8f6`) instead of the web's `#ffffff`, so read notifications, sheets, and the chat room sit on cream. The only white panels are post cards, the post composer (`surfacePost`) and member cards (`surfaceMemberCard`); otherwise white is limited to small controls: the selected segment, the switch thumb (`toggleThumb`), the members pill plus chat and mute circles on cluster cards and the queue count pill on mode cards (`cardAction`, `surface-lowest` in dark), and read notification rows (`notificationRead`, `surface-lowest` in dark). The Android window background follows the theme (`expo-system-ui`) so the transparent system bars never show a white band. Secondary icon actions on cards are borderless icon buttons. In light mode both apps use a softer `on-surface` (`#2e211c`, 12:1 or better on every light surface) and a warmer `on-surface-variant` (`#764c3c`) for secondary text and icons instead of the older `#211a17` and `#56423c`, which read as a muddy gray on phone screens; it keeps at least 5.6:1 contrast on every light surface. Form fields (`Field`, `PasswordField`, the status message) rest on a soft `outline-variant` border and switch to `primary` while focused; other input borders use a lighter warm `outline` (`#a5857a`, 3.2:1 on the page cream, shared with the web), and form field labels are medium weight in `on-surface-variant` so forms are not a wall of bold near-black. Every tappable element is at least 48px in both dimensions (Android 48dp, above the iOS 44pt minimum) through its real size, not `hitSlop`, because Android ignores touches outside the parent view.
 
 ## Components
 
@@ -220,6 +220,9 @@ The shape language is characterized by **Generous Radii**, mimicking organic for
 - **Secondary/Ghost:** Outlined with 1px primary or neutral borders. Use the `font-brand` (Special Elite) treatment sparingly for wordmark moments; interface buttons stay in Plus Jakarta Sans.
 
 ### Cards
+
+- **Web parity:** the web app mirrors the mobile cards. Post cards sit on `surface-lowest` (white in light, `#111111` in dark) with no border, a header of author over a meta line (cluster name, a short age such as `3h` in feeds, `edited`), the actions button in the top-right corner, a 5-line preview that ends with an inline `… more`, and evenly spaced `Like · n` and `Comment · n` items. Cluster cards drop the status line: mode and member count on top, then a chat circle with the unread badge and the cluster name.
+- **Cluster themes:** a member can give each cluster a personal chat theme (Default, Lavender, Sage, Ocean, Amber) from the cluster's Appearance section. The palettes are the mobile ones (`mobile/src/lib/cluster-appearance.ts`); on the web they are `[data-cluster-appearance]` token overrides in `src/index.css`, applied to `<html>` while the cluster is open and to its cluster card. The choice is stored on the device only.
 - Surfaces should be white or a very light cream.
 - Padding should be generous (20px or 24px) to ensure internal elements breathe.
 - Content within cards is organized by soft dividers (1px, low-opacity neutral).

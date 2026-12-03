@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate, useParams } from 'react-router'
-import { ArrowLeft, CalendarDays, Megaphone, Menu, MessageSquare, Scale, Settings, Users } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Megaphone, Menu, MessageSquare, Palette, Scale, Settings, Users } from 'lucide-react'
 import { cn } from '../../lib/utils'
 import { modeInfo } from '../../lib/modes'
 import { useCluster, useMyMembership } from '../../features/introductions'
@@ -8,9 +8,11 @@ import { useClusterMembers } from '../../features/matching'
 import { useClusterChannel } from '../../features/realtime'
 import { ClusterRail } from '../../components/ClusterRail'
 import { RoutePending } from '../../components/RoutePending'
+import { useApplyClusterAppearance, useClusterAppearance } from '../../lib/cluster-appearance'
 
 const SECTIONS = [
   { to: '', label: 'Room', icon: MessageSquare, end: true },
+  { to: 'appearance', label: 'Appearance', icon: Palette, end: false },
   { to: 'members', label: 'Members', icon: Users, end: false },
   { to: 'meetups', label: 'Meetups', icon: CalendarDays, end: false },
   { to: 'signals', label: 'Signals', icon: Megaphone, end: false },
@@ -39,6 +41,7 @@ export function ClusterLayout() {
   // One Postgres-Changes subscription for the whole cluster shell keeps the room,
   // signals and votes surfaces live while they are mounted (RLS scopes the events).
   useClusterChannel(clusterId)
+  useApplyClusterAppearance(useClusterAppearance(clusterId))
 
   // Close the mobile sections menu on outside click / Escape.
   useEffect(() => {

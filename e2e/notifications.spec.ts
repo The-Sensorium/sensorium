@@ -81,7 +81,7 @@ test.describe('notifications (seeded)', () => {
     await page.goto('/notifications')
     await expect(page.getByRole('heading', { name: 'Notifications' })).toBeVisible()
     await expect(page.getByText(/all caught up/i)).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Mark all read' })).toBeDisabled()
+    await expect(page.getByRole('button', { name: 'More notification options' })).toHaveCount(0)
   })
 
   test('renders a seeded unread notification and keeps it as read on click', async ({ page }) => {
@@ -125,7 +125,8 @@ test.describe('notifications (seeded)', () => {
     await expect(page.getByText('2 unread', { exact: true })).toBeVisible()
     await expect(page.getByLabel('Unread', { exact: true })).toHaveCount(2)
 
-    await page.getByRole('button', { name: 'Mark all read' }).click()
+    await page.getByRole('button', { name: 'More notification options' }).click()
+    await page.getByRole('menuitem', { name: 'Mark all read' }).click()
     await expect(page.getByLabel('Unread', { exact: true })).toHaveCount(0)
     await expect(page.getByText(/all caught up/i)).toBeVisible()
     await expect(page.getByRole('button', { name: /e2e bulk/ })).toHaveCount(2)
@@ -143,7 +144,7 @@ test.describe('notifications (seeded)', () => {
     await expect(page.getByRole('button', { name: new RegExp(`e2e filter read ${stamp}`) })).toHaveCount(0)
   })
 
-  test('clear all requires confirmation and empties the list', async ({ page }) => {
+  test('delete all empties the list', async ({ page }) => {
     const stamp = Date.now()
     await seedNotification({ title: `e2e clear ${stamp}` })
 
@@ -153,15 +154,7 @@ test.describe('notifications (seeded)', () => {
     await expect(card).toBeVisible()
 
     await page.getByRole('button', { name: 'More notification options' }).click()
-    await page.getByRole('menuitem', { name: 'Clear all notifications' }).click()
-    await expect(page.getByRole('dialog', { name: 'Clear all notifications?' })).toBeVisible()
-
-    await page.getByRole('button', { name: 'Cancel' }).click()
-    await expect(card).toBeVisible()
-
-    await page.getByRole('button', { name: 'More notification options' }).click()
-    await page.getByRole('menuitem', { name: 'Clear all notifications' }).click()
-    await page.getByRole('button', { name: 'Clear all' }).click()
+    await page.getByRole('menuitem', { name: 'Delete all notifications' }).click()
     await expect(card).toHaveCount(0)
     await expect(page.getByText(/no notifications yet/i)).toBeVisible()
   })

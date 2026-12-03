@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { AlertTriangle, BellRing, Check, ChevronDown, ChevronRight, Loader2, LogOut, Monitor, Moon, Pencil, ShieldCheck, Sun, Trash2, UserCog } from 'lucide-react'
+import { AlertTriangle, Ban, BellOff, BellRing, ChevronDown, ChevronRight, Flag, Loader2, LogOut, Monitor, Moon, Pencil, ShieldCheck, Sun, Trash2, UserCog } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { useDocumentTitle } from '../lib/use-document-title'
 import { useTheme, type ThemeMode } from '../lib/theme'
 import { useProfile } from '../lib/use-profile'
 import { toErrorMessage } from '../lib/error'
 import { useMyClusters } from '../features/matching'
-import { useDeleteAccount, useMyBlocks, useMyMutes } from '../features/moderation'
+import { useDeleteAccount } from '../features/moderation'
 import { hasCapability, useMyAccess } from '../features/access'
 import { useMfaStatus } from '../features/staff-mfa'
 import { isMobileDevice } from '../lib/device'
@@ -19,8 +19,6 @@ import {
   type PrefToggle,
 } from '../features/notifications'
 import { Avatar } from '../components/Avatar'
-import { MuteButton } from '../components/MuteButton'
-import { BlockButton } from '../components/BlockButton'
 import { Modal } from '../components/Modal'
 import { SignOutModal } from '../components/SignOutModal'
 
@@ -86,6 +84,14 @@ export function SettingsPage() {
         </div>
       </section>
 
+      <nav aria-label="Legal" className="flex flex-wrap justify-center gap-x-2 text-xs text-on-surface-variant">
+        <Link to="/privacy-policy" className="p-3 hover:text-on-surface hover:underline">Privacy Policy</Link>
+        <span aria-hidden className="py-3">·</span>
+        <Link to="/terms" className="p-3 hover:text-on-surface hover:underline">Terms of Service</Link>
+        <span aria-hidden className="py-3">·</span>
+        <Link to="/child-safety" className="p-3 hover:text-on-surface hover:underline">Child Safety</Link>
+      </nav>
+
       <DeleteAccountModal
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
@@ -109,10 +115,7 @@ function AppearanceSection() {
         <Sun className="h-5 w-5 text-primary" strokeWidth={1.5} aria-hidden />
         <h2 className="font-display text-lg font-semibold text-on-surface">Appearance</h2>
       </div>
-      <p className="mt-1 text-sm text-on-surface-variant">
-        Light, dark, or follow your system.
-      </p>
-      <div role="radiogroup" aria-label="Appearance" className="mt-4 space-y-1">
+      <div role="radiogroup" aria-label="Theme" className="mt-4 flex rounded-pill border border-outline-variant p-1">
         {appearanceOptions.map((opt) => {
           const active = mode === opt.value
           return (
@@ -121,16 +124,15 @@ function AppearanceSection() {
               type="button"
               role="radio"
               aria-checked={active}
-              aria-label={opt.label}
+              aria-label={`${opt.label} theme`}
               onClick={() => setMode(opt.value)}
               className={cn(
-                'flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
-                active ? 'bg-primary-container/15 text-primary' : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface',
+                'flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-pill px-3 py-2 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                active ? 'bg-surface-container text-on-surface' : 'text-on-surface-variant hover:text-on-surface',
               )}
             >
-              <opt.icon className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />
-              <span className="min-w-0 flex-1 text-left font-semibold">{opt.label}</span>
-              {active && <Check className="h-4 w-4 shrink-0" strokeWidth={1.5} aria-hidden />}
+              <opt.icon className={cn('h-4 w-4 shrink-0', active && 'text-primary')} strokeWidth={1.5} aria-hidden />
+              {opt.label}
             </button>
           )
         })}
@@ -244,115 +246,33 @@ function DeleteAccountModal({
   )
 }
 
-function SafetySection() {
-  const mutes = useMyMutes()
-  const muted = mutes.data ?? []
+const SAFETY_LINKS = [
+  { to: '/settings/muted', label: 'Muted members', icon: BellOff },
+  { to: '/settings/blocked', label: 'Blocked members', icon: Ban },
+  { to: '/settings/reports', label: 'My reports', icon: Flag },
+] as const
 
+function SafetySection() {
   return (
     <section aria-label="Safety" className="rounded-2xl border border-outline-variant/60 bg-surface p-5 shadow-soft">
       <div className="flex items-center gap-2">
         <ShieldCheck className="h-5 w-5 text-primary" strokeWidth={1.5} aria-hidden />
         <h2 className="font-display text-lg font-semibold text-on-surface">Safety</h2>
       </div>
-      <p className="mt-1 text-sm text-on-surface-variant">
-        Muted members are hidden for you only. Blocked members are hidden both ways. Neither
-        person is told.
-      </p>
-      <Link
-        to="/settings/reports"
-        className="mt-3 inline-flex min-h-[44px] items-center rounded-pill border border-primary/50 px-5 py-2 text-sm font-semibold text-primary transition-colors hover:border-primary hover:bg-primary/5"
-      >
-        My reports
-      </Link>
-      {(mutes.isLoading || mutes.isError || muted.length > 0) && (
-        <div className="mt-4">
-          {mutes.isLoading ? (
-            <p className="flex items-center gap-2 text-sm text-on-surface-variant">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…
-            </p>
-          ) : mutes.isError ? (
-            <div role="alert" className="flex items-center gap-3 rounded-xl border border-error/30 bg-error/10 px-4 py-2.5 text-sm text-error">
-              <span className="min-w-0 flex-1">Couldn’t load your muted members. Please try again.</span>
-              <button
-                type="button"
-                onClick={() => void mutes.refetch()}
-                className="shrink-0 rounded-lg px-3 py-2 text-[13px] font-semibold text-primary hover:underline min-h-[44px]"
-              >
-                Try again
-              </button>
-            </div>
-          ) : (
-            <ul className="space-y-2">
-              {muted.map((m) => (
-                <li key={m.muted_user_id} className="flex items-center justify-between gap-4 rounded-xl border border-outline-variant/60 px-4 py-2.5">
-                  <span className="flex min-w-0 items-center gap-3">
-                    <Avatar
-                      name={m.display_name ?? 'Member'}
-                      src={m.avatar_url}
-                      thumbSrc={m.avatar_thumb_url ?? m.avatar_url}
-                      className="h-8 w-8"
-                      textClassName="text-sm"
-                    />
-                    <span className="truncate text-sm text-on-surface">{m.display_name ?? 'Member'}</span>
-                  </span>
-                  <MuteButton targetUserId={m.muted_user_id} targetName={m.display_name ?? 'Member'} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-      <BlockedMembers />
-    </section>
-  )
-}
-
-function BlockedMembers() {
-  const blocks = useMyBlocks()
-  const blocked = blocks.data ?? []
-
-  if (!blocks.isLoading && !blocks.isError && blocked.length === 0) return null
-
-  return (
-    <div className="mt-5 border-t border-outline-variant/40 pt-4">
-      <h3 className="text-sm font-semibold text-on-surface">Blocked members</h3>
-      <p className="mt-1 text-sm text-on-surface-variant">
-        You and a blocked member do not see each other’s messages, posts, comments, or signals.
-      </p>
-      {blocks.isLoading ? (
-        <p className="mt-3 flex items-center gap-2 text-sm text-on-surface-variant">
-          <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…
-        </p>
-      ) : blocks.isError ? (
-        <div role="alert" className="mt-3 flex items-center gap-3 rounded-xl border border-error/30 bg-error/10 px-4 py-2.5 text-sm text-error">
-          <span className="min-w-0 flex-1">Couldn’t load your blocked members. Please try again.</span>
-          <button
-            type="button"
-            onClick={() => void blocks.refetch()}
-            className="shrink-0 rounded-lg px-3 py-2 text-[13px] font-semibold text-primary hover:underline min-h-[44px]"
+      <div className="mt-3 space-y-2">
+        {SAFETY_LINKS.map((link) => (
+          <Link
+            key={link.to}
+            to={link.to}
+            className="flex min-h-[48px] items-center gap-3 rounded-pill border border-outline-variant px-5 py-3 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container"
           >
-            Try again
-          </button>
-        </div>
-      ) : (
-        <ul className="mt-3 space-y-2">
-          {blocked.map((b) => (
-            <li key={b.blocked_id} className="flex items-center justify-between gap-4 rounded-xl border border-outline-variant/60 px-4 py-2.5">
-              <span className="flex min-w-0 items-center gap-3">
-                <Avatar
-                  name={b.display_name ?? 'Member'}
-                  src={b.avatar_url}
-                  className="h-8 w-8"
-                  textClassName="text-sm"
-                />
-                <span className="truncate text-sm text-on-surface">{b.display_name ?? 'Member'}</span>
-              </span>
-              <BlockButton targetUserId={b.blocked_id} targetName={b.display_name ?? 'Member'} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+            <link.icon className="h-4 w-4 shrink-0 text-on-surface-variant" strokeWidth={1.5} aria-hidden />
+            <span className="min-w-0 flex-1">{link.label}</span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-on-surface-variant" strokeWidth={1.5} aria-hidden />
+          </Link>
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -416,9 +336,6 @@ function NotificationPreferences() {
         <BellRing className="h-5 w-5 text-primary" strokeWidth={1.5} aria-hidden />
         <h2 className="font-display text-lg font-semibold text-on-surface">Notification preferences</h2>
       </div>
-      <p className="mt-1 text-sm text-on-surface-variant">
-        Tune what lands in your notification center, per cluster.
-      </p>
 
       {clusters.isLoading || prefs.isLoading ? (
         <p className="mt-4 flex items-center gap-2 text-sm text-on-surface-variant">

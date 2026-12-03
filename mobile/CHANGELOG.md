@@ -50,6 +50,7 @@ release) for the release ritual.
 - The Notifications menu (three dots, top right) now holds Mark all read and Delete all notifications. Delete all now runs right away without a confirmation step.
 - Notifications older than 3 days are now removed automatically, keeping your notification list focused on recent activity.
 - Delete account and Leave cluster entry buttons are now neutral; red stays on the confirmation action, plus in destructive menus and sheets.
+- Remove option in the meetup time menu is now neutral instead of red.
 
 ## [1.2.0]
 

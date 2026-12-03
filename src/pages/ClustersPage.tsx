@@ -8,7 +8,7 @@ import { usePublicClusterCounts } from '../features/discovery'
 import { useMyQueueStatus, useMyClusters, type MyCluster } from '../features/matching'
 import { isPendingCreated } from '../features/created-clusters'
 import { useUnreadChatCounts } from '../features/notifications'
-import { MemberClusterCard } from '../components/ClusterCard'
+import { ClusterCard } from '../components/ClusterCard'
 
 export function ClustersPage() {
   useDocumentTitle('Clusters')
@@ -23,9 +23,6 @@ export function ClustersPage() {
     <div className="space-y-6">
       <header className="pt-2">
         <h1 className="font-display text-3xl font-semibold text-on-surface">Clusters</h1>
-        <p className="mt-1 text-sm text-on-surface-variant">
-          Browse a matching mode below to meet more people.
-        </p>
         {(clusters.isLoading || clusters.isError || (clusters.data ?? []).length > 0) && (
           <>
             <Link
@@ -100,7 +97,7 @@ function ClusterList({
       {pending.length > 0 && (
         <div className="space-y-3" aria-label="Pending clusters">
           {pending.map((item) => (
-            <MemberClusterCard
+            <ClusterCard
               key={item.cluster.id}
               item={item}
               unreadCount={unreadByCluster.get(item.cluster.id) ?? 0}
@@ -110,7 +107,7 @@ function ClusterList({
       )}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {active.map((item) => (
-          <MemberClusterCard
+          <ClusterCard
             key={item.cluster.id}
             item={item}
             unreadCount={unreadByCluster.get(item.cluster.id) ?? 0}

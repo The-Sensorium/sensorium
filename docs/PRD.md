@@ -1527,8 +1527,8 @@ Do Not Disturb
 
 Appearance
 
-Theme (Light / System / Dark) lives in the app shell header and on public
-pages, not in `/settings`.
+Theme (Light / System / Dark) is a segmented control in `/settings`, and also
+in the app shell header and on public pages.
 
 Notification Preferences (per cluster; post activity is two separate toggles)
 
@@ -1546,8 +1546,9 @@ New Signals
 Safety
 
 ```text
+Muted members (own page, unmute)
+Blocked members (own page, unblock)
 My Reports (status of reports you filed)
-Muted members (unmute)
 ```
 
 Account

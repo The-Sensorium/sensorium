@@ -4,16 +4,16 @@ import {
   AtSign,
   Bell,
   CalendarDays,
+  CheckCheck,
   Flag,
   Heart,
-  Loader2,
   LockOpen,
   MailOpen,
   Megaphone,
   MessageCircle,
   MessageSquare,
   MessageSquareWarning,
-  MoreHorizontal,
+  MoreVertical,
   PartyPopper,
   Phone,
   Scale,
@@ -25,7 +25,6 @@ import {
 import { useDocumentTitle } from '../lib/use-document-title'
 import { toErrorMessage } from '../lib/error'
 import { cn } from '../lib/utils'
-import { Modal } from '../components/Modal'
 import {
   notificationTarget,
   timeAgo,
@@ -93,7 +92,6 @@ export function NotificationsPage() {
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const [menuOpen, setMenuOpen] = useState(false)
   const [menuAbove, setMenuAbove] = useState(false)
-  const [confirmOpen, setConfirmOpen] = useState(false)
   const menuWrapRef = useRef<HTMLDivElement>(null)
 
   const items = notifications.data ?? []
@@ -137,35 +135,22 @@ export function NotificationsPage() {
     if (target) navigate(target.to)
   }
 
-  async function handleClear() {
-    try {
-      await clearAll.mutateAsync()
-      setConfirmOpen(false)
-      setMenuOpen(false)
-    } catch {
-      // Surfaced via clearAll.error inside the dialog; stay open to retry.
-    }
+  // Runs right away, like the mobile menu; a failure shows above the list.
+  function handleDeleteAll() {
+    setMenuOpen(false)
+    clearAll.mutate()
   }
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3 pt-2">
+      <header className="flex items-start justify-between gap-3 pt-2">
         <div>
           <h1 className="font-display text-3xl font-semibold text-on-surface">Notifications</h1>
           <p className="mt-1 text-sm text-on-surface-variant">
             {unread > 0 ? `${unread} unread` : 'You’re all caught up'}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => void markAll.mutateAsync()}
-            disabled={items.length === 0 || markAll.isPending}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-pill border border-outline-variant/60 px-5 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container disabled:opacity-50"
-          >
-            {markAll.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-            Mark all read
-          </button>
+        {items.length > 0 && (
           <div ref={menuWrapRef} className="relative">
             <button
               type="button"
@@ -173,10 +158,9 @@ export function NotificationsPage() {
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               onClick={toggleMenu}
-              disabled={items.length === 0}
-              className="grid h-11 w-11 min-h-[44px] min-w-[44px] place-items-center rounded-full border border-outline-variant/60 text-on-surface transition-colors hover:bg-surface-container disabled:opacity-50"
+              className="grid h-12 w-12 place-items-center rounded-full text-on-surface-variant transition-colors hover:bg-surface-container hover:text-on-surface"
             >
-              <MoreHorizontal className="h-5 w-5" strokeWidth={1.5} aria-hidden />
+              <MoreVertical className="h-6 w-6" strokeWidth={2} aria-hidden />
             </button>
             {menuOpen && (
               <>
@@ -191,34 +175,50 @@ export function NotificationsPage() {
                   role="menu"
                   aria-label="Notification options"
                   className={cn(
-                    'absolute right-0 z-20 flex w-56 flex-col gap-1 rounded-2xl border border-outline-variant/60 bg-surface p-2 shadow-lift',
+                    'absolute right-0 z-20 flex w-60 flex-col gap-1 rounded-xl bg-surface-lowest p-2 shadow-lift',
                     menuAbove ? 'bottom-full mb-2' : 'top-full mt-1',
                   )}
                 >
                   <button
                     type="button"
                     role="menuitem"
+                    disabled={markAll.isPending}
                     onClick={() => {
                       setMenuOpen(false)
-                      setConfirmOpen(true)
+                      markAll.mutate()
                     }}
-                    className="flex min-h-[44px] items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-error transition-colors hover:bg-error/10"
+                    className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-on-surface transition-colors hover:bg-surface-container disabled:opacity-50"
+                  >
+                    <CheckCheck className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                    Mark all read
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={clearAll.isPending}
+                    onClick={handleDeleteAll}
+                    className="flex min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm text-error transition-colors hover:bg-error/10 disabled:opacity-50"
                   >
                     <Trash2 className="h-4 w-4" strokeWidth={1.5} aria-hidden />
-                    Clear all notifications
+                    Delete all notifications
                   </button>
                 </div>
               </>
             )}
           </div>
-        </div>
+        )}
       </header>
+      {clearAll.error && (
+        <p role="alert" className="text-sm text-error">
+          {toErrorMessage(clearAll.error, 'Could not delete notifications. Please try again.')}
+        </p>
+      )}
 
       {items.length > 0 ? (
         <div
           role="group"
           aria-label="Notification filter"
-          className="flex rounded-pill border border-outline-variant/60 bg-surface p-1"
+          className="flex rounded-pill bg-surface-container p-1"
         >
           <button
             type="button"
@@ -227,8 +227,8 @@ export function NotificationsPage() {
             className={cn(
               'min-h-[44px] flex-1 rounded-pill px-4 py-2 text-sm font-semibold transition-colors',
               filter === 'all'
-                ? 'bg-primary text-on-primary'
-                : 'text-on-surface-variant hover:bg-surface-container',
+                ? 'bg-surface-lowest text-on-surface shadow-soft dark:bg-surface-highest'
+                : 'text-on-surface-variant hover:text-on-surface',
             )}
           >
             All
@@ -240,8 +240,8 @@ export function NotificationsPage() {
             className={cn(
               'min-h-[44px] flex-1 rounded-pill px-4 py-2 text-sm font-semibold transition-colors',
               filter === 'unread'
-                ? 'bg-primary text-on-primary'
-                : 'text-on-surface-variant hover:bg-surface-container',
+                ? 'bg-surface-lowest text-on-surface shadow-soft dark:bg-surface-highest'
+                : 'text-on-surface-variant hover:text-on-surface',
             )}
           >
             Unread{unread > 0 ? ` · ${unread}` : ''}
@@ -330,41 +330,6 @@ export function NotificationsPage() {
         </ul>
       )}
 
-      <Modal
-        open={confirmOpen}
-        onClose={() => {
-          if (!clearAll.isPending) setConfirmOpen(false)
-        }}
-        title="Clear all notifications?"
-      >
-        <p className="mt-3 text-sm text-on-surface-variant">
-          This will permanently remove all notifications from your list. This action can't be undone.
-        </p>
-        {clearAll.error && (
-          <p role="alert" className="mt-3 text-sm text-error">
-            {toErrorMessage(clearAll.error, 'Could not clear notifications. Please try again.')}
-          </p>
-        )}
-        <div className="mt-6 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={() => setConfirmOpen(false)}
-            disabled={clearAll.isPending}
-            className="min-h-[44px] rounded-pill px-5 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={() => void handleClear()}
-            disabled={clearAll.isPending}
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-pill bg-error px-5 py-3 text-sm font-semibold text-on-error transition-colors hover:opacity-90 disabled:opacity-60"
-          >
-            {clearAll.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-            {clearAll.isPending ? 'Clearing…' : 'Clear all'}
-          </button>
-        </div>
-      </Modal>
     </div>
   )
 }

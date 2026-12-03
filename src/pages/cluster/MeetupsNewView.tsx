@@ -84,7 +84,7 @@ function OptionMenu({
                 onRemove()
                 setOpen(false)
               }}
-              className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-error transition-colors hover:bg-error/10 disabled:opacity-50"
+              className="flex min-h-[44px] w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container disabled:opacity-50"
             >
               <Trash2 className="h-4 w-4" strokeWidth={1.5} aria-hidden />
               Remove option
