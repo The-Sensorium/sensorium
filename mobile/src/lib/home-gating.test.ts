@@ -121,6 +121,19 @@ describe('resolveOnboardingState', () => {
 })
 
 describe('shouldShowFresh', () => {
+  it('hides the steps for a member already waiting in a queue', () => {
+    expect(
+      shouldShowFresh({
+        loading: false,
+        listFailed: false,
+        hasClusters: false,
+        hasInvites: false,
+        hasFormed: false,
+        hasQueues: true,
+      }),
+    ).toBe(false)
+  })
+
   it('shows the get-started steps for a genuinely fresh account', () => {
     expect(
       shouldShowFresh({
@@ -129,6 +142,7 @@ describe('shouldShowFresh', () => {
         hasClusters: false,
         hasInvites: false,
         hasFormed: false,
+        hasQueues: false,
       }),
     ).toBe(true)
   })
@@ -141,6 +155,7 @@ describe('shouldShowFresh', () => {
         hasClusters: false,
         hasInvites: false,
         hasFormed: false,
+        hasQueues: false,
       }),
     ).toBe(false)
   })
@@ -153,6 +168,7 @@ describe('shouldShowFresh', () => {
         hasClusters: false,
         hasInvites: false,
         hasFormed: false,
+        hasQueues: false,
       }),
     ).toBe(false)
   })
@@ -165,6 +181,7 @@ describe('shouldShowFresh', () => {
         hasClusters: true,
         hasInvites: false,
         hasFormed: false,
+        hasQueues: false,
       }),
     ).toBe(false)
     expect(
@@ -174,6 +191,7 @@ describe('shouldShowFresh', () => {
         hasClusters: false,
         hasInvites: true,
         hasFormed: false,
+        hasQueues: false,
       }),
     ).toBe(false)
   })
@@ -186,6 +204,7 @@ describe('shouldShowFresh', () => {
         hasClusters: false,
         hasInvites: false,
         hasFormed: true,
+        hasQueues: false,
       }),
     ).toBe(false)
   })

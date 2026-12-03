@@ -15,6 +15,7 @@ release) for the release ritual.
 
 - Cluster calls now ring you wherever you are in the app. If the app is closed or in the background, you get a push notification. Tap Join to enter the call.
 - You can now block a member from their profile, from the member menu, or right after reporting them. Blocking hides your content from each other in every shared cluster, without removing anyone from the cluster. Blocks live under Settings, Safety, and you can unblock at any time.
+- Home now shows the queues you are waiting in, with how many of 8 have joined so far. Tap one to open that matching mode. If you have joined a queue but are not in a cluster yet, Home shows your queue instead of the getting started steps.
 
 ### Fixed
 
@@ -34,6 +35,7 @@ release) for the release ritual.
 - The app icon no longer looks oversized on Android or iOS; the logo now has the same padding and proportions as the Play Store listing.
 - Like and Comment on post cards are now spaced evenly across the card, with the same space before Like, between the two, and after Comment.
 - In light mode, member cards on the Members page are now white so they stand out from the page, like post cards.
+- Post images now start loading as soon as a post appears, and each image downloads once instead of twice.
 
 ### Changed
 
@@ -51,6 +53,7 @@ release) for the release ritual.
 - Notifications older than 3 days are now removed automatically, keeping your notification list focused on recent activity.
 - Delete account and Leave cluster entry buttons are now neutral; red stays on the confirmation action, plus in destructive menus and sheets.
 - Remove option in the meetup time menu is now neutral instead of red.
+- Post images in the feed now sit in one square frame, so cards stay the same size whatever was uploaded. The whole picture always shows, never cropped or zoomed in, with a soft blurred backdrop filling any spare space.
 
 ## [1.2.0]
 

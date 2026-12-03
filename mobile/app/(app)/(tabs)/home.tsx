@@ -7,7 +7,13 @@ import { ArrowRightIcon, ConfettiIcon, EnvelopeOpenIcon, MoonIcon, SparkleIcon, 
 import { useAuth } from '../../../src/auth-context'
 import { useProfile } from '../../../src/lib/use-profile'
 import { usePullToRefresh } from '../../../src/lib/use-pull-to-refresh'
-import { useClusterMembers, useMyClusters, useLatestClusterFormed } from '../../../src/features/matching'
+import {
+  useClusterMembers,
+  useMyClusters,
+  useLatestClusterFormed,
+  useMyQueueStatus,
+  type MatchingStatus,
+} from '../../../src/features/matching'
 import { useCluster } from '../../../src/features/introductions'
 import {
   useMyPendingInvitations,
@@ -16,8 +22,9 @@ import {
 } from '../../../src/features/votes'
 import { toErrorMessage } from '../../../src/lib/error'
 import { homeListError, isProfileMissingError, resolveOnboardingState, shouldShowFresh } from '../../../src/lib/home-gating'
-import type { MatchingMode } from '../../../src/lib/modes'
-import { isModeAvailable } from '../../../src/lib/mode-availability'
+import { modeInfo, type MatchingMode } from '../../../src/lib/modes'
+import { CLUSTER_SIZE } from '../../../src/lib/constants'
+import { isModeAvailable, waitingQueues } from '../../../src/lib/mode-availability'
 import { radii } from '../../../src/lib/theme-tokens'
 import { useResolvedScheme } from '../../../src/lib/theme-choice'
 import { STATUS_PALETTE } from '../../../src/lib/status-palette'
@@ -65,6 +72,8 @@ export default function HomeScreen() {
   const profile = useProfile()
   const clusters = useMyClusters()
   const formed = useLatestClusterFormed()
+  const queueStatus = useMyQueueStatus()
+  const queues = waitingQueues(queueStatus.data)
   const formedMembers = useClusterMembers(
     formed.data?.cluster_id ?? null,
     formed.data?.cluster_id != null,
@@ -99,6 +108,7 @@ export default function HomeScreen() {
     () => clusters.refetch(),
     () => invitations.refetch(),
     () => formed.refetch(),
+    () => queueStatus.refetch(),
     () => unread.refetch(),
     () => queryClient.refetchQueries({ queryKey: ['notification-prefs'] }),
     () => queryClient.refetchQueries({ queryKey: ['cluster-members'] }),
@@ -164,7 +174,12 @@ export default function HomeScreen() {
     toErrorMessage(acceptInvite.error, '') || toErrorMessage(declineInvite.error, '') || null
   // Gate list freshness on isPending so retry backoff and offline pauses keep
   // skeletons instead of flashing the get-started steps at existing users.
-  const loading = clusters.isPending || invitations.isPending || formed.isPending
+  // A failed queue status only hides the queue list; it is not a list error.
+  const loading =
+    clusters.isPending ||
+    invitations.isPending ||
+    formed.isPending ||
+    (queueStatus.isPending && !queueStatus.isError)
   const hasClusters = (clusters.data?.length ?? 0) > 0
   const hasInvites = (invitations.data?.length ?? 0) > 0
   // Never mistake a list fetch error for a fresh account: errors show the
@@ -176,6 +191,7 @@ export default function HomeScreen() {
     hasClusters,
     hasInvites,
     hasFormed: formed.data != null,
+    hasQueues: queues.length > 0,
   })
   const listError = homeListError({
     clustersError: clusters.isError,
@@ -434,6 +450,7 @@ export default function HomeScreen() {
           </View>
         )
       )}
+      {!loading && queues.length > 0 ? <InQueue queues={queues} /> : null}
       <Modal
         open={confirmDecline !== null}
         onClose={() => setConfirmDeclineId(null)}
@@ -492,5 +509,50 @@ export default function HomeScreen() {
         </View>
       </Modal>
     </Screen>
+  )
+}
+
+function InQueue({ queues }: { queues: MatchingStatus[] }) {
+  const t = useTheme()
+  return (
+    <View style={{ marginTop: 8 }}>
+      <Text
+        accessibilityRole="header"
+        style={{ fontSize: 20, lineHeight: 28, fontWeight: '600', color: t.onSurface, marginBottom: 12 }}
+      >
+        In queue
+      </Text>
+      {queues.map((q) => {
+        const { label, icon: Icon } = modeInfo(q.mode)
+        const waiting = Math.min(q.waiting, CLUSTER_SIZE)
+        return (
+          <Link key={q.mode} href={{ pathname: '/mode/[modeId]', params: { modeId: q.mode } }} asChild>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${label}, ${waiting} of ${CLUSTER_SIZE} in queue`}
+              style={{ backgroundColor: t.surfaceCard, borderRadius: radii.xl, padding: 16, marginBottom: 16 }}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                <Icon size={20} color={t.primary} />
+                <Text style={{ flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '600', color: t.onSurface }} numberOfLines={1}>
+                  {label}
+                </Text>
+                <ArrowRightIcon size={16} color={t.primary} weight="bold" />
+              </View>
+              <View
+                style={{ marginTop: 16, height: 6, borderRadius: radii.pill, overflow: 'hidden', backgroundColor: t.cardAction }}
+              >
+                <View
+                  style={{ height: '100%', width: `${(waiting / CLUSTER_SIZE) * 100}%`, borderRadius: radii.pill, backgroundColor: t.primary }}
+                />
+              </View>
+              <Text style={{ marginTop: 8, fontSize: 12, fontWeight: '600', color: t.onSurfaceVariant }}>
+                {waiting} of {CLUSTER_SIZE} in queue
+              </Text>
+            </Pressable>
+          </Link>
+        )
+      })}
+    </View>
   )
 }
