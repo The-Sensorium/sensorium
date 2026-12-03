@@ -124,7 +124,9 @@ export function ClusterLayout() {
         {/* Doorframe - slim, quiet. The cluster name + a whisper of the room. */}
         <header
           className={cn(
-            'z-30 -mx-6 border-b border-outline-variant/60 bg-background/95 px-6 backdrop-blur',
+            'z-30 border-b border-outline-variant/60 bg-background/95 backdrop-blur',
+            // Bleeds to the edges of the themed panel, or of the page when unthemed.
+            themed ? '-mx-3 px-3 sm:-mx-4 sm:px-4' : '-mx-6 px-6',
             isRoom ? 'shrink-0 lg:static' : 'sticky top-16',
           )}
         >
