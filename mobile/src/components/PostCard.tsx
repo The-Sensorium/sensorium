@@ -19,9 +19,8 @@ import { fonts, radii, shadowShape } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { PrimaryButton } from './ui'
 
-/** One half of the post action row. Icon, word and count are centered together
- * so the row keeps matching breathing room on both sides of each half. Without
- * an onPress the half is a plain label, not a control. */
+/** One action in the post action row, sized to its icon, word and count.
+ * Without an onPress it is a plain label, not a control. */
 function PostAction({
   icon,
   label,
@@ -47,7 +46,7 @@ function PostAction({
       </Text>
     </>
   )
-  const rowStyle = { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, borderRadius: radii.pill } as const
+  const rowStyle = { flexShrink: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 48, paddingHorizontal: 16, borderRadius: radii.pill } as const
 
   if (!onPress) {
     return (
@@ -244,10 +243,11 @@ export function PostCard({
             </View>
           ) : null}
           <PostMedia imageUrl={post.image_url} gifUrl={post.gif_url} alt={post.content ?? 'Post media'} compact={compact} onReady={onReady} />
-          {/* Like and Comment split the row in equal halves. The negative
-              bottom margin pulls the 48px buttons into the card padding so no
-              extra space trails the last row. */}
-          <View style={{ marginTop: 8, marginBottom: -8, flexDirection: 'row', gap: 8 }}>
+          {/* Like and Comment are spaced evenly, so the gap before Like,
+              between them, and after Comment is the same even though the
+              labels differ in width. The negative bottom margin pulls the 48px
+              buttons into the card padding so no extra space trails the row. */}
+          <View style={{ marginTop: 8, marginBottom: -8, flexDirection: 'row', justifyContent: 'space-evenly' }}>
             <PostAction
               icon={
                 <HeartIcon

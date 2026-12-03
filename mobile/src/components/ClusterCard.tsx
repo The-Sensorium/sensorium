@@ -9,10 +9,10 @@ import { useTheme } from '../lib/use-theme'
 import { useClusterTheme } from '../lib/use-cluster-appearance'
 import { ClusterMuteButton } from './ClusterMuteButton'
 
-// Chat + bell icon buttons side-by-side in the card corner: two filled
-// 44px circles, each centred in a 48px touch target. The bottom row reserves
-// the same width so the cluster name never runs underneath the overlaid buttons.
-const CHAT_MUTE_WIDTH = 48 + 48
+// The whole card opens the chat, so the corner holds only the mute bell: a
+// filled 44px circle in a 48px touch target. The bottom row reserves that
+// width so the cluster name never runs underneath the overlaid button.
+const MUTE_WIDTH = 48
 
 export function ClusterCard({
   item,
@@ -48,7 +48,11 @@ export function ClusterCard({
       <Link href={target} asChild>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Open ${cluster.name}`}
+          accessibilityLabel={
+            count > 0
+              ? `Open ${cluster.name}, ${count} unread ${count === 1 ? 'message' : 'messages'}`
+              : `Open ${cluster.name}`
+          }
           style={{ margin: -16, padding: 16, borderRadius: radii.xl }}
         >
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
@@ -95,6 +99,47 @@ export function ClusterCard({
             </View>
           </View>
           <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
+            {/* Chat glyph with the unread badge, part of the card link (which
+                opens the chat and reads the count) rather than its own control. */}
+            <View
+              testID={`cluster-chat-${cluster.id}`}
+              accessible={false}
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: t.cardAction,
+              }}
+            >
+              {/* Neutral until there is something to read, like the mute bell. */}
+              <ChatsIcon size={22} color={count > 0 ? accent : t.onSurfaceVariant} />
+              {count > 0 && (
+                <View
+                  testID={`cluster-unread-badge-${cluster.id}`}
+                  style={{
+                    position: 'absolute',
+                    right: -4,
+                    top: -4,
+                    minWidth: 20,
+                    minHeight: 20,
+                    borderRadius: 10,
+                    backgroundColor: t.error,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    paddingHorizontal: 4,
+                  }}
+                >
+                  <Text
+                    style={{ fontSize: 11, lineHeight: 16, fontWeight: '600', color: t.onError }}
+                    maxFontSizeMultiplier={1.4}
+                  >
+                    {count > 9 ? '9+' : count}
+                  </Text>
+                </View>
+              )}
+            </View>
             <Text
               style={{ flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}
               numberOfLines={1}
@@ -102,81 +147,11 @@ export function ClusterCard({
             >
               {cluster.name}
             </Text>
-            <View style={{ width: CHAT_MUTE_WIDTH }} />
+            <View style={{ width: MUTE_WIDTH }} />
           </View>
         </Pressable>
       </Link>
-      <View
-        pointerEvents="box-none"
-        style={{
-          position: 'absolute',
-          right: 10,
-          bottom: 10,
-          flexDirection: 'row',
-          alignItems: 'center',
-        }}
-      >
-        <Link href={target} asChild>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={
-              count > 0
-                ? `Open ${cluster.name} chat, ${count} unread messages`
-                : `Open ${cluster.name} chat`
-            }
-            testID={`cluster-chat-${cluster.id}`}
-            style={{
-              position: 'relative',
-              width: 48,
-              height: 48,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {({ pressed }) => (
-              <>
-            <View
-              style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
-                alignItems: 'center',
-                justifyContent: 'center',
-                backgroundColor: pressed ? t.surfaceHighest : t.cardAction,
-              }}
-            >
-              <ChatsIcon size={22} color={accent} />
-            </View>
-            {count > 0 && (
-              <View
-                testID={`cluster-unread-badge-${cluster.id}`}
-                accessibilityLabel={`${count} unread messages`}
-                accessibilityRole="text"
-                style={{
-                  position: 'absolute',
-                  right: -2,
-                  top: -2,
-                  minWidth: 20,
-                  minHeight: 20,
-                  borderRadius: 10,
-                  backgroundColor: t.error,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  paddingHorizontal: 4,
-                }}
-              >
-                <Text
-                  style={{ fontSize: 11, lineHeight: 16, fontWeight: '600', color: t.onError }}
-                  maxFontSizeMultiplier={1.4}
-                >
-                  {count > 9 ? '9+' : count}
-                </Text>
-              </View>
-            )}
-              </>
-            )}
-          </Pressable>
-        </Link>
+      <View pointerEvents="box-none" style={{ position: 'absolute', right: 10, bottom: 10 }}>
         <ClusterMuteButton clusterId={cluster.id} clusterName={cluster.name} />
       </View>
     </View>
