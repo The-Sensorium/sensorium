@@ -1,5 +1,5 @@
 import { ActivityIndicator, Modal as RNModal, Pressable, Text, View } from 'react-native'
-import { Bell, BellOff, Check } from 'lucide-react-native'
+import { BellIcon, BellSlashIcon, CheckIcon } from 'phosphor-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { activeDurationKey, mutedUntilCopy, MUTE_DURATIONS, type MuteDurationKey } from '../lib/cluster-mute'
 import { radii } from '../lib/theme-tokens'
@@ -101,7 +101,7 @@ export function MuteDurationSheet({
                 justifyContent: 'center',
               }}
             >
-              <BellOff size={20} color={headerOnFill} strokeWidth={1.5} />
+              <BellSlashIcon size={20} color={headerOnFill} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 20, lineHeight: 28, fontWeight: '600', color: t.onSurface }} accessibilityRole="header">
@@ -142,7 +142,7 @@ export function MuteDurationSheet({
                     </Text>
                   )}
                   {activeKey === duration.key && !pending ? (
-                    <Check size={20} color={t.primary} strokeWidth={2} />
+                    <CheckIcon size={20} color={t.primary} weight="bold" />
                   ) : null}
                 </Pressable>
               )
@@ -175,7 +175,7 @@ export function MuteDurationSheet({
                   {pendingKey === 'unmute' ? (
                     <ActivityIndicator size="small" color={t.onSurface} />
                   ) : (
-                    <Bell size={20} color={t.onSurface} strokeWidth={1.5} />
+                    <BellIcon size={20} color={t.onSurface} />
                   )}
                   <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}>
                     Unmute notifications

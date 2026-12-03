@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
-import { Newspaper } from 'lucide-react-native'
+import { NewspaperIcon } from 'phosphor-react-native'
 import { useFocusEffect } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAuth } from '../../../src/auth-context'
@@ -13,8 +13,8 @@ import {
 } from '../../../src/features/posts'
 import {
   useClusterPosts,
-  useClusterPostComments,
-  useClusterPostLikes,
+  useMyClusterPostLikes,
+  usePostCounts,
   useTogglePostLike,
 } from '../../../src/features/posts'
 import { useClusterChannel } from '../../../src/features/realtime'
@@ -25,9 +25,10 @@ import { PostComposer } from '../../../src/components/PostComposer'
 import { PostCard } from '../../../src/components/PostCard'
 import { radii, spacing } from '../../../src/lib/theme-tokens'
 import { useTheme } from '../../../src/lib/use-theme'
-import { Card, ErrorText, FeedSkeleton } from '../../../src/components/ui'
+import { Card, ErrorText, FeedSkeleton, SegmentedControl } from '../../../src/components/ui'
 import { usePullToRefresh } from '../../../src/lib/use-pull-to-refresh'
 import { badgeLabel } from '../../../src/lib/tab-badge'
+import { buildFeedEngagement, isFeedPending, resolveFeedClusterId } from '../../../src/lib/posts-feed'
 
 export default function PostsFeedScreen() {
   const t = useTheme()
@@ -39,14 +40,7 @@ export default function PostsFeedScreen() {
   const [sort, setSort] = useState<PostSort>('new')
 
   const clusterIds = useMemo(() => (clusters.data ?? []).map((c) => c.cluster.id), [clusters.data])
-  useEffect(() => {
-    if (selectedId && clusterIds.includes(selectedId)) return
-    const first = clusterIds[0]
-    if (first) setSelectedId(first)
-    else setSelectedId(null)
-  }, [clusterIds, selectedId])
-
-  const clusterId = selectedId
+  const clusterId = resolveFeedClusterId(selectedId, clusterIds)
   const posts = useClusterPosts(clusterId)
   const newPosts = useNewPostsCounts(clusterIds)
   const markSeen = useMarkPostsSeen()
@@ -66,8 +60,8 @@ export default function PostsFeedScreen() {
     void markSeen(clusterId)
   }, [focused, clusterId, newestPostId, markSeen])
   const members = useClusterMembers(clusterId)
-  const likes = useClusterPostLikes(clusterId)
-  const comments = useClusterPostComments(clusterId)
+  const likes = useMyClusterPostLikes(clusterId)
+  const counts = usePostCounts(clusterId)
   const toggle = useTogglePostLike(clusterId)
   const loadEarlier = useLoadEarlierPosts(clusterId)
   const myMutes = useMyMutes(clusterId != null)
@@ -80,7 +74,7 @@ export default function PostsFeedScreen() {
     () => (clusterId ? posts.refetch() : Promise.resolve()),
     () => (clusterId ? members.refetch() : Promise.resolve()),
     () => (clusterId ? likes.refetch() : Promise.resolve()),
-    () => (clusterId ? comments.refetch() : Promise.resolve()),
+    () => (clusterId ? counts.refetch() : Promise.resolve()),
     () => myMutes.refetch(),
   ])
   const [revealed, setRevealed] = useState<Set<string>>(new Set())
@@ -94,56 +88,34 @@ export default function PostsFeedScreen() {
     () => new Map((members.data ?? []).map((m) => [m.id, m])),
     [members.data],
   )
-  const likesMap = useMemo(() => {
-    const byPost = new Map<string, { count: number; mine: boolean }>()
-    for (const l of likes.data ?? []) {
-      const entry = byPost.get(l.post_id) ?? { count: 0, mine: false }
-      entry.count += 1
-      if (l.user_id === userId) entry.mine = true
-      byPost.set(l.post_id, entry)
-    }
-    return byPost
-  }, [likes.data, userId])
-  const commentCount = useMemo(() => {
-    const byPost = new Map<string, number>()
-    for (const c of comments.data ?? []) byPost.set(c.post_id, (byPost.get(c.post_id) ?? 0) + 1)
-    return byPost
-  }, [comments.data])
-
-  const sorted = useMemo(
-    () =>
-      sortPostsForFeed(
-        posts.data ?? [],
-        sort,
-        (p) => ({ likes: likesMap.get(p.id)?.count ?? 0, comments: commentCount.get(p.id) ?? 0 }),
-      ),
-    [posts.data, sort, likesMap, commentCount],
+  // Counts come from the cluster-wide aggregate, so earlier pages and live
+  // arrivals are covered without refetching likes or comments per page.
+  const engagement = useMemo(
+    () => buildFeedEngagement(counts.data, likes.data, userId),
+    [counts.data, likes.data, userId],
   )
 
-  const postIdsKey = (posts.data ?? []).map((p) => p.id).join(',')
-  const prevPostIdsKey = useRef(postIdsKey)
-  const refetchEngagement = useRef({ likes: likes.refetch, comments: comments.refetch })
-  refetchEngagement.current = { likes: likes.refetch, comments: comments.refetch }
-  useEffect(() => {
-    if (prevPostIdsKey.current === postIdsKey) return
-    prevPostIdsKey.current = postIdsKey
-    if (!clusterId) return
-    void refetchEngagement.current.likes()
-    void refetchEngagement.current.comments()
-  }, [postIdsKey, clusterId])
+  const sorted = useMemo(
+    () => sortPostsForFeed(posts.data ?? [], sort, (p) => engagement(p.id)),
+    [posts.data, sort, engagement],
+  )
 
-  const selected = (clusters.data ?? []).find((c) => c.cluster.id === selectedId)
+  const selected = (clusters.data ?? []).find((c) => c.cluster.id === clusterId)
   const hasMore =
     (posts.data?.length ?? 0) >= POSTS_PAGE_SIZE && loadEarlier.data?.hasMore !== false
-  const inCluster = !clusters.isLoading && (clusters.data ?? []).length > 0
-  // Gate the per-cluster waits on membership: with no clusters selected is
-  // null forever, so including !selected unconditionally pins the skeleton.
-  const feedLoading = clusters.isLoading || (inCluster && (posts.isLoading || myMutes.isLoading || !selected))
+  const hasClusters = (clusters.data ?? []).length > 0
+  const inCluster = !clusters.isPending && hasClusters
+  const feedLoading = isFeedPending({
+    clusters,
+    hasClusters,
+    clusterId,
+    card: [posts, myMutes, members, counts, likes],
+  })
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.background }}>
       <FlatList
-        data={inCluster && !posts.isLoading && !myMutes.isLoading ? sorted : []}
+        data={inCluster && !feedLoading ? sorted : []}
         keyExtractor={(post) => post.id}
         windowSize={5}
         initialNumToRender={6}
@@ -161,7 +133,7 @@ export default function PostsFeedScreen() {
               />
             )
           }
-          const like = likesMap.get(post.id)
+          const e = engagement(post.id)
           return (
             <View style={{ gap: 8 }}>
               {postMuted ? (
@@ -176,9 +148,9 @@ export default function PostsFeedScreen() {
                 clusterId={clusterId!}
                 compact
                 author={memberById.get(post.author_id)}
-                likeCount={like?.count ?? 0}
-                likedByMe={like?.mine ?? false}
-                commentCount={commentCount.get(post.id) ?? 0}
+                likeCount={e.likes}
+                likedByMe={e.mine}
+                commentCount={e.comments}
                 onLike={(postId) => void toggle.mutateAsync(postId)}
               />
             </View>
@@ -188,31 +160,23 @@ export default function PostsFeedScreen() {
           <>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', columnGap: 12, rowGap: 12, marginBottom: 16 }}>
               <Text style={{ fontSize: 24, lineHeight: 30, letterSpacing: -0.2, fontWeight: '600', color: t.onSurface }} accessibilityRole="header">Posts</Text>
-              <View style={{ flexDirection: 'row', marginLeft: 'auto', borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, padding: 4, gap: 4 }}>
-                {(['new', 'top'] as const).map((option) => {
-                  const active = sort === option
-                  return (
-                    <Pressable
-                      key={option}
-                      onPress={() => setSort(option)}
-                      accessibilityRole="tab"
-                      accessibilityState={{ selected: active }}
-                      hitSlop={8}
-                      style={{ borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 10, minHeight: 48, justifyContent: 'center', backgroundColor: active ? t.surfaceContainer : 'transparent' }}
-                    >
-                      <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', textTransform: 'capitalize', color: active ? t.primary : t.onSurfaceVariant }}>
-                        {option}
-                      </Text>
-                    </Pressable>
-                  )
-                })}
+              <View style={{ marginLeft: 'auto' }}>
+                <SegmentedControl
+                  accessibilityLabel="Sort posts"
+                  value={sort}
+                  onChange={setSort}
+                  options={[
+                    { value: 'new', label: 'New' },
+                    { value: 'top', label: 'Top' },
+                  ]}
+                />
               </View>
             </View>
             <ErrorText message={clusters.isError || posts.isError || myMutes.isError ? null : pull.error} />
             {inCluster ? (
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
                 {(clusters.data ?? []).map((c) => {
-                  const active = c.cluster.id === selectedId
+                  const active = c.cluster.id === clusterId
                   // The open cluster is being read right now, so hide its count
                   // even before the mark-seen refetch lands.
                   const newCount = active ? 0 : (newPosts.data?.get(c.cluster.id) ?? 0)
@@ -227,7 +191,6 @@ export default function PostsFeedScreen() {
                           ? `${c.cluster.name}, ${newCount} new ${newCount === 1 ? 'post' : 'posts'}`
                           : c.cluster.name
                       }
-                      hitSlop={8}
                       style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 12, minHeight: 48, justifyContent: 'center', backgroundColor: active ? t.surfaceContainer : 'transparent' }}
                     >
                       <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: active ? t.primary : t.onSurfaceVariant }} numberOfLines={1}>
@@ -297,7 +260,7 @@ export default function PostsFeedScreen() {
           ) : (
             <Card plain>
               <View style={{ alignItems: 'center', padding: 16 }}>
-                <Newspaper size={28} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                <NewspaperIcon size={28} color={t.onSurfaceVariant} />
                 <Text style={{ marginTop: 12, fontSize: 14, textAlign: 'center', color: t.onSurfaceVariant }}>
                   No posts in {selected?.cluster.name ?? 'this cluster'} yet. Share the first one.
                 </Text>
@@ -310,7 +273,7 @@ export default function PostsFeedScreen() {
             <Pressable
               onPress={() => void loadEarlier.mutate()}
               disabled={loadEarlier.isPending}
-              style={{ borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingVertical: 12, paddingHorizontal: 24, minHeight: 48, justifyContent: 'center', alignItems: 'center', opacity: loadEarlier.isPending ? 0.6 : 1 }}
+              style={{ backgroundColor: t.surfaceContainer, borderRadius: radii.pill, paddingVertical: 12, paddingHorizontal: 24, minHeight: 48, justifyContent: 'center', alignItems: 'center', opacity: loadEarlier.isPending ? 0.6 : 1 }}
             >
               {loadEarlier.isPending ? (
                 <ActivityIndicator size="small" color={t.onSurfaceVariant} />

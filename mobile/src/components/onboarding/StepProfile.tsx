@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { FlatList, Modal, Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import DateTimePicker from '@react-native-community/datetimepicker'
-import { CalendarDays } from 'lucide-react-native'
+import { CalendarDotsIcon } from 'phosphor-react-native'
 import { COUNTRIES, countryName } from '../../lib/countries'
 import { defaultTimeZone } from '../../lib/timezones'
 import { MIN_AGE, type OnboardingDraft } from '../../lib/onboarding-draft'
@@ -84,8 +84,6 @@ function CountryField({ value, onChange }: { value: string; onChange: (code: str
   )
 }
 
-
-
 function toISODate(d: Date): string {
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
@@ -129,7 +127,7 @@ function DobField({ value, onChange }: { value: string; onChange: (dob: string) 
           paddingVertical: 14,
         }}
       >
-        <CalendarDays size={18} color={t.onSurfaceVariant} strokeWidth={1.5} />
+        <CalendarDotsIcon size={18} color={t.onSurfaceVariant} />
         <Text style={{ fontSize: 16, color: value ? t.onSurface : t.onSurfaceVariant }}>
           {value || 'Select your date of birth'}
         </Text>

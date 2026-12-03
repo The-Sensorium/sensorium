@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useMemo, useRef } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, { Easing, runOnJS, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated'
-import { CornerUpLeft, ShieldOff } from 'lucide-react-native'
+import { ArrowBendUpLeftIcon, ShieldSlashIcon } from 'phosphor-react-native'
 import { Avatar } from '../Avatar'
 import { AvatarLink } from '../AvatarLink'
 import { DayDivider } from './DayDivider'
@@ -205,7 +205,7 @@ export const MessageItem = memo(function MessageItem({
                   justifyContent: 'center',
                 }}
               >
-                <CornerUpLeft size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                <ArrowBendUpLeftIcon size={14} color={t.onSurfaceVariant} />
               </View>
             </Animated.View>
           <GestureDetector gesture={swipePan}>
@@ -263,7 +263,7 @@ export const MessageItem = memo(function MessageItem({
                   paddingVertical: 6,
                 }}
               >
-                <CornerUpLeft size={14} color={toneMine ? t.onPrimary : t.onSurfaceVariant} strokeWidth={1.5} />
+                <ArrowBendUpLeftIcon size={14} color={toneMine ? t.onPrimary : t.onSurfaceVariant} />
                 <View style={{ flexShrink: 1, flexGrow: 0 }}>
                   <Text style={{ fontSize: 12, fontWeight: '600', color: toneMine ? t.onPrimary : t.onSurfaceVariant }}>
                     {replyAuthorName ?? 'Member'}
@@ -284,7 +284,7 @@ export const MessageItem = memo(function MessageItem({
                   />
                 ) : (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
-                    <ShieldOff size={16} color={toneMine ? t.onPrimary : t.onSurfaceVariant} strokeWidth={1.5} />
+                    <ShieldSlashIcon size={16} color={toneMine ? t.onPrimary : t.onSurfaceVariant} />
                     <Text style={{ fontSize: 12, color: toneMine ? t.onPrimary : t.onSurfaceVariant }}>
                       This voice note was hidden by moderation.
                     </Text>
@@ -301,7 +301,7 @@ export const MessageItem = memo(function MessageItem({
                   />
                 ) : (
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 12 }}>
-                    <ShieldOff size={16} color={toneMine ? t.onPrimary : t.onSurfaceVariant} strokeWidth={1.5} />
+                    <ShieldSlashIcon size={16} color={toneMine ? t.onPrimary : t.onSurfaceVariant} />
                     <Text style={{ fontSize: 12, color: toneMine ? t.onPrimary : t.onSurfaceVariant }}>
                       This image was hidden by moderation.
                     </Text>

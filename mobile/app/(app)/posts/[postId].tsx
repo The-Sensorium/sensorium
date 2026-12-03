@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Pressable, Text, View, type ViewInstance } from 'react-native'
 import { useSharedValue } from 'react-native-reanimated'
 import { router, useLocalSearchParams } from 'expo-router'
-import { ArrowLeft } from 'lucide-react-native'
+import { ArrowLeftIcon } from 'phosphor-react-native'
 import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
 import { useAuth } from '../../../src/auth-context'
 import { useClusterMembers } from '../../../src/features/matching'
@@ -10,11 +10,14 @@ import { useCluster } from '../../../src/features/introductions'
 import type { MentionMember } from '../../../src/features/mentions'
 import {
   usePost,
-  useClusterPostLikes,
+  useMyClusterPostLikes,
+  usePostCommentLikes,
   usePostComments,
+  usePostCounts,
   useTogglePostLike,
   type PostComment,
 } from '../../../src/features/posts'
+import { buildFeedEngagement } from '../../../src/lib/posts-feed'
 import { useClusterChannel } from '../../../src/features/realtime'
 import { PostCard } from '../../../src/components/PostCard'
 import { CommentComposer } from '../../../src/components/CommentComposer'
@@ -24,7 +27,7 @@ import { MutedHideBar, MutedPlaceholder } from '../../../src/components/MutedPla
 import { isMutedAuthor, mutedIds, useMyMutes } from '../../../src/features/moderation'
 import { useTheme } from '../../../src/lib/use-theme'
 import { useClusterBack } from '../../../src/lib/use-cluster-back'
-import { Card, LoadingView, Screen } from '../../../src/components/ui'
+import { Card, PostDetailSkeleton, Screen } from '../../../src/components/ui'
 
 export default function PostDetailScreen() {
   const t = useTheme()
@@ -38,8 +41,12 @@ export default function PostDetailScreen() {
   const clusterId = post.data?.cluster_id ?? null
   const cluster = useCluster(clusterId)
   const members = useClusterMembers(clusterId)
-  const likes = useClusterPostLikes(clusterId)
+  // Counts and the caller's own likes share the feed's caches, so a post
+  // opened from the feed needs no new request for them.
+  const counts = usePostCounts(clusterId)
+  const myLikes = useMyClusterPostLikes(clusterId)
   const comments = usePostComments(clusterId, postId || null)
+  const commentLikes = usePostCommentLikes(clusterId, postId || null)
   const toggle = useTogglePostLike(clusterId)
   const myMutes = useMyMutes(clusterId != null)
   const mutedSet = useMemo(() => mutedIds(myMutes.data), [myMutes.data])
@@ -99,10 +106,27 @@ export default function PostDetailScreen() {
     [members.data],
   )
 
-  if (post.isLoading || myMutes.isLoading) {
+  // One reveal: wait for everything the post card and thread render (author,
+  // counts, comments and their likes) instead of letting them fill in. A
+  // failed secondary read settles too and falls back to defaults.
+  const loading =
+    post.isPending ||
+    (post.data != null &&
+      [myMutes, members, counts, myLikes, comments, commentLikes].some((q) => q.isPending))
+  if (loading) {
     return (
       <Screen>
-        <LoadingView />
+        <Pressable
+          onPress={goBack}
+          accessibilityRole="button"
+          accessibilityLabel="Back"
+          hitSlop={12}
+          style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingVertical: 12, minHeight: 48, paddingRight: 16, marginBottom: 12 }}
+        >
+          <ArrowLeftIcon size={18} color={t.primary} weight="bold" />
+          <Text style={{ fontSize: 15, fontWeight: '600', color: t.primary }}>Back</Text>
+        </Pressable>
+        <PostDetailSkeleton />
       </Screen>
     )
   }
@@ -117,7 +141,7 @@ export default function PostDetailScreen() {
           hitSlop={8}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 12, minHeight: 48, alignSelf: 'flex-start', marginBottom: 8 }}
         >
-          <ArrowLeft size={18} color={t.primary} strokeWidth={2} />
+          <ArrowLeftIcon size={18} color={t.primary} weight="bold" />
           <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: t.primary }}>Back</Text>
         </Pressable>
         <Card plain>
@@ -130,11 +154,7 @@ export default function PostDetailScreen() {
   }
 
   const p = post.data
-  const postLikes = (likes.data ?? []).filter((l) => l.post_id === p.id)
-  const likeInfo = {
-    count: postLikes.length,
-    mine: postLikes.some((l) => l.user_id === userId),
-  }
+  const likeInfo = buildFeedEngagement(counts.data, myLikes.data, userId)(p.id)
 
   return (
     <Screen
@@ -179,7 +199,7 @@ export default function PostDetailScreen() {
           hitSlop={12}
           style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingVertical: 12, minHeight: 48, paddingRight: 16, marginBottom: 12 }}
         >
-          <ArrowLeft size={18} color={t.primary} strokeWidth={2} />
+          <ArrowLeftIcon size={18} color={t.primary} weight="bold" />
           <Text style={{ fontSize: 15, fontWeight: '600', color: t.primary }}>Back</Text>
         </Pressable>
 
@@ -202,7 +222,7 @@ export default function PostDetailScreen() {
               post={p}
               clusterId={clusterId!}
               author={memberById.get(p.author_id)}
-              likeCount={likeInfo.count}
+              likeCount={likeInfo.likes}
               likedByMe={likeInfo.mine}
               commentCount={comments.data?.length ?? 0}
               onLike={(id) => void toggle.mutateAsync(id)}
@@ -215,6 +235,7 @@ export default function PostDetailScreen() {
         <CommentThread
           clusterId={clusterId!}
           comments={comments.data ?? []}
+          commentLikes={commentLikes.data ?? []}
           memberById={memberById}
           members={mentionMembers}
           onReply={startReply}

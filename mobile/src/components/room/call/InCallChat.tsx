@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native'
 import { useChat } from '@livekit/react-native'
-import { Send } from 'lucide-react-native'
+import { PaperPlaneTiltIcon } from 'phosphor-react-native'
 import { errorHaptic, lightHaptic } from '../../../lib/haptics'
 import { radii } from '../../../lib/theme-tokens'
 import { useTheme } from '../../../lib/use-theme'
@@ -159,10 +159,9 @@ export function InCallChat({
           {isSending ? (
             <ActivityIndicator size="small" color={t.primary} />
           ) : (
-            <Send
+            <PaperPlaneTiltIcon
               size={20}
               color={draft.trim() ? t.primary : t.onSurfaceVariant}
-              strokeWidth={1.5}
             />
           )}
         </Pressable>

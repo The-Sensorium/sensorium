@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { Modal as RNModal, Pressable, Text, View } from 'react-native'
 import { KeyboardAwareScrollView } from 'react-native-keyboard-controller'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { X } from 'lucide-react-native'
+import { XIcon } from 'phosphor-react-native'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 
@@ -54,7 +54,7 @@ export function Modal({
               hitSlop={8}
               style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}
             >
-              <X size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+              <XIcon size={16} color={t.onSurfaceVariant} />
             </Pressable>
           </View>
           <SafeAreaView>

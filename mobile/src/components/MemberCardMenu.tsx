@@ -1,6 +1,6 @@
 import { Dimensions, Modal, Pressable, Text, View, type GestureResponderEvent } from 'react-native'
 import { router } from 'expo-router'
-import { Flag, MoreVertical, User } from 'lucide-react-native'
+import { DotsThreeVerticalIcon, FlagIcon, UserIcon } from 'phosphor-react-native'
 import { MuteButton } from './MuteButton'
 import { BlockButton } from './BlockButton'
 import { radii, shadowShape } from '../lib/theme-tokens'
@@ -48,7 +48,7 @@ export function MemberMenuButton({
       hitSlop={8}
       style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}
     >
-      <MoreVertical size={20} color={t.onSurfaceVariant} strokeWidth={1.5} />
+      <DotsThreeVerticalIcon size={20} weight="bold" color={t.onSurfaceVariant} />
     </Pressable>
   )
 }
@@ -115,7 +115,7 @@ export function MemberMenuPopover({
               accessibilityRole="button"
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 12, minHeight: 52 }}
             >
-              <User size={18} color={t.onSurface} strokeWidth={1.5} />
+              <UserIcon size={18} color={t.onSurface} />
               <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}>
                 View profile
               </Text>
@@ -149,7 +149,7 @@ export function MemberMenuPopover({
               accessibilityRole="button"
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 12, minHeight: 52 }}
             >
-              <Flag size={18} color={t.onSurface} strokeWidth={1.5} />
+              <FlagIcon size={18} color={t.onSurface} />
               <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}>
                 Report
               </Text>

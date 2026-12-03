@@ -1,6 +1,7 @@
-import { useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useState, type ReactNode, type RefObject } from 'react'
 import {
   ActivityIndicator,
+  type DimensionValue,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -9,10 +10,19 @@ import {
   View,
   type TextInputProps,
 } from 'react-native'
-import { Eye, EyeOff } from 'lucide-react-native'
+import { EyeIcon, EyeSlashIcon } from 'phosphor-react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { KeyboardAwareScrollView, KeyboardChatScrollView, KeyboardStickyView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
-import type { SharedValue } from 'react-native-reanimated'
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated'
 import { Link, type Href } from 'expo-router'
 import { radii, shadowShape, spacing } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
@@ -87,12 +97,13 @@ export function Field({
   error?: string | null
 } & TextInputProps) {
   const t = useTheme()
+  const [focused, setFocused] = useState(false)
   const a11yLabel = props.accessibilityLabel ?? (required ? `${label}, required` : label)
   return (
     <View style={{ marginBottom: spacing.gutter }}>
       {label ? (
         <Text
-          style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface, marginBottom: 6 }}
+          style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', color: t.onSurfaceVariant, marginBottom: 6 }}
         >
           {label}
           {required ? <Text style={{ color: t.error }}> *</Text> : null}
@@ -108,9 +119,9 @@ export function Field({
           {
             backgroundColor: t.surfaceContainer,
             borderWidth: 1,
-            // Inputs keep the neutral global outline (not the themed soft
-            // border) so the entry boundary stays contrasted everywhere.
-            borderColor: error ? t.error : t.outline,
+            // Soft border at rest; the focused field switches to the accent
+            // so the active entry stays obvious.
+            borderColor: error ? t.error : focused ? t.primary : t.outlineVariant,
             borderRadius: radii.md,
             paddingHorizontal: 16,
             paddingVertical: 12,
@@ -126,6 +137,14 @@ export function Field({
           style,
         ]}
         {...props}
+        onFocus={(e) => {
+          setFocused(true)
+          props.onFocus?.(e)
+        }}
+        onBlur={(e) => {
+          setFocused(false)
+          props.onBlur?.(e)
+        }}
       />
       {error ? (
         <Text accessibilityRole="alert" style={{ marginTop: 4, fontSize: 12, lineHeight: 16, color: t.error }}>
@@ -143,11 +162,12 @@ export function PasswordField({
 }: Omit<{ label: string; error?: string | null } & TextInputProps, 'secureTextEntry'>) {
   const t = useTheme()
   const [visible, setVisible] = useState(false)
-  const Icon = visible ? EyeOff : Eye
+  const [focused, setFocused] = useState(false)
+  const Icon = visible ? EyeSlashIcon : EyeIcon
   return (
     <View style={{ marginBottom: spacing.gutter }}>
       <Text
-        style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface, marginBottom: 6 }}
+        style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', color: t.onSurfaceVariant, marginBottom: 6 }}
       >
         {label}
       </Text>
@@ -157,7 +177,7 @@ export function PasswordField({
           alignItems: 'center',
           backgroundColor: t.surfaceContainer,
           borderWidth: 1,
-          borderColor: error ? t.error : t.outline,
+          borderColor: error ? t.error : focused ? t.primary : t.outlineVariant,
           borderRadius: radii.md,
         }}
       >
@@ -180,6 +200,14 @@ export function PasswordField({
             color: t.onSurface,
           }}
           {...props}
+          onFocus={(e) => {
+            setFocused(true)
+            props.onFocus?.(e)
+          }}
+          onBlur={(e) => {
+            setFocused(false)
+            props.onBlur?.(e)
+          }}
         />
         <Pressable
           accessibilityLabel={visible ? 'Hide password' : 'Show password'}
@@ -193,7 +221,7 @@ export function PasswordField({
             justifyContent: 'center',
           }}
         >
-          <Icon size={20} color={t.onSurfaceVariant} strokeWidth={1.5} />
+          <Icon size={20} color={t.onSurfaceVariant} />
         </Pressable>
       </View>
       {error ? (
@@ -241,8 +269,8 @@ export function PrimaryButton({
       style={{
         backgroundColor,
         borderRadius: radii.pill,
-        paddingHorizontal: 24,
-        paddingVertical: 16,
+        paddingHorizontal: 20,
+        paddingVertical: 12,
         minHeight: 48,
         alignItems: 'center',
         justifyContent: 'center',
@@ -281,8 +309,8 @@ export function SecondaryButton({
         borderWidth: 1,
         borderColor: t.onSurfaceVariant,
         borderRadius: radii.pill,
-        paddingHorizontal: 24,
-        paddingVertical: 16,
+        paddingHorizontal: 20,
+        paddingVertical: 12,
         minHeight: 48,
         alignItems: 'center',
         opacity: disabled ? 0.4 : 1,
@@ -318,8 +346,8 @@ export function GoogleButton({
         borderWidth: 1,
         borderColor: t.outlineVariant,
         borderRadius: radii.pill,
-        paddingHorizontal: 24,
-        paddingVertical: 16,
+        paddingHorizontal: 20,
+        paddingVertical: 12,
         minHeight: 48,
         alignItems: 'center',
         justifyContent: 'center',
@@ -532,32 +560,103 @@ export function LoadingView({ label }: { label?: string }) {
   )
 }
 
-export function FeedSkeleton({ rows = 3 }: { rows?: number }) {
+/** Gentle opacity pulse for loading placeholders. Holds still when the OS
+ * asks for reduced motion. One wrapper per skeleton keeps all its shapes in
+ * step and announces it once. */
+function SkeletonPulse({ label, children }: { label: string; children: ReactNode }) {
+  const reduceMotion = useReducedMotion()
+  const opacity = useSharedValue(1)
+  useEffect(() => {
+    if (reduceMotion) return
+    opacity.set(withRepeat(withTiming(0.5, { duration: 800, easing: Easing.inOut(Easing.quad) }), -1, true))
+    return () => cancelAnimation(opacity)
+  }, [reduceMotion, opacity])
+  const pulse = useAnimatedStyle(() => ({ opacity: opacity.get() }))
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityLiveRegion="polite">
+      <Animated.View style={pulse}>{children}</Animated.View>
+    </View>
+  )
+}
+
+function SkeletonBar({ width, height }: { width: DimensionValue; height: number }) {
+  const t = useTheme()
+  return <View style={{ width, height, borderRadius: height / 2, backgroundColor: t.surfaceHighest }} />
+}
+
+/** Shaped like PostCard (surface, radius, padding, header, body lines and
+ * action row) so the real card replaces it without a jump. */
+function PostCardSkeleton({ shortLast }: { shortLast?: boolean }) {
   const t = useTheme()
   return (
     <View
-      accessible
-      accessibilityLabel="Loading content"
-      accessibilityLiveRegion="polite"
-      style={{ gap: 16 }}
+      style={{ backgroundColor: t.surfacePost, borderRadius: radii.xl, marginBottom: 12, padding: 16, ...shadowShape, shadowColor: t.shadowColor }}
     >
-      {Array.from({ length: rows }, (_, i) => (
-        <View
-          key={i}
-          style={{ backgroundColor: t.surfaceContainer, borderRadius: radii.xl, padding: 16, gap: 8 }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surfaceHighest }} />
-            <View style={{ flex: 1, gap: 6 }}>
-              <View style={{ height: 14, borderRadius: 7, backgroundColor: t.surfaceHighest, width: '60%' }} />
-              <View style={{ height: 12, borderRadius: 6, backgroundColor: t.surfaceHighest, width: '40%' }} />
-            </View>
-          </View>
-          <View style={{ height: 14, borderRadius: 7, backgroundColor: t.surfaceHighest, width: '90%' }} />
-          <View style={{ height: 14, borderRadius: 7, backgroundColor: t.surfaceHighest, width: '75%' }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 36 }}>
+        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surfaceHighest }} />
+        <View style={{ flex: 1, gap: 6 }}>
+          <SkeletonBar width="55%" height={14} />
+          <SkeletonBar width="30%" height={12} />
         </View>
-      ))}
+      </View>
+      <View style={{ marginTop: 16, gap: 10 }}>
+        <SkeletonBar width="95%" height={14} />
+        <SkeletonBar width="85%" height={14} />
+        <SkeletonBar width={shortLast ? '40%' : '60%'} height={14} />
+      </View>
+      <View style={{ marginTop: 8, marginBottom: -8, flexDirection: 'row', gap: 8 }}>
+        {[0, 1].map((half) => (
+          <View key={half} style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
+            <SkeletonBar width={88} height={14} />
+          </View>
+        ))}
+      </View>
     </View>
+  )
+}
+
+/** Shaped like CommentItem: 32px avatar beside a name line and body lines. */
+function CommentSkeleton({ lines }: { lines: number }) {
+  const t = useTheme()
+  return (
+    <View style={{ flexDirection: 'row', gap: 12 }}>
+      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: t.surfaceHighest }} />
+      <View style={{ flex: 1, gap: 8, paddingTop: 2 }}>
+        <SkeletonBar width="40%" height={12} />
+        {Array.from({ length: lines }, (_, i) => (
+          <SkeletonBar key={i} width={i === lines - 1 ? '55%' : '90%'} height={14} />
+        ))}
+      </View>
+    </View>
+  )
+}
+
+/** Feed placeholder: compact post cards. */
+export function FeedSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <SkeletonPulse label="Loading posts">
+      {Array.from({ length: rows }, (_, i) => (
+        <PostCardSkeleton key={i} shortLast={i % 2 === 1} />
+      ))}
+    </SkeletonPulse>
+  )
+}
+
+/** Post detail placeholder: the post card, then the comments heading and a
+ * few comments, matching CommentThread's spacing. */
+export function PostDetailSkeleton() {
+  return (
+    <SkeletonPulse label="Loading post">
+      <PostCardSkeleton />
+      <View style={{ marginTop: 16 }}>
+        <SkeletonBar width={110} height={14} />
+        <View style={{ marginTop: 16, gap: 16 }}>
+          <CommentSkeleton lines={2} />
+          <CommentSkeleton lines={1} />
+          <CommentSkeleton lines={2} />
+        </View>
+      </View>
+    </SkeletonPulse>
   )
 }
 
@@ -599,5 +698,127 @@ export function MutedCenter({ children }: { children: ReactNode }) {
     <Text style={{ textAlign: 'center', fontSize: 14, color: t.onSurfaceVariant }}>
       {children}
     </Text>
+  )
+}
+
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+  accessibilityLabel,
+  fill,
+  outlined,
+}: {
+  options: readonly { value: T; label: string; icon?: ReactNode; accessibilityLabel?: string }[]
+  value: T
+  onChange: (value: T) => void
+  accessibilityLabel?: string
+  fill?: boolean
+  /** Hairline-outlined track for use inside a bordered card, matching its
+   * outlined rows instead of a tonal fill. */
+  outlined?: boolean
+}) {
+  const t = useTheme()
+  return (
+    <View
+      accessibilityRole="tablist"
+      accessibilityLabel={accessibilityLabel}
+      style={{
+        flexDirection: 'row',
+        alignSelf: fill ? 'stretch' : 'flex-start',
+        backgroundColor: outlined ? 'transparent' : t.surfaceContainer,
+        borderWidth: outlined ? 1 : 0,
+        borderColor: t.outlineVariant,
+        borderRadius: radii.pill,
+        padding: 4,
+        gap: 4,
+      }}
+    >
+      {options.map((option) => {
+        const active = option.value === value
+        return (
+          <Pressable
+            key={option.value}
+            onPress={() => {
+              if (!active) lightHaptic()
+              onChange(option.value)
+            }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: active }}
+            accessibilityLabel={option.accessibilityLabel ?? option.label}
+            style={{
+              flex: fill ? 1 : undefined,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 6,
+              borderRadius: radii.pill,
+              paddingHorizontal: 16,
+              minHeight: 48,
+              backgroundColor: active ? (outlined ? t.surfaceContainer : t.surfaceSelected) : 'transparent',
+            }}
+          >
+            {option.icon}
+            <Text
+              style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: active ? t.primary : t.onSurfaceVariant }}
+              maxFontSizeMultiplier={1.4}
+            >
+              {option.label}
+            </Text>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
+
+export function IconButton({
+  icon,
+  onPress,
+  accessibilityLabel,
+  disabled,
+  size = 48,
+  tinted,
+  testID,
+  children,
+}: {
+  icon: ReactNode
+  onPress?: () => void
+  accessibilityLabel: string
+  disabled?: boolean
+  size?: number
+  tinted?: boolean
+  testID?: string
+  children?: ReactNode
+}) {
+  const t = useTheme()
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled: disabled ?? false }}
+      testID={testID}
+      style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.5 : 1 }}
+    >
+      {({ pressed }) => (
+        <>
+          <View
+            style={{
+              width: tinted ? size - 4 : size,
+              height: tinted ? size - 4 : size,
+              borderRadius: tinted ? (size - 4) / 2 : size / 2,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: pressed ? t.surfaceHighest : tinted ? t.cardAction : 'transparent',
+            }}
+          >
+            {icon}
+          </View>
+          {children}
+        </>
+      )}
+    </Pressable>
   )
 }

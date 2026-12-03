@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native'
-import { ArrowLeft, Clock, ImageMinus, ImagePlus, Save, UserRound } from 'lucide-react-native'
+import { ArrowLeftIcon, ClockIcon, FloppyDiskIcon, ImageSquareIcon, TrashIcon, UserIcon } from 'phosphor-react-native'
 import { useProfile } from '../../../src/lib/use-profile'
 import { toErrorMessage } from '../../../src/lib/error'
 import { useUpdateProfile } from '../../../src/features/cluster'
@@ -24,6 +24,7 @@ export default function EditProfileScreen() {
   const [bio, setBio] = useState(profile.data?.bio ?? '')
   const [pronouns, setPronouns] = useState(profile.data?.pronouns ?? '')
   const [status, setStatus] = useState(profile.data?.current_status ?? '')
+  const [statusFocused, setStatusFocused] = useState(false)
   const [timezone, setTimezone] = useState(profile.data?.timezone ?? '')
   const [removeAvatarOpen, setRemoveAvatarOpen] = useState(false)
   const [avatarUploading, setAvatarUploading] = useState(false)
@@ -107,7 +108,7 @@ export default function EditProfileScreen() {
         hitSlop={8}
         style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingVertical: 12, minHeight: 48, paddingRight: 16, marginBottom: 12 }}
       >
-        <ArrowLeft size={18} color={t.primary} strokeWidth={2} />
+        <ArrowLeftIcon size={18} color={t.primary} weight="bold" />
         <Text style={{ fontSize: 15, fontWeight: '600', color: t.primary }}>
           Back
         </Text>
@@ -139,11 +140,11 @@ export default function EditProfileScreen() {
               style={{ flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 12, minHeight: 48, opacity: avatarUploading ? 0.6 : 1 }}
             >
               {avatarUploading ? (
-                <ActivityIndicator size="small" color={t.onSurface} />
+                <ActivityIndicator size="small" color={t.onSurfaceVariant} />
               ) : (
-                <ImagePlus size={16} color={t.onSurface} strokeWidth={1.5} />
+                <ImageSquareIcon size={16} color={t.onSurfaceVariant} />
               )}
-              <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>
+              <Text style={{ fontSize: 14, fontWeight: '400', color: t.onSurface }}>
                 {profile.data?.avatar_url ? 'Change' : 'Upload photo'}
               </Text>
             </Pressable>
@@ -154,8 +155,8 @@ export default function EditProfileScreen() {
                 disabled={updateProfile.isPending}
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 12, minHeight: 48, opacity: updateProfile.isPending ? 0.6 : 1 }}
               >
-                <ImageMinus size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
-                <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurfaceVariant }}>
+                <TrashIcon size={16} color={t.onSurfaceVariant} />
+                <Text style={{ fontSize: 14, fontWeight: '400', color: t.onSurface }}>
                   Remove
                 </Text>
               </Pressable>
@@ -200,7 +201,7 @@ export default function EditProfileScreen() {
                 loading={updateProfile.isPending}
                 disabled={!profileDirty}
                 quietDisabled
-                icon={<Save size={16} color={t.onPrimary} strokeWidth={2} />}
+                icon={<FloppyDiskIcon size={16} color={t.onPrimary} weight="bold" />}
                 onPress={() =>
                   void updateProfile.mutateAsync({
                     display_name: name.trim() || undefined,
@@ -217,7 +218,7 @@ export default function EditProfileScreen() {
       <Card>
         <View style={{ marginBottom: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <UserRound size={20} color={t.primary} strokeWidth={1.5} />
+            <UserIcon size={20} color={t.primary} />
             <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>Status message</Text>
           </View>
           <Text style={{ marginTop: 4, fontSize: 14, color: t.onSurfaceVariant }}>
@@ -230,13 +231,16 @@ export default function EditProfileScreen() {
               maxLength={60}
               placeholder="e.g. Deep in a good book"
               placeholderTextColor={t.onSurfaceVariant}
+              accessibilityLabel="Status message"
+              onFocus={() => setStatusFocused(true)}
+              onBlur={() => setStatusFocused(false)}
               style={{
                 backgroundColor: t.surfaceContainer,
                 borderWidth: 1,
-                borderColor: t.outline,
-                borderRadius: radii.pill,
+                borderColor: statusFocused ? t.primary : t.outlineVariant,
+                borderRadius: radii.md,
                 paddingHorizontal: 16,
-                paddingVertical: 10,
+                paddingVertical: 12,
                 fontSize: 16,
                 minHeight: 48,
                 color: t.onSurface,
@@ -247,7 +251,7 @@ export default function EditProfileScreen() {
               loading={updateProfile.isPending}
               disabled={!statusDirty}
               quietDisabled
-              icon={<Save size={16} color={t.onPrimary} strokeWidth={2} />}
+              icon={<FloppyDiskIcon size={16} color={t.onPrimary} weight="bold" />}
               onPress={() => void updateProfile.mutateAsync({ current_status: status.trim() || null })}
             />
           </View>
@@ -257,7 +261,7 @@ export default function EditProfileScreen() {
       <Card>
         <View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <Clock size={20} color={t.primary} strokeWidth={1.5} />
+            <ClockIcon size={20} color={t.primary} />
             <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>Local time</Text>
           </View>
           <View style={{ marginTop: 12, gap: 8 }}>
@@ -267,7 +271,7 @@ export default function EditProfileScreen() {
               loading={updateProfile.isPending}
               disabled={!timezoneDirty}
               quietDisabled
-              icon={<Save size={16} color={t.onPrimary} strokeWidth={2} />}
+              icon={<FloppyDiskIcon size={16} color={t.onPrimary} weight="bold" />}
               onPress={() => void updateProfile.mutateAsync({ timezone: timezone || null })}
             />
           </View>

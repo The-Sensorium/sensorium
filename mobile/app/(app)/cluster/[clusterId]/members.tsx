@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Link, useLocalSearchParams } from 'expo-router'
-import { Cake, UserPlus } from 'lucide-react-native'
+import { CakeIcon, UserPlusIcon } from 'phosphor-react-native'
 import { CLUSTER_SIZE } from '../../../../src/lib/constants'
 import { useAuth } from '../../../../src/auth-context'
 import { useClusterMembers } from '../../../../src/features/matching'
@@ -94,7 +94,7 @@ function MembersScreenContent() {
           <View
             style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.surfaceHighest, alignItems: 'center', justifyContent: 'center' }}
           >
-            <UserPlus size={14} color={t.tertiary} strokeWidth={2} />
+            <UserPlusIcon size={14} color={t.tertiary} weight="bold" />
           </View>
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurface }}>
@@ -117,7 +117,7 @@ function MembersScreenContent() {
             <View
               key={member.id}
               style={{
-                backgroundColor: themed ? t.surface : t.surfaceLowest,
+                backgroundColor: themed ? t.surface : t.surfaceMemberCard,
                 borderWidth: 1,
                 borderColor: themed ? t.outlineVariant : 'transparent',
                 borderRadius: radii.xl,
@@ -161,7 +161,7 @@ function MembersScreenContent() {
                             ) : null}
                             {member.birth_year ? (
                               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                                <Cake size={12} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                                <CakeIcon size={12} color={t.onSurfaceVariant} />
                                 <Text style={{ fontSize: 12, color: t.onSurfaceVariant }}>
                                   {member.birth_year}
                                 </Text>

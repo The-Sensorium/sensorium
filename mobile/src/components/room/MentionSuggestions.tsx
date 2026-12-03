@@ -1,5 +1,5 @@
 import { FlatList, Pressable, Text, View } from 'react-native'
-import { Users } from 'lucide-react-native'
+import { UsersIcon } from 'phosphor-react-native'
 import { Avatar } from '../Avatar'
 import type { MentionMember } from '../../features/mentions'
 import { radii } from '../../lib/theme-tokens'
@@ -53,7 +53,7 @@ export function MentionSuggestions({
               style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 12, minHeight: 48 }}
             >
               <View style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.surfaceContainer, alignItems: 'center', justifyContent: 'center' }}>
-                <Users size={16} color={t.primary} strokeWidth={1.5} />
+                <UsersIcon size={16} color={t.primary} />
               </View>
               <Text style={{ fontSize: 14, color: t.onSurface }} numberOfLines={1}>
                 everyone

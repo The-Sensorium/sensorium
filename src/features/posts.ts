@@ -115,11 +115,38 @@ export function useLoadEarlierPosts(clusterId: string | null) {
   })
 }
 
-/** A single post by id (RLS: caller must be an active member of its cluster). */
+const POST_LIST_PREFIXES = ['cluster-posts', 'recent-posts', 'user-posts'] as const
+
+/** The post as already loaded by a feed, home preview or profile list, with
+ * when that list was fetched, so a detail page opened from a list renders at
+ * once and refetches in the background like any stale query. */
+export function findListedPost(
+  queryClient: ReturnType<typeof useQueryClient>,
+  postId: string,
+): { post: Post; updatedAt: number } | null {
+  let best: { post: Post; updatedAt: number } | null = null
+  for (const prefix of POST_LIST_PREFIXES) {
+    for (const [key, data] of queryClient.getQueriesData<unknown>({ queryKey: [prefix] })) {
+      if (!Array.isArray(data)) continue
+      const post = (data as Post[]).find((p) => p.id === postId)
+      if (!post) continue
+      const updatedAt = queryClient.getQueryState(key)?.dataUpdatedAt ?? 0
+      if (!best || updatedAt > best.updatedAt) best = { post, updatedAt }
+    }
+  }
+  return best
+}
+
+/** A single post by id (RLS: caller must be an active member of its cluster).
+ * Seeded from any list cache holding it (TanStack's initial-data-from-cache
+ * pattern); the fetch still runs to confirm it is current and visible. */
 export function usePost(postId: string | null) {
+  const queryClient = useQueryClient()
   return useQuery({
     queryKey: ['cluster-posts', 'single', postId ?? 'none'],
     enabled: postId !== null,
+    initialData: () => (postId ? findListedPost(queryClient, postId)?.post : undefined),
+    initialDataUpdatedAt: () => (postId ? findListedPost(queryClient, postId)?.updatedAt : undefined),
     queryFn: async () => {
       if (!postId) throw new Error('No post')
       const supabase = requireSupabase()
@@ -200,6 +227,31 @@ export function useClusterPostLikes(clusterId: string | null) {
   })
 }
 
+/** The caller's own likes in a cluster: at most one row per post, for feeds
+ * that take counts from get_post_counts and only need the filled heart. Keyed
+ * under ['post-likes', clusterId] so the optimistic toggle and the live
+ * channel patch it with the cluster cache; readers filter by user. */
+export function useMyClusterPostLikes(clusterId: string | null) {
+  const auth = useAuth()
+  const userId = auth.state === 'signedIn' ? auth.userId : null
+  return useQuery({
+    queryKey: ['post-likes', clusterId ?? 'none', 'mine'],
+    enabled: clusterId !== null && userId !== null,
+    staleTime: 30_000,
+    queryFn: async () => {
+      if (!clusterId || !userId) throw new Error('No cluster')
+      const supabase = requireSupabase()
+      const { data, error } = await supabase
+        .from('post_likes')
+        .select('post_id,user_id')
+        .eq('cluster_id', clusterId)
+        .eq('user_id', userId)
+      if (error) throw error
+      return (data ?? []) as PostLike[]
+    },
+  })
+}
+
 /** Likes rows for exactly the given posts (profile pages list posts from every
  * visible cluster while useClusterPostLikes covers one). One PK-backed
  * post_id IN read instead of whole-cluster row fetches; RLS scopes it. */
@@ -261,6 +313,29 @@ export function useClusterCommentLikes(clusterId: string | null) {
   })
 }
 
+/** Likes on one post's comments (RLS: active members). Filtered through the
+ * comment's post, so a detail page reads only its own rows and counts stay
+ * exact however busy the cluster is. Keyed under ['comment-likes', clusterId]
+ * so the optimistic toggle and the live channel patch it with the cluster
+ * cache; readers key by comment id. */
+export function usePostCommentLikes(clusterId: string | null, postId: string | null) {
+  return useQuery({
+    queryKey: ['comment-likes', clusterId ?? 'none', 'post', postId ?? 'none'],
+    enabled: clusterId !== null && postId !== null,
+    queryFn: async () => {
+      if (!clusterId || !postId) throw new Error('No post')
+      const supabase = requireSupabase()
+      const { data, error } = await supabase
+        .from('comment_likes')
+        .select('comment_id,user_id,post_comments!inner(post_id)')
+        .eq('cluster_id', clusterId)
+        .eq('post_comments.post_id', postId)
+      if (error) throw error
+      return (data ?? []).map((l) => ({ comment_id: l.comment_id, user_id: l.user_id })) as CommentLike[]
+    },
+  })
+}
+
 /** Toggle the caller's like on a comment/reply optimistically (mirrors post likes). */
 export function useToggleCommentLike(clusterId: string | null) {
   const auth = useAuth()
@@ -275,19 +350,25 @@ export function useToggleCommentLike(clusterId: string | null) {
     },
     onMutate: async (commentId) => {
       if (!clusterId || !userId) return
-      await queryClient.cancelQueries({ queryKey: ['comment-likes', clusterId] })
-      const prev = queryClient.getQueryData<CommentLike[]>(['comment-likes', clusterId])
-      queryClient.setQueryData<CommentLike[]>(['comment-likes', clusterId], (cur) => {
-        const base = cur ?? prev ?? []
+      // Cluster-wide and per-post caches share this prefix; toggle them all.
+      const prefix = { queryKey: ['comment-likes', clusterId] } as const
+      await queryClient.cancelQueries(prefix)
+      const prev = queryClient.getQueriesData<CommentLike[]>(prefix)
+      const toggle = (base: CommentLike[]) => {
         const liked = base.some((l) => l.comment_id === commentId && l.user_id === userId)
         if (liked) return base.filter((l) => !(l.comment_id === commentId && l.user_id === userId))
         return [...base, { comment_id: commentId, user_id: userId, cluster_id: clusterId, liked_at: new Date().toISOString() }]
-      })
+      }
+      if (prev.length === 0) {
+        queryClient.setQueryData<CommentLike[]>(['comment-likes', clusterId], (cur) => toggle(cur ?? []))
+      } else {
+        queryClient.setQueriesData<CommentLike[]>(prefix, (cur) => toggle(cur ?? []))
+      }
       return { prev }
     },
     onError: (_e, _commentId, ctx) => {
-      if (clusterId && ctx?.prev) {
-        queryClient.setQueryData(['comment-likes', clusterId], ctx.prev)
+      if (ctx?.prev) {
+        for (const [key, data] of ctx.prev) queryClient.setQueryData(key, data)
       }
     },
     onSettled: () => {
@@ -520,16 +601,30 @@ export function useTogglePostLike(clusterId: string | null) {
       // Every likes cache for this cluster (feed/detail/profile share one key)
       // gets the same toggle so no screen's counts go stale on refetch.
       const prev = queryClient.getQueriesData<PostLike[]>(prefix)
+      const isMine = (l: PostLike) => l.post_id === postId && l.user_id === userId
       const toggleLike = (base: PostLike[]) => {
-        const liked = base.some((l) => l.post_id === postId && l.user_id === userId)
-        if (liked) return base.filter((l) => !(l.post_id === postId && l.user_id === userId))
+        if (base.some(isMine)) return base.filter((l) => !isMine(l))
         return [...base, { post_id: postId, user_id: userId, cluster_id: clusterId, liked_at: new Date().toISOString() }]
       }
-      queryClient.setQueriesData<PostLike[]>(prefix, (cur) => toggleLike(cur ?? []))
       const singleKey = ['post-likes', 'single', postId] as const
       const prevSingle = queryClient.getQueryData<PostLike[]>(singleKey)
+      const known = prev.find(([, data]) => data)?.[1] ?? prevSingle
+      const wasLiked = known ? known.some(isMine) : undefined
+      queryClient.setQueriesData<PostLike[]>(prefix, (cur) => toggleLike(cur ?? []))
       queryClient.setQueryData<PostLike[]>(singleKey, (cur) => toggleLike(cur ?? []))
-      return { prev, prevSingle }
+      // Feeds read like counts from the aggregate, so move it with the heart.
+      const countsKey = ['post-counts', clusterId] as const
+      await queryClient.cancelQueries({ queryKey: countsKey })
+      const prevCounts = queryClient.getQueryData<PostCount[]>(countsKey)
+      if (prevCounts && wasLiked !== undefined) {
+        const delta = wasLiked ? -1 : 1
+        queryClient.setQueryData<PostCount[]>(countsKey, (cur) =>
+          (cur ?? []).map((c) =>
+            c.post_id === postId ? { ...c, likes_count: Math.max(0, c.likes_count + delta) } : c,
+          ),
+        )
+      }
+      return { prev, prevSingle, prevCounts }
     },
     onError: (_e, postId, ctx) => {
       if (ctx?.prev) {
@@ -537,6 +632,7 @@ export function useTogglePostLike(clusterId: string | null) {
       }
       if (ctx) {
         queryClient.setQueryData(['post-likes', 'single', postId], ctx.prevSingle)
+        if (clusterId && ctx.prevCounts) queryClient.setQueryData(['post-counts', clusterId], ctx.prevCounts)
       }
     },
     onSettled: (_d, _e, postId) => {

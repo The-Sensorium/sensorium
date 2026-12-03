@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Image, Pressable, Text, TextInput, View, type TextInputInstance } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
-import { Check, CornerUpLeft, ImagePlay, ImagePlus, Pencil, Send, X } from 'lucide-react-native'
+import { ArrowBendUpLeftIcon, CheckIcon, GifIcon, ImageSquareIcon, PaperPlaneTiltIcon, PencilSimpleIcon, XIcon } from 'phosphor-react-native'
 import { Avatar } from './Avatar'
 import { CollapsibleChrome } from './CollapsibleChrome'
 import { GifPicker } from './room/GifPicker'
@@ -282,7 +282,7 @@ export function CommentComposer({
     <View>
       {isEditing ? (
         <View style={{ marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.surfaceLowest, borderRadius: radii.md, paddingHorizontal: 12, paddingVertical: 4 }}>
-          <Pencil size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+          <PencilSimpleIcon size={14} color={t.onSurfaceVariant} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurface }}>Editing comment</Text>
             <Text style={{ fontSize: 12, color: t.onSurfaceVariant }} numberOfLines={1}>
@@ -295,12 +295,12 @@ export function CommentComposer({
             hitSlop={14}
             style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}
           >
-            <X size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <XIcon size={14} color={t.onSurfaceVariant} />
           </Pressable>
         </View>
       ) : replyTo ? (
         <View style={{ marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.surfaceLowest, borderRadius: radii.md, paddingHorizontal: 12, paddingVertical: 4 }}>
-          <CornerUpLeft size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+          <ArrowBendUpLeftIcon size={14} color={t.onSurfaceVariant} />
           <Text style={{ flex: 1, fontSize: 12, color: t.onSurfaceVariant }} numberOfLines={1}>
             Replying to <Text style={{ fontWeight: '600', color: t.onSurface }}>{replyTo.authorName}</Text>
           </Text>
@@ -310,7 +310,7 @@ export function CommentComposer({
             hitSlop={14}
             style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}
           >
-            <X size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <XIcon size={14} color={t.onSurfaceVariant} />
           </Pressable>
         </View>
       ) : null}
@@ -321,9 +321,9 @@ export function CommentComposer({
           ) : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.surfaceContainer, borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 6 }}>
             {image ? (
-              <ImagePlus size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+              <ImageSquareIcon size={14} color={t.onSurfaceVariant} />
             ) : (
-              <ImagePlay size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+              <GifIcon size={14} color={t.onSurfaceVariant} />
             )}
             <Text style={{ fontSize: 12, color: t.onSurfaceVariant }}>
               {image ? 'Image attached' : gif?.title || 'GIF'}
@@ -338,7 +338,7 @@ export function CommentComposer({
             hitSlop={14}
             style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}
           >
-            <X size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <XIcon size={14} color={t.onSurfaceVariant} />
           </Pressable>
         </View>
       ) : null}
@@ -419,7 +419,7 @@ export function CommentComposer({
               hitSlop={8}
               style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
             >
-              <ImagePlus size={22} color={image ? t.primary : t.onSurfaceVariant} strokeWidth={1.5} />
+              <ImageSquareIcon size={22} color={image ? t.primary : t.onSurfaceVariant} />
             </Pressable>
           </CollapsibleChrome>
           <CollapsibleChrome shown={!isTyping && !isEditing} width={44}>
@@ -465,9 +465,9 @@ export function CommentComposer({
           {create.isPending || edit.isPending ? (
             <ActivityIndicator size="small" color={t.onPrimary} />
           ) : isEditing ? (
-            <Check size={20} color={t.onPrimary} strokeWidth={2} />
+            <CheckIcon size={20} color={t.onPrimary} weight="bold" />
           ) : (
-            <Send size={20} color={t.onPrimary} strokeWidth={1.5} />
+            <PaperPlaneTiltIcon size={20} color={t.onPrimary} />
           )}
         </Pressable>
       </View>

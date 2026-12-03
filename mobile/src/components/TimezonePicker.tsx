@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { FlatList, Modal, Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { ChevronDown } from 'lucide-react-native'
+import { CaretDownIcon } from 'phosphor-react-native'
 import { timeZoneList } from '../lib/timezones'
 import { radii, spacing } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
@@ -53,7 +53,7 @@ export function TimezonePicker({
         <Text style={{ flex: 1, fontSize: 16, lineHeight: 24, color: value ? t.onSurface : t.onSurfaceVariant }}>
           {value || placeholder}
         </Text>
-        <ChevronDown size={18} color={t.onSurfaceVariant} strokeWidth={1.5} />
+        <CaretDownIcon size={18} color={t.onSurfaceVariant} />
       </Pressable>
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <SafeAreaView style={{ flex: 1, backgroundColor: t.background }}>

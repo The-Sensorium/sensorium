@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Link, router, useLocalSearchParams } from 'expo-router'
-import { ArrowLeft, Briefcase, Cake, Heart, Sparkles, Target, Telescope, Users } from 'lucide-react-native'
+import { ArrowLeftIcon, BinocularsIcon, BriefcaseIcon, CakeIcon, HeartIcon, SparkleIcon, TargetIcon, UsersIcon } from 'phosphor-react-native'
 import { useClusterMembers, useMyClusters } from '../../../src/features/matching'
 import { useMemberIntroAnswers, useIntroQuestionMap } from '../../../src/features/cluster'
 import {
@@ -27,7 +27,7 @@ import { ClusterThemeProvider, useClusterAccentText, useClusterOnAccent } from '
 import { Card, LoadingView, Screen } from '../../../src/components/ui'
 import { useClusterBack } from '../../../src/lib/use-cluster-back'
 
-const INTRO_ICONS = [Briefcase, Heart, Target, Users, Telescope]
+const INTRO_ICONS = [BriefcaseIcon, HeartIcon, TargetIcon, UsersIcon, BinocularsIcon]
 
 export default function ProfileScreen() {
   const { cluster = '' } = useLocalSearchParams<{ userId: string; cluster: string }>()
@@ -116,7 +116,7 @@ function ProfileScreenContent() {
           hitSlop={8}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 12, minHeight: 48, alignSelf: 'flex-start', marginBottom: 8 }}
         >
-          <ArrowLeft size={16} color={accentText} strokeWidth={2} />
+          <ArrowLeftIcon size={16} color={accentText} weight="bold" />
           <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: accentText }}>Back</Text>
         </Pressable>
         <Card plain>
@@ -139,7 +139,7 @@ function ProfileScreenContent() {
         hitSlop={8}
         style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 12, minHeight: 48, marginBottom: 4 }}
       >
-        <ArrowLeft size={16} color={accentText} strokeWidth={2} />
+        <ArrowLeftIcon size={16} color={accentText} weight="bold" />
         <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: accentText }}>
           Back
         </Text>
@@ -225,7 +225,7 @@ function ProfileScreenContent() {
           <View style={{ flexDirection: 'row' }}>
             {member.birth_year ? (
               <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Cake size={20} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                <CakeIcon size={20} color={t.onSurfaceVariant} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, color: accentText, textAlign: 'left' }}>
                     Born
@@ -238,7 +238,7 @@ function ProfileScreenContent() {
             ) : null}
             {clusterInfo ? (
               <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, borderLeftWidth: member.birth_year ? 1 : 0, borderLeftColor: t.outlineVariant, paddingLeft: member.birth_year ? 16 : 0 }}>
-                <Users size={20} color={t.onSurfaceVariant} strokeWidth={1.5} />
+                <UsersIcon size={20} color={t.onSurfaceVariant} />
                 <View style={{ flex: 1 }}>
                   <Text style={{ fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, color: accentText, textAlign: 'left' }}>
                     Cluster
@@ -328,14 +328,14 @@ function ProfileScreenContent() {
         ) : (
           <View>
             {answers.map((a) => {
-              const Icon = INTRO_ICONS[a.question_id - 1] ?? Sparkles
+              const Icon = INTRO_ICONS[a.question_id - 1] ?? SparkleIcon
               const prompt = questions.data?.get(a.question_id) ?? `Question ${a.question_id}`
               return (
                 <View key={a.question_id} style={{ flexDirection: 'row', gap: 12, paddingVertical: 10 }}>
                   <View
                     style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: t.surfaceContainer, alignItems: 'center', justifyContent: 'center' }}
                   >
-                    <Icon size={20} color={accentText} strokeWidth={1.5} />
+                    <Icon size={20} color={accentText} />
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ fontSize: 15, lineHeight: 21, fontWeight: '600', color: accentText }}>{prompt}</Text>

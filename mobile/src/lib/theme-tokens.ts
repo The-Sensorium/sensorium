@@ -1,16 +1,41 @@
 export const colors = {
   surface: '#fff8f6',
   surfaceDim: '#e5d7d2',
-  surfaceLowest: '#ffffff',
+  // Mobile-only: the page cream instead of pure white (web uses #ffffff), so
+  // light mode has no glaring white panels. Post cards keep their shadow.
+  surfaceLowest: '#fff8f6',
   surfaceLow: '#fff1ec',
   surfaceContainer: '#faebe6',
   surfaceHigh: '#f4e5e0',
   surfaceHighest: '#eedfda',
-  onSurface: '#211a17',
-  onSurfaceVariant: '#56423c',
+  // Grouped containers on the page (cluster cards, Settings groups): tonal
+  // pink in light, raised gray in dark. Aliases, not new colors.
+  surfaceCard: '#faebe6',
+  // Post cards and the post composer: white in light, surface-lowest in dark,
+  // so posts stand apart from the page and from cluster cards in both modes.
+  surfacePost: '#ffffff',
+  // Selected segment in a segmented control's tonal track: white in light,
+  // surface-highest in dark.
+  surfaceSelected: '#ffffff',
+  // Switch thumb: white in light, surface-lowest in dark.
+  toggleThumb: '#ffffff',
+  // Chat and mute circles on cluster cards: white in light, surface-lowest in dark.
+  cardAction: '#ffffff',
+  // Read notification rows: white in light, surface-lowest in dark.
+  notificationRead: '#ffffff',
+  // Member cards: white in light, surface-lowest in dark, matching how
+  // post cards stand apart from the page in both modes.
+  surfaceMemberCard: '#ffffff',
+  // Mobile-only softer warm text; web uses #211a17 (see docs/DESIGN.md).
+  onSurface: '#2e211c',
+  // Mobile-only warmer tone; web uses #56423c (see docs/DESIGN.md). AA on
+  // surfaceHighest, the darkest light surface (5.65:1).
+  onSurfaceVariant: '#764c3c',
   inverseSurface: '#372f2b',
   inverseOnSurface: '#fdeee8',
-  outline: '#8a726b',
+  // Mobile-only lighter warm outline for input borders; web uses #8a726b.
+  // Still 3.2:1 on the page cream (non-text contrast minimum is 3:1).
+  outline: '#a5857a',
   outlineVariant: '#ddc0b8',
   primary: '#9d3d1c',
   onPrimary: '#ffffff',
@@ -43,6 +68,13 @@ export const darkColors: Record<keyof typeof colors, string> = {
   surfaceContainer: '#222222',
   surfaceHigh: '#2a2a2a',
   surfaceHighest: '#333333',
+  surfaceCard: '#222222',
+  surfacePost: '#111111',
+  surfaceSelected: '#333333',
+  toggleThumb: '#111111',
+  cardAction: '#111111',
+  notificationRead: '#111111',
+  surfaceMemberCard: '#111111',
   onSurface: '#fcf9f2',
   onSurfaceVariant: '#A8A29E',
   inverseSurface: '#fcf9f2',
@@ -80,6 +112,13 @@ export function withAlpha(hex: string, alpha: number): string {
   const channel = Math.round(Math.min(Math.max(alpha, 0), 1) * 255)
   return `${hex.slice(0, 7)}${channel.toString(16).padStart(2, '0')}`
 }
+
+/** Font family names registered by `useFonts` in app/_layout.tsx. Each name is
+ * a single weight, so set `fontFamily` alone: adding `fontWeight` to a custom
+ * family makes Android fall back to the system font. */
+export const fonts = {
+  displaySemiBold: 'PlusJakartaSans_600SemiBold',
+} as const
 
 export const radii = {
   sm: 4,

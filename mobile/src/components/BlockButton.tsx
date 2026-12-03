@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { Ban } from 'lucide-react-native'
+import { ProhibitIcon } from 'phosphor-react-native'
 import { useAuth } from '../auth-context'
 import { useBlockUser, useIsBlocked, useUnblockUser } from '../features/moderation'
 import { radii } from '../lib/theme-tokens'
@@ -69,7 +69,7 @@ export function BlockButton({ targetUserId, targetName, fill, menuItem, onDialog
       error={confirmError}
       confirmTitle={dialogLabel}
       confirmLoadingTitle="Saving…"
-      confirmIcon={<Ban size={16} color={onAccent} strokeWidth={1.5} />}
+      confirmIcon={<ProhibitIcon size={16} color={onAccent} />}
       loading={pending}
       onConfirm={() => void handleConfirm()}
     />
@@ -94,7 +94,7 @@ export function BlockButton({ targetUserId, targetName, fill, menuItem, onDialog
             opacity: pending ? 0.6 : 1,
           }}
         >
-          <Ban size={18} color={t.onSurface} strokeWidth={1.5} />
+          <ProhibitIcon size={18} color={t.onSurface} />
           <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}>
             {label}
           </Text>
@@ -127,7 +127,7 @@ export function BlockButton({ targetUserId, targetName, fill, menuItem, onDialog
           opacity: pending ? 0.6 : 1,
         }}
       >
-        <Ban size={fill ? 16 : 14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+        <ProhibitIcon size={fill ? 16 : 14} color={t.onSurfaceVariant} />
         <Text
           style={{
             fontSize: fill ? 16 : 14,

@@ -1,6 +1,6 @@
 import type { RefObject } from 'react'
 import { Pressable, Text, View, type ViewInstance } from 'react-native'
-import { EyeOff } from 'lucide-react-native'
+import { EyeSlashIcon } from 'phosphor-react-native'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 
@@ -36,7 +36,7 @@ export function MutedPlaceholder({
         gap: 8,
       }}
     >
-      <EyeOff size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+      <EyeSlashIcon size={16} color={t.onSurfaceVariant} />
       <Text style={{ flex: 1, fontSize: 14, color: t.onSurfaceVariant }}>
         {kind === 'post'
           ? `Muted ${name}’s post`
@@ -82,7 +82,7 @@ export function MutedHideBar({
         gap: 8,
       }}
     >
-      <EyeOff size={16} color={t.onSurfaceVariant} strokeWidth={1.5} />
+      <EyeSlashIcon size={16} color={t.onSurfaceVariant} />
       <Text style={{ flex: 1, fontSize: 14, color: t.onSurfaceVariant }}>
         Showing muted {kind} from {name}.
       </Text>

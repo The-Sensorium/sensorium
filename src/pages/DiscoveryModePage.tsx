@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router'
 import { ArrowLeft, Loader2 } from 'lucide-react'
 import { useDocumentTitle } from '../lib/use-document-title'
 import { isMatchingMode, modeInfo } from '../lib/modes'
+import { isModeAvailable } from '../lib/mode-availability'
 import { useClustersByMode } from '../features/discovery'
 import { useMyClusters } from '../features/matching'
 import { ModePanel } from './discovery/ModePanel'
@@ -10,7 +11,7 @@ import { PublicClusterCard } from '../components/PublicClusterCard'
 export function DiscoveryModePage() {
   const { modeId } = useParams<{ modeId: string }>()
   const raw = modeId ?? ''
-  const mode = isMatchingMode(raw) ? raw : null
+  const mode = isMatchingMode(raw) && isModeAvailable(raw) ? raw : null
   const info = mode ? modeInfo(mode) : null
 
   const clusters = useClustersByMode(mode)

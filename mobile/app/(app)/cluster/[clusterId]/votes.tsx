@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
-import { ArrowRight, Hourglass, Tag, ThumbsDown, ThumbsUp, Users } from 'lucide-react-native'
+import { ArrowRightIcon, HourglassIcon, TagIcon, ThumbsDownIcon, ThumbsUpIcon, UsersIcon } from 'phosphor-react-native'
 import { useAuth } from '../../../../src/auth-context'
 import { useClusterMembers } from '../../../../src/features/matching'
 import { useCluster } from '../../../../src/features/introductions'
@@ -206,7 +206,7 @@ function VotesScreenContent() {
               <View
                 style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: withAlpha(t.errorContainer, 0.4), alignItems: 'center', justifyContent: 'center' }}
               >
-                <Users size={18} color={t.error} strokeWidth={1.5} />
+                <UsersIcon size={18} color={t.error} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}>
@@ -216,7 +216,7 @@ function VotesScreenContent() {
                   Put a member up for a community vote
                 </Text>
               </View>
-              <ArrowRight size={16} color={t.onSurfaceVariant} />
+              <ArrowRightIcon size={16} color={t.onSurfaceVariant} />
             </Pressable>
             ) : null}
             <Pressable
@@ -239,7 +239,7 @@ function VotesScreenContent() {
               <View
                 style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: t.surfaceContainer, alignItems: 'center', justifyContent: 'center' }}
               >
-                <Tag size={18} color={t.primary} strokeWidth={1.5} />
+                <TagIcon size={18} color={t.primary} />
               </View>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}>
@@ -249,7 +249,7 @@ function VotesScreenContent() {
                   Propose a new name for everyone
                 </Text>
               </View>
-              <ArrowRight size={16} color={t.onSurfaceVariant} />
+              <ArrowRightIcon size={16} color={t.onSurfaceVariant} />
             </Pressable>
           </View>
         </View>
@@ -410,7 +410,7 @@ function ReplacementBanner({
               {round.status === 'selecting_candidates' ? (
                 <ActivityIndicator size="small" color={onAccent} />
               ) : (
-                <Hourglass size={20} color={onAccent} strokeWidth={1.5} />
+                <HourglassIcon size={20} color={onAccent} />
               )}
           </View>
           <View style={{ flex: 1 }}>
@@ -484,7 +484,7 @@ function ActiveVoteCard({
           )}
         </Text>
         <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.surfaceContainer, borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 6, alignSelf: 'flex-start' }}>
-          <Hourglass size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+          <HourglassIcon size={14} color={t.onSurfaceVariant} />
           <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurfaceVariant }}>
             Ends in <CountdownTimer deadline={vote.closes_at} />
           </Text>
@@ -573,11 +573,11 @@ function PastVoteCard({
 
         <View style={{ marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <ThumbsUp size={14} color={yesColor} strokeWidth={2} />
+            <ThumbsUpIcon size={14} color={yesColor} weight="bold" />
             <Text style={{ fontSize: 12, fontWeight: '500', color: yesColor }}>{result?.yes ?? 0} yes</Text>
           </View>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <ThumbsDown size={14} color={t.error} strokeWidth={2} />
+            <ThumbsDownIcon size={14} color={t.error} weight="bold" />
             <Text style={{ fontSize: 12, fontWeight: '500', color: t.error }}>{result?.no ?? 0} no</Text>
           </View>
           <Text style={{ fontSize: 12, fontWeight: '500', color: t.onSurfaceVariant }}>{result?.cast ?? castCount}/{result?.quorum ?? '-'} cast</Text>

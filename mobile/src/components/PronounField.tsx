@@ -24,7 +24,7 @@ export function PronounField({ value, onChange }: { value: string; onChange: (v:
 
   return (
     <View style={{ marginBottom: spacing.gutter }}>
-      <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface, marginBottom: 6 }}>
+      <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', color: t.onSurfaceVariant, marginBottom: 6 }}>
         Pronouns
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
@@ -49,7 +49,7 @@ export function PronounField({ value, onChange }: { value: string; onChange: (v:
               }}
             >
               <Text
-                style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: active ? t.onPrimary : t.onSurface }}
+                style={{ fontSize: 14, lineHeight: 20, fontWeight: active ? '600' : '400', color: active ? t.onPrimary : t.onSurface }}
               >
                 {option}
               </Text>

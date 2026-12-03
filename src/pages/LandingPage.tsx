@@ -3,10 +3,10 @@ import { MessageSquareText, SlidersHorizontal, UserPlus } from 'lucide-react'
 import { useDocumentTitle } from '../lib/use-document-title'
 import { BrandMark } from '../components/BrandMark'
 import { FixedThemeToggle } from '../components/FixedThemeToggle'
-import { MATCHING_MODES } from '../lib/modes'
+import { AVAILABLE_MATCHING_MODES } from '../lib/mode-availability'
 
 const howItWorks = [
-  { step: '01', title: 'Choose How You Want to Match', body: 'Pick from birth date, location-based, or open matching modes.', icon: SlidersHorizontal },
+  { step: '01', title: 'Choose How You Want to Match', body: 'Pick from birth date, generation, or open matching modes.', icon: SlidersHorizontal },
   { step: '02', title: 'Join a Cluster', body: 'Enter a queue for the mode you choose. Your cluster forms when exactly eight people are ready.', icon: UserPlus },
   { step: '03', title: 'Complete Introductions', body: 'Introduce yourself with five questions, whenever you are ready, then come say hello to your cluster.', icon: MessageSquareText },
 ]
@@ -14,7 +14,7 @@ const howItWorks = [
 const faqs = [
   { q: 'What is a Cluster?', a: 'A lasting group of exactly eight people built around genuine connection.' },
   { q: 'Why exactly 8 people?', a: 'Small enough to feel intimate, large enough to stay alive when life gets busy.' },
-  { q: 'How does matching work, and can I choose how I\u2019m matched?', a: 'You choose the mode (birth date, location, or Open Mix) and join its queue.' },
+  { q: 'How does matching work, and can I choose how I\u2019m matched?', a: 'You choose the mode (birth date, generation, or Open Mix) and join its queue.' },
   { q: 'Can I be in more than one cluster at once?', a: 'Yes. Each mode forms its own independent cluster.' },
   { q: 'Can I leave a cluster?', a: 'Anytime. A replacement process finds a new member.' },
 ]
@@ -77,7 +77,7 @@ export function LandingPage() {
       <section className="mx-auto max-w-6xl px-6 py-16">
         <h2 className="text-3xl font-semibold">Cluster Types</h2>
         <ul className="mt-8 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-          {MATCHING_MODES.map((c) => (
+          {AVAILABLE_MATCHING_MODES.map((c) => (
             <li key={c.value} className="rounded-2xl border border-outline-variant/60 bg-surface-lowest p-6 shadow-soft">
               <c.icon className="h-5 w-5 text-primary" strokeWidth={1.5} aria-hidden />
               <h3 className="mt-3 font-display text-lg font-semibold">{c.label}</h3>

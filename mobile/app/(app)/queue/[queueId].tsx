@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Link, router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft } from 'lucide-react-native'
+import { ArrowLeftIcon } from 'phosphor-react-native'
 import { useMyQueueKeys, useMyQueueStatus, useLeaveQueue } from '../../../src/features/matching'
 import { modeInfo, isMatchingMode } from '../../../src/lib/modes'
 import { toErrorMessage } from '../../../src/lib/error'
@@ -56,7 +56,7 @@ export default function QueueScreen() {
           hitSlop={8}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 12, minHeight: 48, alignSelf: 'flex-start', marginBottom: 8 }}
         >
-          <ArrowLeft size={18} color={t.primary} strokeWidth={2} />
+          <ArrowLeftIcon size={18} color={t.primary} weight="bold" />
           <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: t.primary }}>Back</Text>
         </Pressable>
         <Card>
@@ -83,7 +83,7 @@ export default function QueueScreen() {
           hitSlop={8}
           style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 12, minHeight: 48, alignSelf: 'flex-start', marginBottom: 8 }}
         >
-          <ArrowLeft size={18} color={t.primary} strokeWidth={2} />
+          <ArrowLeftIcon size={18} color={t.primary} weight="bold" />
           <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: t.primary }}>Back</Text>
         </Pressable>
         <Card>
@@ -131,7 +131,7 @@ export default function QueueScreen() {
         hitSlop={12}
         style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingVertical: 8, paddingRight: 16, marginBottom: 16 }}
       >
-        <ArrowLeft size={18} color={t.primary} strokeWidth={2} />
+        <ArrowLeftIcon size={18} color={t.primary} weight="bold" />
         <Text style={{ fontSize: 15, fontWeight: '600', color: t.primary }}>
           Back
         </Text>
@@ -139,7 +139,7 @@ export default function QueueScreen() {
 
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Icon size={14} color={t.primary} strokeWidth={1.5} />
+          <Icon size={14} color={t.primary} />
           <Text style={{ fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, color: t.primary }}>
             {info.label}
           </Text>

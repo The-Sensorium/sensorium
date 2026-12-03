@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native'
 import { Link } from 'expo-router'
-import { Clock } from 'lucide-react-native'
+import { ClockIcon } from 'phosphor-react-native'
 import { radii } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
 import { useClusterOnAccent } from '../../lib/cluster-theme'
@@ -31,7 +31,7 @@ export function CreatedPendingGate({
           justifyContent: 'center',
         }}
       >
-        <Clock size={24} color={t.onSurfaceVariant} strokeWidth={1.5} />
+        <ClockIcon size={24} color={t.onSurfaceVariant} />
       </View>
       <Text style={{ marginTop: 16, fontSize: 20, fontWeight: '600', color: t.onSurface }}>
         Waiting for members

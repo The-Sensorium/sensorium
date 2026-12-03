@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native'
 import { Link } from 'expo-router'
-import { Archive, CalendarDays, Check, CircleCheck, Hourglass, Users } from 'lucide-react-native'
+import { ArchiveIcon, CalendarDotsIcon, CheckCircleIcon, CheckIcon, HourglassIcon, UsersIcon } from 'phosphor-react-native'
 import type { ClusterTile } from '../features/discovery'
 import { modeInfo } from '../lib/modes'
 import { radii, shadowShape } from '../lib/theme-tokens'
@@ -15,9 +15,9 @@ const formedFormatter = new Intl.DateTimeFormat(undefined, {
 })
 
 const statusMeta = {
-  active: { icon: CircleCheck, label: 'Active', palette: 'green' as const },
-  introductions: { icon: Hourglass, label: 'Introductions in progress', palette: 'amber' as const },
-  archived: { icon: Archive, label: 'Archived', palette: null },
+  active: { icon: CheckCircleIcon, label: 'Active', palette: 'green' as const },
+  introductions: { icon: HourglassIcon, label: 'Introductions in progress', palette: 'amber' as const },
+  archived: { icon: ArchiveIcon, label: 'Archived', palette: null },
 } as const
 
 export function PublicClusterCard({
@@ -42,7 +42,7 @@ export function PublicClusterCard({
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12 }}>
         <View style={{ flex: 1 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Icon size={14} color={t.primary} strokeWidth={1.5} />
+            <Icon size={14} color={t.primary} />
             <Text
               style={{
                 fontSize: 12,
@@ -78,7 +78,7 @@ export function PublicClusterCard({
               alignSelf: 'flex-start',
             }}
           >
-            <Users size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <UsersIcon size={14} color={t.onSurfaceVariant} />
             <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurfaceVariant }}>
               {cluster.member_count} members
             </Text>
@@ -96,7 +96,7 @@ export function PublicClusterCard({
                 flexShrink: 0,
               }}
             >
-              <Check size={14} color={t.primary} strokeWidth={2} />
+              <CheckIcon size={14} color={t.primary} weight="bold" />
               <Text style={{ fontSize: 12, fontWeight: '600', color: t.primary }}>
                 Your cluster
               </Text>
@@ -106,11 +106,11 @@ export function PublicClusterCard({
       </View>
       <View style={{ marginTop: 12, gap: 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <StatusIcon size={16} color={statusColor} strokeWidth={1.5} />
+          <StatusIcon size={16} color={statusColor} />
           <Text style={{ fontSize: 14, color: statusColor }}>{status.label}</Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <CalendarDays size={14} color={t.onSurfaceVariant} strokeWidth={1.5} />
+          <CalendarDotsIcon size={14} color={t.onSurfaceVariant} />
           <Text style={{ fontSize: 12, color: t.onSurfaceVariant }}>
             Formed {formedFormatter.format(new Date(cluster.created_at))}
           </Text>

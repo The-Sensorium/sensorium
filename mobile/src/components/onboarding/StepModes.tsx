@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native'
-import { Check } from 'lucide-react-native'
-import { MATCHING_MODES, type MatchingMode } from '../../lib/modes'
+import { CheckIcon } from 'phosphor-react-native'
+import type { MatchingMode } from '../../lib/modes'
+import { AVAILABLE_MATCHING_MODES } from '../../lib/mode-availability'
 import type { OnboardingDraft } from '../../lib/onboarding-draft'
 import { radii } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
@@ -31,7 +32,7 @@ export function StepModes({
       <Text style={{ marginTop: 4, fontSize: 14, color: t.onSurfaceVariant, marginBottom: 16 }}>
         Pick at least one. Each mode forms its own independent cluster.
       </Text>
-      {MATCHING_MODES.map((mode) => {
+      {AVAILABLE_MATCHING_MODES.map((mode) => {
         const active = draft.selectedModes.includes(mode.value)
         const Icon = mode.icon
         return (
@@ -66,7 +67,7 @@ export function StepModes({
                 justifyContent: 'center',
               }}
             >
-              {active ? <Check size={16} color={t.onPrimary} strokeWidth={2} /> : null}
+              {active ? <CheckIcon size={16} color={t.onPrimary} weight="bold" /> : null}
             </View>
             <View
               style={{
@@ -78,7 +79,7 @@ export function StepModes({
                 justifyContent: 'center',
               }}
             >
-              <Icon size={20} color={t.primary} strokeWidth={1.5} />
+              <Icon size={20} color={t.primary} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>

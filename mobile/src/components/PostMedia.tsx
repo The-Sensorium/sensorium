@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Image as RNImage, Pressable, Text, View } from 'react-native'
 import { Image } from 'expo-image'
-import { Expand } from 'lucide-react-native'
+import { ArrowsOutIcon } from 'phosphor-react-native'
 import { usePostImageUrl } from '../features/posts'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
@@ -85,7 +85,7 @@ export function PostMedia({
           width: '100%',
           height: compact ? 176 : 300,
           borderRadius: radii.xl,
-          backgroundColor: t.surfaceContainer,
+          backgroundColor: t.surfaceHigh,
         }}
       />
     )
@@ -107,14 +107,14 @@ export function PostMedia({
                   width: '100%',
                   aspectRatio: previewAspect,
                   borderRadius: radii.xl,
-                  backgroundColor: t.surfaceContainer,
+                  backgroundColor: t.surfaceHigh,
                 }
               : {
                   marginTop: 12,
                   width: '100%',
                   height: compact ? 176 : 300,
                   borderRadius: radii.xl,
-                  backgroundColor: t.surfaceContainer,
+                  backgroundColor: t.surfaceHigh,
                 }
           }
           contentFit={tall ? 'cover' : 'contain'}
@@ -141,7 +141,7 @@ export function PostMedia({
               paddingVertical: 6,
             }}
           >
-            <Expand size={12} color="#fff" strokeWidth={2} />
+            <ArrowsOutIcon size={12} color="#fff" weight="bold" />
             <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: '#fff' }}>Full image</Text>
           </View>
         ) : null}

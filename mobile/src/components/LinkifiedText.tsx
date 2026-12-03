@@ -1,4 +1,4 @@
-import { Text, Linking } from 'react-native'
+import { Text, Linking, type TextProps } from 'react-native'
 import { parseLinks } from '../lib/links'
 import { useTheme } from '../lib/use-theme'
 
@@ -11,6 +11,8 @@ export function LinkifiedText({
   linkColor,
   numberOfLines,
   italic = false,
+  onTextLayout,
+  hiddenFromAccessibility = false,
 }: {
   text: string
   fontSize?: number
@@ -19,6 +21,9 @@ export function LinkifiedText({
   linkColor?: string
   numberOfLines?: number
   italic?: boolean
+  onTextLayout?: TextProps['onTextLayout']
+  /** For off-screen measuring copies that must not be read or focused. */
+  hiddenFromAccessibility?: boolean
 }) {
   const t = useTheme()
   const bodyColor = color ?? t.onSurface
@@ -27,6 +32,9 @@ export function LinkifiedText({
     <Text
       style={{ fontSize, lineHeight, color: bodyColor, fontStyle: italic ? 'italic' : 'normal' }}
       numberOfLines={numberOfLines}
+      onTextLayout={onTextLayout}
+      accessible={hiddenFromAccessibility ? false : undefined}
+      aria-hidden={hiddenFromAccessibility || undefined}
     >
       {parts.map((part, i) =>
         part.type === 'text' ? (

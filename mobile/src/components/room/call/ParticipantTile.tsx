@@ -1,7 +1,7 @@
 import { Text, View, type ViewStyle } from 'react-native'
 import { VideoTrack, isTrackReference } from '@livekit/react-native'
 import type { TrackReferenceOrPlaceholder } from '@livekit/react-native'
-import { MicOff } from 'lucide-react-native'
+import { MicrophoneSlashIcon } from 'phosphor-react-native'
 import { Avatar } from '../../Avatar'
 import { radii } from '../../../lib/theme-tokens'
 import { useTheme } from '../../../lib/use-theme'
@@ -64,7 +64,7 @@ export function ParticipantTile({ trackRef, speaking, style }: ParticipantTilePr
           {name}
         </Text>
         {!participant.isMicrophoneEnabled ? (
-          <MicOff size={14} color="#fff" strokeWidth={1.5} />
+          <MicrophoneSlashIcon size={14} color="#fff" />
         ) : null}
       </View>
     </View>

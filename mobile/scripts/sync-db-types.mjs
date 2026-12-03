@@ -23,7 +23,7 @@ function short(path) {
 }
 
 planCopy(from('database.types.ts'), to('database.types.ts'))
-for (const f of ['countries.ts', 'constants.ts', 'error.ts', 'utils.ts', 'query-retry.ts', 'timezones.ts', 'links.ts', 'profile-missing.ts', 'audio-format.ts', 'audio-waveform.ts']) {
+for (const f of ['countries.ts', 'constants.ts', 'error.ts', 'utils.ts', 'query-retry.ts', 'timezones.ts', 'links.ts', 'profile-missing.ts', 'audio-format.ts', 'audio-waveform.ts', 'mode-availability.ts']) {
   planCopy(from(f), to(f))
 }
 // NOTE: mobile/src/features/voice-notes.ts is a mobile-maintained fork: the
@@ -219,7 +219,29 @@ for (const { file, anchor, replacement } of rnUploads) {
   if (web.includes('sm?.webp?.url ??')) throw new Error('gifs webp->gif transform failed')
   planWrite(join(root, 'mobile', 'src', 'features', 'gifs.ts'), web)
 }
-let modes = readFileSync(from('modes.ts'), 'utf8').replaceAll("from 'lucide-react'", "from 'lucide-react-native'")
+// Web draws mode icons with Lucide; mobile uses Phosphor, so the import and
+// each `icon:` reference are rewritten to the matching Phosphor glyph.
+const MODE_ICONS = {
+  Cake: 'CakeIcon',
+  CalendarCheck: 'CalendarCheckIcon',
+  CalendarDays: 'CalendarDotsIcon',
+  MapPin: 'MapPinIcon',
+  Shuffle: 'ShuffleIcon',
+  Users: 'UsersIcon',
+}
+let modes = readFileSync(from('modes.ts'), 'utf8')
+const modesImport = /^import \{([^}]*)\} from 'lucide-react'$/m.exec(modes)
+if (!modesImport) throw new Error('modes transform failed: lucide import not found')
+const modeIconNames = modesImport[1].split(',').map((s) => s.trim()).filter(Boolean)
+for (const name of modeIconNames) {
+  if (!MODE_ICONS[name]) throw new Error(`modes transform failed: no Phosphor icon for ${name}`)
+}
+modes = modes
+  .replace(modesImport[0], `import { ${modeIconNames.map((n) => MODE_ICONS[n]).sort().join(', ')} } from 'phosphor-react-native'`)
+  .replace("import type { LucideIcon } from 'lucide-react'", "import type { Icon as PhosphorIcon } from 'phosphor-react-native'")
+  .replaceAll('LucideIcon', 'PhosphorIcon')
+  .replace(/icon: (\w+) \}/g, (m, name) => (MODE_ICONS[name] ? `icon: ${MODE_ICONS[name]} }` : m))
+if (modes.includes('lucide')) throw new Error('modes transform failed: lucide reference left')
 planWrite(to('modes.ts'), modes)
 let geo = readFileSync(from('geo.ts'), 'utf8')
   .replace(

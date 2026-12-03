@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
-import { CheckCircle2 } from 'lucide-react-native'
+import { CheckCircleIcon } from 'phosphor-react-native'
 import { useAuth } from '../auth-context'
 import { Modal } from './Modal'
 import { REPORT_REASONS, useBlockUser, useIsBlocked, useIsMuted, useMuteUser, useReportMember, type ReportReason } from '../features/moderation'
@@ -101,7 +101,7 @@ export function ReportModal({
     <Modal open={open} onClose={onClose} title={title} bottomOffset={submitOffset}>
       {submitted ? (
         <View style={{ marginTop: 16, alignItems: 'center', gap: 8, padding: 16 }}>
-          <CheckCircle2 size={32} color={t.primary} strokeWidth={1.5} />
+          <CheckCircleIcon size={32} color={t.primary} />
           <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>
             Report submitted
           </Text>

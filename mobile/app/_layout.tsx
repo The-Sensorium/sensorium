@@ -3,6 +3,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider, Stack, useSegments } from 'expo
 import * as Linking from 'expo-linking'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
+import * as SystemUI from 'expo-system-ui'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { KeyboardProvider } from 'react-native-keyboard-controller'
@@ -120,8 +121,13 @@ function ThemedNavigator({ children }: { children: ReactNode }) {
   return <ThemeProvider value={theme}>{children}</ThemeProvider>
 }
 
+// The Android window shows through the transparent system bars, so it must
+// follow the theme or a white band appears above and below the app.
 function ThemedStatusBar() {
   const scheme = useResolvedScheme()
+  useEffect(() => {
+    void SystemUI.setBackgroundColorAsync(scheme === 'dark' ? darkColors.background : colors.background)
+  }, [scheme])
   return <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
 }
 

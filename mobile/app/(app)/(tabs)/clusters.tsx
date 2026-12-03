@@ -1,10 +1,11 @@
 import { Pressable, Text, View } from 'react-native'
 import { Link, router } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowRight, Plus, Users } from 'lucide-react-native'
-import type { LucideIcon } from 'lucide-react-native'
+import { ArrowRightIcon, PlusIcon, UsersIcon } from 'phosphor-react-native'
+import type { Icon as PhosphorIcon } from 'phosphor-react-native'
+
 import { CLUSTER_SIZE } from '../../../src/lib/constants'
-import { MATCHING_MODES } from '../../../src/lib/modes'
+import { AVAILABLE_MATCHING_MODES } from '../../../src/lib/mode-availability'
 import { usePublicClusterCounts } from '../../../src/features/discovery'
 import { useMyQueueStatus, useMyClusters, type MyCluster } from '../../../src/features/matching'
 import { isPendingCreated } from '../../../src/features/created-clusters'
@@ -12,7 +13,7 @@ import { radii } from '../../../src/lib/theme-tokens'
 import { useTheme } from '../../../src/lib/use-theme'
 import { Card, ErrorText, LoadingView, Screen } from '../../../src/components/ui'
 import { usePullToRefresh } from '../../../src/lib/use-pull-to-refresh'
-import { MemberClusterCard } from '../../../src/components/ClusterCard'
+import { ClusterCard } from '../../../src/components/ClusterCard'
 import { useUnreadChatCounts } from '../../../src/features/notifications'
 
 export default function ClustersScreen() {
@@ -48,14 +49,14 @@ export default function ClustersScreen() {
               gap: 8,
               backgroundColor: t.primary,
               borderRadius: radii.pill,
-              paddingHorizontal: 16,
-              paddingVertical: 14,
+              paddingHorizontal: 18,
+              paddingVertical: 12,
               minHeight: 48,
               alignSelf: 'flex-start',
             }}
           >
-            <Plus size={16} color={t.onPrimary} strokeWidth={2} />
-            <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onPrimary }}>
+            <PlusIcon size={16} color={t.onPrimary} weight="bold" />
+            <Text style={{ fontSize: 15, lineHeight: 20, fontWeight: '600', color: t.onPrimary }}>
               Create a cluster
             </Text>
           </Pressable>
@@ -74,7 +75,7 @@ export default function ClustersScreen() {
       ) : (clusters.data ?? []).length === 0 ? (
         <Card plain>
           <View style={{ alignItems: 'center', padding: 16 }}>
-            <Users size={24} color={t.onSurfaceVariant} strokeWidth={1.5} />
+            <UsersIcon size={24} color={t.onSurfaceVariant} />
             <Text style={{ marginTop: 12, fontSize: 14, lineHeight: 20, textAlign: 'center', color: t.onSurfaceVariant }}>
               No clusters yet. Join a matching mode below and you’ll be matched with{' '}
               {CLUSTER_SIZE - 1} people.
@@ -88,7 +89,7 @@ export default function ClustersScreen() {
       <Text style={{ fontSize: 20, lineHeight: 28, fontWeight: '600', color: t.onSurface, marginTop: 24, marginBottom: 12 }}>
         Find a match
       </Text>
-      {MATCHING_MODES.map((mode) => (
+      {AVAILABLE_MATCHING_MODES.map((mode) => (
         <ModeTile
           key={mode.value}
           value={mode.value}
@@ -115,14 +116,14 @@ function ClusterList({
   return (
     <View>
       {pending.map((item) => (
-        <MemberClusterCard
+        <ClusterCard
           key={item.cluster.id}
           item={item}
           unreadCount={unreadByCluster.get(item.cluster.id) ?? 0}
         />
       ))}
       {active.map((item) => (
-        <MemberClusterCard
+        <ClusterCard
           key={item.cluster.id}
           item={item}
           unreadCount={unreadByCluster.get(item.cluster.id) ?? 0}
@@ -143,7 +144,7 @@ function ModeTile({
   value: string
   label: string
   detail: string
-  icon: LucideIcon
+  icon: PhosphorIcon
   count: number | undefined
   status: { cluster_id: string | null; joined: boolean; waiting: number } | undefined
 }) {
@@ -159,17 +160,17 @@ function ModeTile({
   return (
     <Link href={{ pathname: '/mode/[modeId]', params: { modeId: value } }} asChild>
       <Pressable
-        style={{ backgroundColor: t.surfaceContainer, borderRadius: radii.xl, padding: 16, marginBottom: 16 }}
+        style={{ backgroundColor: t.surfaceCard, borderRadius: radii.xl, padding: 16, marginBottom: 16 }}
       >
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>
-            <Icon size={20} color={t.primary} strokeWidth={1.5} />
+            <Icon size={20} color={t.primary} />
             <Text style={{ fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, color: t.primary }}>
               {label}
             </Text>
           </View>
           <View
-            style={{ backgroundColor: t.surfaceLowest, borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 6 }}
+            style={{ backgroundColor: t.cardAction, borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 6 }}
           >
             <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurfaceVariant }}>
               {count === undefined ? '…' : `${count} ${count === 1 ? 'cluster' : 'clusters'}`}
@@ -179,7 +180,7 @@ function ModeTile({
         <Text style={{ marginTop: 8, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>{detail}</Text>
         <View style={{ marginTop: 16, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurfaceVariant }}>{stateLine}</Text>
-          <ArrowRight size={16} color={t.onSurfaceVariant} strokeWidth={2} />
+          <ArrowRightIcon size={16} color={t.onSurfaceVariant} weight="bold" />
         </View>
       </Pressable>
     </Link>

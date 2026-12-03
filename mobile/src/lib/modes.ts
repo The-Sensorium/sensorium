@@ -1,5 +1,5 @@
-import { Cake, CalendarCheck, CalendarDays, MapPin, Shuffle, Users } from 'lucide-react-native'
-import type { LucideIcon } from 'lucide-react-native'
+import { CakeIcon, CalendarCheckIcon, CalendarDotsIcon, MapPinIcon, ShuffleIcon, UsersIcon } from 'phosphor-react-native'
+import type { Icon as PhosphorIcon } from 'phosphor-react-native'
 
 /** Mirrors the `matching_mode` enum in 001_enums.sql (+ 0131 open_mix, + 0146 generation).
  * `birth_month` stays in the union as deprecated: the Postgres value is retained
@@ -19,16 +19,16 @@ export interface ModeInfo {
   value: MatchingMode
   label: string
   detail: string
-  icon: LucideIcon
+  icon: PhosphorIcon
 }
 
 export const MATCHING_MODES: ModeInfo[] = [
-  { value: 'exact_birthdate', label: 'Exact Birthdate', detail: 'Born on the same day, month, and year', icon: Cake },
-  { value: 'birth_year_month', label: 'Birth Year + Month', detail: 'Born in the same month and year', icon: CalendarDays },
-  { value: 'birth_year', label: 'Birth Year', detail: 'Born in the same year, any month', icon: CalendarCheck },
-  { value: 'generation', label: 'Generation', detail: 'Born within the same 5 years', icon: Users },
-  { value: 'local', label: 'Local Radius', detail: 'Within a radius you choose', icon: MapPin },
-  { value: 'open_mix', label: 'Open Mix', detail: 'First 8 in, no location filter, optional age prefs', icon: Shuffle },
+  { value: 'exact_birthdate', label: 'Exact Birthdate', detail: 'Born on the same day, month, and year', icon: CakeIcon },
+  { value: 'birth_year_month', label: 'Birth Year + Month', detail: 'Born in the same month and year', icon: CalendarDotsIcon },
+  { value: 'birth_year', label: 'Birth Year', detail: 'Born in the same year, any month', icon: CalendarCheckIcon },
+  { value: 'generation', label: 'Generation', detail: 'Born within the same 5 years', icon: UsersIcon },
+  { value: 'local', label: 'Local Radius', detail: 'Within a radius you choose', icon: MapPinIcon },
+  { value: 'open_mix', label: 'Open Mix', detail: 'First 8 in, no location filter, optional age prefs', icon: ShuffleIcon },
 ]
 
 export function modeInfo(value: MatchingMode): ModeInfo {
