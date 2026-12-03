@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Image as RNImage, Pressable, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Image } from 'expo-image'
 import { ArrowsOutIcon } from 'phosphor-react-native'
 import { usePostImageUrl } from '../features/posts'
@@ -7,13 +7,16 @@ import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { ZoomableImage } from './ZoomableImage'
 
-/** Feed portrait ceiling (Instagram 4:5 standard): taller images are center-
- * cropped in the preview and open full-size on tap, so one long screenshot
- * cannot push the rest of the feed off screen. */
+/** Every feed card frames its media at this one ratio, so cards keep a steady
+ * rhythm whatever was uploaded. The image is shown whole inside it (never
+ * cropped or magnified) over a blurred copy of itself. */
+const FEED_MEDIA_ASPECT = 1
+/** Portrait ceiling on the post page (Instagram 4:5 standard): taller images
+ * are center-cropped in the preview and open full-size on tap. */
 const MAX_PORTRAIT_ASPECT = 4 / 5
-/** Never cover-crop a source narrower than this: magnifying a small image
- * into the 4:5 crop looks softer than showing the whole frame. Needs roughly
- * 2x the ~350pt card width for retina sharpness. */
+/** On the post page, never cover-crop a source narrower than this: magnifying
+ * a small image into the crop looks softer than showing the whole frame.
+ * Needs roughly 2x the ~350pt card width for retina sharpness. */
 const MIN_COVER_WIDTH = 700
 
 export function PostMedia({
@@ -34,32 +37,29 @@ export function PostMedia({
   const { data: signedUrl, isFetched: imageUrlFetched, isPaused: imageUrlPaused } = imageQuery
   const src = gifUrl ?? signedUrl ?? null
   const [open, setOpen] = useState(false)
-  const [aspect, setAspect] = useState<number | null>(null)
-  const [sourceWidth, setSourceWidth] = useState(0)
-  const [sizingFailed, setSizingFailed] = useState(false)
+  const [source, setSource] = useState<{ src: string; width: number; height: number } | null>(null)
+  const [sizingFailed, setSizingFailed] = useState<string | null>(null)
 
+  // The post page shows the natural shape, so it measures first. It measures
+  // through expo-image's own loader, which caches the download the rendered
+  // Image then reuses, instead of fetching the file a second time.
   useEffect(() => {
-    setAspect(null)
-    setSourceWidth(0)
-    setSizingFailed(false)
-    if (!src) return
+    if (compact || !src) return
     let live = true
-    RNImage.getSize(
-      src,
-      (width, height) => {
-        if (live && width > 0 && height > 0) {
-          setAspect(width / height)
-          setSourceWidth(width)
-        }
-      },
-      () => {
-        if (live) setSizingFailed(true)
-      },
-    )
+    Image.loadAsync(src)
+      .then((ref) => {
+        const { width, height } = ref
+        ref.release()
+        if (live && width > 0 && height > 0) setSource({ src, width, height })
+        else if (live) setSizingFailed(src)
+      })
+      .catch(() => {
+        if (live) setSizingFailed(src)
+      })
     return () => {
       live = false
     }
-  }, [src])
+  }, [compact, src])
 
   // A stored image whose signed URL never arrives has no src to load, so it
   // would otherwise hold back the progressive feed forever. Release the next
@@ -68,62 +68,94 @@ export function PostMedia({
     if (imageUrl && !src && (imageUrlFetched || imageUrlPaused)) onReady?.()
   }, [imageUrl, src, imageUrlFetched, imageUrlPaused, onReady])
 
-  if (!src) return null
+  const fallbackHeight = 300
 
-  const tall = aspect !== null && aspect < MAX_PORTRAIT_ASPECT && sourceWidth >= MIN_COVER_WIDTH
-  const previewAspect = tall ? MAX_PORTRAIT_ASPECT : aspect
+  if (!src) {
+    return imageUrl && !imageUrlFetched && !imageUrlPaused ? (
+      <MediaPlaceholder compact={compact} height={fallbackHeight} />
+    ) : null
+  }
 
-  // Reserve space while measuring so the image mounts once at its final
-  // size. Mounting it first in the small fallback box lets the native
-  // decoder cache a low-res bitmap that gets upscaled after the layout
-  // jumps to the measured aspect (blurry feed previews).
-  if (!previewAspect && !sizingFailed) {
+
+
+  if (compact) {
     return (
-      <View
-        style={{
-          marginTop: 12,
-          width: '100%',
-          height: compact ? 176 : 300,
-          borderRadius: radii.xl,
-          backgroundColor: t.surfaceHigh,
-        }}
-      />
+      <>
+        <Pressable onPress={() => setOpen(true)} accessibilityLabel="View image full size">
+          <View
+            style={{
+              marginTop: 12,
+              width: '100%',
+              aspectRatio: FEED_MEDIA_ASPECT,
+              borderRadius: radii.xl,
+              overflow: 'hidden',
+              backgroundColor: t.surfaceHigh,
+            }}
+          >
+            <Image
+              source={{ uri: src }}
+              accessible={false}
+              style={[StyleSheet.absoluteFill, { opacity: 0.6 }]}
+              contentFit="cover"
+              blurRadius={30}
+              cachePolicy="memory-disk"
+              transition={200}
+            />
+            <Image
+              source={{ uri: src }}
+              accessibilityLabel={alt ?? 'Shared media'}
+              style={StyleSheet.absoluteFill}
+              contentFit="contain"
+              cachePolicy="memory-disk"
+              transition={200}
+              onLoad={() => onReady?.()}
+              onError={() => onReady?.()}
+            />
+          </View>
+        </Pressable>
+        <ZoomableImage
+          uri={src}
+          accessibilityLabel={alt ?? 'Shared media'}
+          open={open}
+          onClose={() => setOpen(false)}
+        />
+      </>
     )
   }
+
+  const known = source?.src === src ? source : null
+  const sourceAspect = known ? known.width / known.height : null
+  const smallSource = known !== null && known.width < MIN_COVER_WIDTH
+  const cropped = sourceAspect !== null && sourceAspect < MAX_PORTRAIT_ASPECT && !smallSource
+  const frameAspect = cropped ? MAX_PORTRAIT_ASPECT : sourceAspect
+  // Reserve space while measuring so the image mounts once at its final
+  // size. Mounting it first in a fallback box lets the native decoder cache
+  // a low-res bitmap that gets upscaled after the layout jumps (blur).
+  if (!frameAspect && sizingFailed !== src) return <MediaPlaceholder height={fallbackHeight} />
 
   return (
     <>
       <Pressable
         onPress={() => setOpen(true)}
-        accessibilityLabel={tall ? 'Long image, tap to view full size' : 'View image full size'}
+        accessibilityLabel={cropped ? 'Long image, tap to view full size' : 'View image full size'}
       >
         <Image
           source={{ uri: src }}
           accessibilityLabel={alt ?? 'Shared media'}
-          style={
-            previewAspect
-              ? {
-                  marginTop: 12,
-                  width: '100%',
-                  aspectRatio: previewAspect,
-                  borderRadius: radii.xl,
-                  backgroundColor: t.surfaceHigh,
-                }
-              : {
-                  marginTop: 12,
-                  width: '100%',
-                  height: compact ? 176 : 300,
-                  borderRadius: radii.xl,
-                  backgroundColor: t.surfaceHigh,
-                }
-          }
-          contentFit={tall ? 'cover' : 'contain'}
+          style={{
+            marginTop: 12,
+            width: '100%',
+            ...(frameAspect ? { aspectRatio: frameAspect } : { height: fallbackHeight }),
+            borderRadius: radii.xl,
+            backgroundColor: t.surfaceHigh,
+          }}
+          contentFit={cropped ? 'cover' : 'contain'}
           cachePolicy="memory-disk"
           transition={200}
           onLoad={() => onReady?.()}
           onError={() => onReady?.()}
         />
-        {tall ? (
+        {cropped ? (
           <View
             accessible={false}
             style={{
@@ -153,5 +185,20 @@ export function PostMedia({
         onClose={() => setOpen(false)}
       />
     </>
+  )
+}
+
+function MediaPlaceholder({ compact, height }: { compact?: boolean; height: number }) {
+  const t = useTheme()
+  return (
+    <View
+      style={{
+        marginTop: 12,
+        width: '100%',
+        ...(compact ? { aspectRatio: FEED_MEDIA_ASPECT } : { height }),
+        borderRadius: radii.xl,
+        backgroundColor: t.surfaceHigh,
+      }}
+    />
   )
 }

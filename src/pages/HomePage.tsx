@@ -7,6 +7,8 @@ import {
   useMyClusters,
   useClusterMembers,
   useLatestClusterFormed,
+  useMyQueueStatus,
+  type MatchingStatus,
   type MyCluster,
 } from '../features/matching'
 import { useCluster } from '../features/introductions'
@@ -19,8 +21,9 @@ import { ClusterCard } from '../components/ClusterCard'
 import { Modal } from '../components/Modal'
 import { useUnreadChatCounts } from '../features/notifications'
 import { toErrorMessage } from '../lib/error'
-import type { MatchingMode } from '../lib/modes'
-import { isModeAvailable } from '../lib/mode-availability'
+import { CLUSTER_SIZE } from '../lib/constants'
+import { modeInfo, type MatchingMode } from '../lib/modes'
+import { isModeAvailable, waitingQueues } from '../lib/mode-availability'
 
 const ALL_GET_STARTED_STEPS: { to: string; title: string; desc: string; mode?: MatchingMode }[] = [
   {
@@ -57,6 +60,8 @@ export function HomePage() {
   const navigate = useNavigate()
   const clusters = useMyClusters()
   const formed = useLatestClusterFormed()
+  const queueStatus = useMyQueueStatus()
+  const queues = waitingQueues(queueStatus.data)
   const formedClusterId = formed.data?.cluster_id ?? null
   const formedMembers = useClusterMembers(formedClusterId, formed.data !== null)
   const formedCluster = useCluster(formedClusterId, formed.data !== null)
@@ -88,14 +93,20 @@ export function HomePage() {
 
   // Gate list freshness on isPending so retry backoff and offline pauses keep
   // skeletons instead of flashing the get-started steps at existing users.
-  // formed is included: isFresh depends on formed.data.
-  const loading = clusters.isPending || invitations.isPending || formed.isPending
+  // formed and the queue status are included: isFresh depends on both. A
+  // failed queue status only hides the queue list; it is not a list error.
+  const loading =
+    clusters.isPending ||
+    invitations.isPending ||
+    formed.isPending ||
+    (queueStatus.isPending && !queueStatus.isError)
   const hasClusters = (clusters.data?.length ?? 0) > 0
   const hasInvites = (invitations.data?.length ?? 0) > 0
   // Never mistake a list fetch error for a fresh account: errors show the
   // listError banner below, not the get-started steps.
   const listFailed = clusters.isError || invitations.isError || formed.isError
-  const isFresh = !loading && !listFailed && !hasClusters && !hasInvites && !formed.data
+  const hasQueues = queues.length > 0
+  const isFresh = !loading && !listFailed && !hasClusters && !hasInvites && !formed.data && !hasQueues
   const listError =
     (clusters.isError ? 'Couldn’t load your clusters.' : '') ||
     (invitations.isError ? 'Couldn’t load your invitations.' : '') ||
@@ -244,6 +255,8 @@ export function HomePage() {
         hasClusters && <YourClusters clusters={clusters.data ?? []} />
       )}
 
+      {!loading && hasQueues && <InQueue queues={queues} />}
+
       <Modal
         open={confirmDecline !== null}
         onClose={() => setConfirmDeclineId(null)}
@@ -345,6 +358,54 @@ function YourClusters({ clusters }: { clusters: MyCluster[] }) {
             unreadCount={unreadByCluster.get(item.cluster.id) ?? 0}
           />
         ))}
+      </div>
+    </section>
+  )
+}
+
+function InQueue({ queues }: { queues: MatchingStatus[] }) {
+  return (
+    <section aria-labelledby="home-in-queue" className="space-y-4">
+      <h2 id="home-in-queue" className="font-display text-xl font-semibold text-on-surface">
+        In queue
+      </h2>
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {queues.map((q) => {
+          const { label, icon: Icon } = modeInfo(q.mode)
+          const waiting = Math.min(q.waiting, CLUSTER_SIZE)
+          return (
+            <Link
+              key={q.mode}
+              to={`/discovery/${q.mode}`}
+              data-e2e="home-queue-row"
+              className="group block min-w-0 rounded-2xl border border-outline-variant bg-surface-container p-5 shadow-soft transition-colors hover:border-outline hover:bg-surface-high focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <span className="flex min-w-0 items-center gap-3">
+                  <Icon className="h-5 w-5 shrink-0 text-primary" strokeWidth={1.5} aria-hidden />
+                  <span className="truncate text-sm font-semibold text-on-surface">{label}</span>
+                </span>
+                <ArrowRight
+                  className="h-4 w-4 shrink-0 text-primary transition-transform group-hover:translate-x-0.5"
+                  aria-hidden
+                />
+              </div>
+              <div
+                role="progressbar"
+                aria-label={`${label} queue`}
+                aria-valuemin={0}
+                aria-valuemax={CLUSTER_SIZE}
+                aria-valuenow={waiting}
+                className="mt-4 h-1.5 overflow-hidden rounded-pill bg-surface-lowest"
+              >
+                <div className="h-full rounded-pill bg-primary" style={{ width: `${(waiting / CLUSTER_SIZE) * 100}%` }} />
+              </div>
+              <p className="mt-2 text-xs font-semibold text-on-surface-variant">
+                {waiting} of {CLUSTER_SIZE} in queue
+              </p>
+            </Link>
+          )
+        })}
       </div>
     </section>
   )
