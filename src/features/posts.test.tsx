@@ -7,6 +7,7 @@ import { requireSupabase } from '../lib/supabase'
 import { makeSupabaseClient, initialMockResult, asError, type MockSupabaseResult } from '../test/supabase-client'
 import {
   COMMENT_CONTENT_MAX,
+  findListedPost,
   POSTS_PAGE_SIZE,
   postImageStoragePath,
   sortPostsForFeed,
@@ -21,7 +22,9 @@ import {
   useEditComment,
   useEditPost,
   useLoadEarlierPosts,
+  useMyClusterPostLikes,
   usePost,
+  usePostCommentLikes,
   usePostComments,
   usePostCommentsForPosts,
   usePostCounts,
@@ -179,6 +182,37 @@ describe('posts', () => {
     await waitFor(() => expect(result.current.data).toEqual([{ post_id: 'p1', user_id: 'u1' }]))
     const c = requireSupabaseMock.mock.results[0].value
     expect(c.from('post_likes').eq).toHaveBeenCalledWith('cluster_id', 'c1')
+  })
+
+  it('useMyClusterPostLikes reads only the caller’s likes in the cluster', async () => {
+    mockResult.value = { data: [{ post_id: 'p1', user_id: 'u1' }], error: null }
+    const { result } = renderHook(() => useMyClusterPostLikes('c1'), { wrapper })
+    await waitFor(() => expect(result.current.data).toEqual([{ post_id: 'p1', user_id: 'u1' }]))
+    const c = requireSupabaseMock.mock.results[0].value
+    expect(c.from('post_likes').eq).toHaveBeenCalledWith('cluster_id', 'c1')
+    expect(c.from('post_likes').eq).toHaveBeenCalledWith('user_id', 'u1')
+  })
+
+  it('useMyClusterPostLikes is disabled without a cluster or a user', async () => {
+    const { result } = renderHook(() => useMyClusterPostLikes(null), { wrapper })
+    expect(result.current.fetchStatus).toBe('idle')
+    useAuthMock.mockReturnValue({ state: 'signedOut' } as never)
+    const { result: signedOut } = renderHook(() => useMyClusterPostLikes('c1'), { wrapper })
+    expect(signedOut.current.fetchStatus).toBe('idle')
+  })
+
+  it('useTogglePostLike patches the caller-likes cache optimistically', async () => {
+    const pending = new Promise<never>(() => {})
+    requireSupabaseMock.mockReturnValue({ rpc: vi.fn(() => pending) } as never)
+    queryClient.setQueryData(['post-likes', 'c1', 'mine'], [])
+    const { result } = renderHook(() => useTogglePostLike('c1'), { wrapper })
+    result.current.mutate('p1')
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0))
+    })
+    expect(queryClient.getQueryData(['post-likes', 'c1', 'mine'])).toEqual(
+      expect.arrayContaining([expect.objectContaining({ post_id: 'p1', user_id: 'u1' })]),
+    )
   })
 
   it('usePostLikes queries a single post’s likes', async () => {
@@ -349,6 +383,60 @@ describe('posts', () => {
     )
   })
 
+  it('usePostCommentLikes reads only the post’s comment likes through the comment', async () => {
+    mockResult.value = {
+      data: [{ comment_id: 'x1', user_id: 'u2', post_comments: { post_id: 'p1' } }],
+      error: null,
+    }
+    const { result } = renderHook(() => usePostCommentLikes('c1', 'p1'), { wrapper })
+    await waitFor(() => expect(result.current.data).toEqual([{ comment_id: 'x1', user_id: 'u2' }]))
+    const c = requireSupabaseMock.mock.results[0].value
+    expect(c.from('comment_likes').select).toHaveBeenCalledWith('comment_id,user_id,post_comments!inner(post_id)')
+    expect(c.from('comment_likes').eq).toHaveBeenCalledWith('cluster_id', 'c1')
+    expect(c.from('comment_likes').eq).toHaveBeenCalledWith('post_comments.post_id', 'p1')
+  })
+
+  it('usePostCommentLikes waits for both cluster and post', async () => {
+    const { result } = renderHook(() => usePostCommentLikes(null, 'p1'), { wrapper })
+    expect(result.current.fetchStatus).toBe('idle')
+  })
+
+  it('useToggleCommentLike patches the per-post cache and rolls it back on failure', async () => {
+    mockResult.value = { data: null, error: asError('boom') }
+    const other = { comment_id: 'x2', user_id: 'u2' }
+    queryClient.setQueryData(['comment-likes', 'c1', 'post', 'p1'], [other])
+    const setData = vi.spyOn(queryClient, 'setQueriesData')
+    const { result } = renderHook(() => useToggleCommentLike('c1'), { wrapper })
+    result.current.mutate('x1')
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    const optimistic = setData.mock.calls[0]?.[1] as (cur: unknown) => unknown
+    expect(optimistic([other])).toEqual([
+      other,
+      expect.objectContaining({ comment_id: 'x1', user_id: 'u1' }),
+    ])
+    expect(queryClient.getQueryData(['comment-likes', 'c1', 'post', 'p1'])).toEqual([other])
+    expect(queryClient.getQueryData(['comment-likes', 'c1'])).toBeUndefined()
+  })
+
+  it('usePost renders a post already loaded by a feed, then refetches it', async () => {
+    const listed = { id: 'p1', cluster_id: 'c1', content: 'from feed', created_at: '2026-01-01T00:00:00Z' }
+    queryClient.setQueryData(['cluster-posts', 'c1'], [listed])
+    mockResult.value = { data: { ...listed, content: 'fresh' }, error: null }
+    const { result } = renderHook(() => usePost('p1'), { wrapper })
+    expect(result.current.data).toEqual(listed)
+    await waitFor(() => expect(result.current.data?.content).toBe('fresh'))
+  })
+
+  it('findListedPost prefers the most recently fetched list', () => {
+    const older = { id: 'p1', content: 'old' } as Post
+    const newer = { id: 'p1', content: 'new' } as Post
+    queryClient.setQueryData(['user-posts', 'u1'], [older], { updatedAt: 1 })
+    queryClient.setQueryData(['recent-posts', 'c1', 5], [newer], { updatedAt: 2 })
+    queryClient.setQueryData(['cluster-posts', 'single', 'p1'], older)
+    expect(findListedPost(queryClient, 'p1')).toEqual({ post: newer, updatedAt: 2 })
+    expect(findListedPost(queryClient, 'missing')).toBeNull()
+  })
+
   it('useClusterPostComments queries bulk comments and orders ascending', async () => {
     mockResult.value = {
       data: [
@@ -483,6 +571,54 @@ describe('posts', () => {
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect(queryClient.getQueryData(['post-likes', 'c1', 'p1,p2'])).toEqual([other, mine])
     expect(queryClient.getQueryData(['post-likes', 'single', 'p2'])).toEqual([mine])
+  })
+
+  it('useTogglePostLike moves the cluster like count with the heart', async () => {
+    const pending = new Promise<never>(() => {})
+    requireSupabaseMock.mockReturnValue({ rpc: vi.fn(() => pending) } as never)
+    queryClient.setQueryData(['post-likes', 'c1'], [])
+    queryClient.setQueryData(['post-counts', 'c1'], [
+      { post_id: 'p1', likes_count: 2, comments_count: 1 },
+      { post_id: 'p2', likes_count: 5, comments_count: 0 },
+    ])
+    const { result } = renderHook(() => useTogglePostLike('c1'), { wrapper })
+    result.current.mutate('p1')
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0))
+    })
+    expect(queryClient.getQueryData(['post-counts', 'c1'])).toEqual([
+      { post_id: 'p1', likes_count: 3, comments_count: 1 },
+      { post_id: 'p2', likes_count: 5, comments_count: 0 },
+    ])
+  })
+
+  it('useTogglePostLike lowers the count on unlike and restores it on failure', async () => {
+    mockResult.value = { data: null, error: asError('boom') }
+    const mine = { post_id: 'p1', user_id: 'u1', liked_at: '2026-01-01T00:00:00Z' }
+    const counts = [{ post_id: 'p1', likes_count: 1, comments_count: 0 }]
+    queryClient.setQueryData(['post-likes', 'c1'], [mine])
+    queryClient.setQueryData(['post-counts', 'c1'], counts)
+    const setData = vi.spyOn(queryClient, 'setQueryData')
+    const { result } = renderHook(() => useTogglePostLike('c1'), { wrapper })
+    result.current.mutate('p1')
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    const countWrites = setData.mock.calls.filter(([key]) => (key as unknown[])[0] === 'post-counts')
+    const optimistic = countWrites[0]?.[1] as (cur: unknown) => unknown
+    expect(optimistic(counts)).toEqual([{ post_id: 'p1', likes_count: 0, comments_count: 0 }])
+    expect(queryClient.getQueryData(['post-counts', 'c1'])).toEqual(counts)
+  })
+
+  it('useTogglePostLike leaves counts alone when the like state is unknown', async () => {
+    const pending = new Promise<never>(() => {})
+    requireSupabaseMock.mockReturnValue({ rpc: vi.fn(() => pending) } as never)
+    const counts = [{ post_id: 'p1', likes_count: 2, comments_count: 0 }]
+    queryClient.setQueryData(['post-counts', 'c1'], counts)
+    const { result } = renderHook(() => useTogglePostLike('c1'), { wrapper })
+    result.current.mutate('p1')
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0))
+    })
+    expect(queryClient.getQueryData(['post-counts', 'c1'])).toEqual(counts)
   })
 
   it('useTogglePostLike writes the single-post likes cache optimistically', async () => {

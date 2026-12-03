@@ -23,6 +23,10 @@ release) for the release ritual.
 - Scrolling a cluster chat is smoother after loading earlier messages several times.
 - Sending a message now scrolls the room to your new message.
 - Your own messages no longer count as new messages in the room badge.
+- The Posts feed loads faster and appears in one go: author names, like and comment counts, and the Top order no longer fill in after the posts show up. Like and comment counts on older posts in busy clusters are now accurate.
+- Long posts in the feed now end with an inline "… more" on the last visible line instead of a separate Read more button. Tap anywhere on the post to read it in full.
+- Opening a post from the feed is now instant, and the post page shows the post and its comments in one go instead of filling in names, comments and likes afterwards. Like counts on posts and comments are now accurate in busy clusters.
+- The Posts loading placeholder now matches the shape of a post and gently pulses (it stays still when Reduce Motion is on).
 - Cluster chat no longer sometimes leaves the message box behind after the system Back gesture, returning from the app switcher, or swiping back out of and into a room.
 - In-call chat now follows the keyboard smoothly instead of jumping after the keyboard has finished opening.
 - Destructive icon badges no longer show as solid red squares in dark mode; Leave cluster, Replace a member, and the restricted account badge now use a soft red tint like the web app.

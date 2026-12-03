@@ -1,8 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Pressable, Text, TextInput, View } from 'react-native'
-import { Link, router } from 'expo-router'
+import { Link } from 'expo-router'
 import { ChatCenteredTextIcon, DotsThreeVerticalIcon, HeartIcon } from 'phosphor-react-native'
 import { useAuth } from '../auth-context'
+import { PREVIEW_LINES, splitPostPreview, type PostPreview } from '../lib/post-preview'
 import { Avatar } from './Avatar'
 import { LinkifiedText } from './LinkifiedText'
 import { PostActionsSheet } from './PostActionsSheet'
@@ -112,11 +113,11 @@ export function PostCard({
   const del = useDeletePost(clusterId)
 
   const hasMedia = Boolean(post.image_url || post.gif_url)
-  const [bodyOverflows, setBodyOverflows] = useState(false)
-
-  useEffect(() => {
-    setBodyOverflows(false)
-  }, [post.id, compact, hasMedia])
+  // Measured for the text it was taken from, so an edit falls back to the
+  // plain truncated body until the new text has been laid out.
+  const [measured, setMeasured] = useState<{ text: string; preview: PostPreview | null } | null>(null)
+  const previewBody = compact && !hasMedia ? post.content : null
+  const preview = previewBody && measured?.text === previewBody ? measured.preview : null
 
   // Text-only cards have nothing to fetch, so they are ready as soon as they
   // render. Media cards signal from PostMedia once the image has loaded.
@@ -208,31 +209,39 @@ export function PostCard({
           ) : null}
           {post.content && !(compact && hasMedia) ? (
             <View style={{ marginTop: post.title ? 4 : 12 }}>
-              <LinkifiedText text={post.content} fontSize={15} lineHeight={22} numberOfLines={compact ? 5 : undefined} />
+              {preview ? (
+                <>
+                  {preview.head ? <LinkifiedText text={preview.head} fontSize={15} lineHeight={22} /> : null}
+                  {/* The card is the link to the full post, so "more" is a
+                      cue at the end of the last line, not a second control. */}
+                  <View style={{ flexDirection: 'row' }}>
+                    <View style={{ flexShrink: 1 }}>
+                      <LinkifiedText text={preview.last} fontSize={15} lineHeight={22} numberOfLines={1} />
+                    </View>
+                    <Text style={{ marginLeft: 4, fontSize: 15, lineHeight: 22, fontWeight: '600', color: t.primary }}>
+                      more
+                    </Text>
+                  </View>
+                </>
+              ) : (
+                <LinkifiedText text={post.content} fontSize={15} lineHeight={22} numberOfLines={compact ? PREVIEW_LINES : undefined} />
+              )}
             </View>
           ) : null}
-          {compact && !hasMedia && post.content ? (
+          {previewBody ? (
+            // Off-screen copy at full length and the same width and styling
+            // as the body, to read where the platform breaks its lines.
             <View style={{ height: 0, overflow: 'hidden' }} accessible={false} aria-hidden>
-              <Text
-                style={{ fontSize: 15, lineHeight: 22 }}
-                accessible={false}
-                aria-hidden
-                onTextLayout={(e) => setBodyOverflows(e.nativeEvent.lines.length > 5)}
-              >
-                {post.content}
-              </Text>
+              <LinkifiedText
+                text={previewBody}
+                fontSize={15}
+                lineHeight={22}
+                hiddenFromAccessibility
+                onTextLayout={(e) =>
+                  setMeasured({ text: previewBody, preview: splitPostPreview(e.nativeEvent.lines.map((l) => l.text)) })
+                }
+              />
             </View>
-          ) : null}
-          {compact && !hasMedia && bodyOverflows ? (
-            <Pressable
-              accessibilityLabel="Read full post"
-              accessibilityRole="button"
-              onPress={() => router.push({ pathname: '/posts/[postId]', params: { postId: post.id } })}
-              hitSlop={8}
-              style={{ marginTop: 4, alignSelf: 'flex-start', paddingVertical: 8, paddingRight: 8, minHeight: 44, justifyContent: 'center' }}
-            >
-              <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.primary }}>Read more</Text>
-            </Pressable>
           ) : null}
           <PostMedia imageUrl={post.image_url} gifUrl={post.gif_url} alt={post.content ?? 'Post media'} compact={compact} onReady={onReady} />
           {/* Like and Comment split the row in equal halves. The negative

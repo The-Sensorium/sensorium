@@ -1,6 +1,7 @@
-import { useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useState, type ReactNode, type RefObject } from 'react'
 import {
   ActivityIndicator,
+  type DimensionValue,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -12,7 +13,16 @@ import {
 import { EyeIcon, EyeSlashIcon } from 'phosphor-react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { KeyboardAwareScrollView, KeyboardChatScrollView, KeyboardStickyView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
-import type { SharedValue } from 'react-native-reanimated'
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withTiming,
+  type SharedValue,
+} from 'react-native-reanimated'
 import { Link, type Href } from 'expo-router'
 import { radii, shadowShape, spacing } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
@@ -550,32 +560,103 @@ export function LoadingView({ label }: { label?: string }) {
   )
 }
 
-export function FeedSkeleton({ rows = 3 }: { rows?: number }) {
+/** Gentle opacity pulse for loading placeholders. Holds still when the OS
+ * asks for reduced motion. One wrapper per skeleton keeps all its shapes in
+ * step and announces it once. */
+function SkeletonPulse({ label, children }: { label: string; children: ReactNode }) {
+  const reduceMotion = useReducedMotion()
+  const opacity = useSharedValue(1)
+  useEffect(() => {
+    if (reduceMotion) return
+    opacity.set(withRepeat(withTiming(0.5, { duration: 800, easing: Easing.inOut(Easing.quad) }), -1, true))
+    return () => cancelAnimation(opacity)
+  }, [reduceMotion, opacity])
+  const pulse = useAnimatedStyle(() => ({ opacity: opacity.get() }))
+  return (
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityLiveRegion="polite">
+      <Animated.View style={pulse}>{children}</Animated.View>
+    </View>
+  )
+}
+
+function SkeletonBar({ width, height }: { width: DimensionValue; height: number }) {
+  const t = useTheme()
+  return <View style={{ width, height, borderRadius: height / 2, backgroundColor: t.surfaceHighest }} />
+}
+
+/** Shaped like PostCard (surface, radius, padding, header, body lines and
+ * action row) so the real card replaces it without a jump. */
+function PostCardSkeleton({ shortLast }: { shortLast?: boolean }) {
   const t = useTheme()
   return (
     <View
-      accessible
-      accessibilityLabel="Loading content"
-      accessibilityLiveRegion="polite"
-      style={{ gap: 16 }}
+      style={{ backgroundColor: t.surfacePost, borderRadius: radii.xl, marginBottom: 12, padding: 16, ...shadowShape, shadowColor: t.shadowColor }}
     >
-      {Array.from({ length: rows }, (_, i) => (
-        <View
-          key={i}
-          style={{ backgroundColor: t.surfaceContainer, borderRadius: radii.xl, padding: 16, gap: 8 }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surfaceHighest }} />
-            <View style={{ flex: 1, gap: 6 }}>
-              <View style={{ height: 14, borderRadius: 7, backgroundColor: t.surfaceHighest, width: '60%' }} />
-              <View style={{ height: 12, borderRadius: 6, backgroundColor: t.surfaceHighest, width: '40%' }} />
-            </View>
-          </View>
-          <View style={{ height: 14, borderRadius: 7, backgroundColor: t.surfaceHighest, width: '90%' }} />
-          <View style={{ height: 14, borderRadius: 7, backgroundColor: t.surfaceHighest, width: '75%' }} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 36 }}>
+        <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surfaceHighest }} />
+        <View style={{ flex: 1, gap: 6 }}>
+          <SkeletonBar width="55%" height={14} />
+          <SkeletonBar width="30%" height={12} />
         </View>
-      ))}
+      </View>
+      <View style={{ marginTop: 16, gap: 10 }}>
+        <SkeletonBar width="95%" height={14} />
+        <SkeletonBar width="85%" height={14} />
+        <SkeletonBar width={shortLast ? '40%' : '60%'} height={14} />
+      </View>
+      <View style={{ marginTop: 8, marginBottom: -8, flexDirection: 'row', gap: 8 }}>
+        {[0, 1].map((half) => (
+          <View key={half} style={{ flex: 1, minHeight: 48, alignItems: 'center', justifyContent: 'center' }}>
+            <SkeletonBar width={88} height={14} />
+          </View>
+        ))}
+      </View>
     </View>
+  )
+}
+
+/** Shaped like CommentItem: 32px avatar beside a name line and body lines. */
+function CommentSkeleton({ lines }: { lines: number }) {
+  const t = useTheme()
+  return (
+    <View style={{ flexDirection: 'row', gap: 12 }}>
+      <View style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: t.surfaceHighest }} />
+      <View style={{ flex: 1, gap: 8, paddingTop: 2 }}>
+        <SkeletonBar width="40%" height={12} />
+        {Array.from({ length: lines }, (_, i) => (
+          <SkeletonBar key={i} width={i === lines - 1 ? '55%' : '90%'} height={14} />
+        ))}
+      </View>
+    </View>
+  )
+}
+
+/** Feed placeholder: compact post cards. */
+export function FeedSkeleton({ rows = 3 }: { rows?: number }) {
+  return (
+    <SkeletonPulse label="Loading posts">
+      {Array.from({ length: rows }, (_, i) => (
+        <PostCardSkeleton key={i} shortLast={i % 2 === 1} />
+      ))}
+    </SkeletonPulse>
+  )
+}
+
+/** Post detail placeholder: the post card, then the comments heading and a
+ * few comments, matching CommentThread's spacing. */
+export function PostDetailSkeleton() {
+  return (
+    <SkeletonPulse label="Loading post">
+      <PostCardSkeleton />
+      <View style={{ marginTop: 16 }}>
+        <SkeletonBar width={110} height={14} />
+        <View style={{ marginTop: 16, gap: 16 }}>
+          <CommentSkeleton lines={2} />
+          <CommentSkeleton lines={1} />
+          <CommentSkeleton lines={2} />
+        </View>
+      </View>
+    </SkeletonPulse>
   )
 }
 

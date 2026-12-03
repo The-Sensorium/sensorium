@@ -215,7 +215,9 @@ async function patchCommentLike(
   if (error || !data) return
   const clusterId = (data.posts as { cluster_id: string } | null)?.cluster_id
   if (!clusterId) return
-  queryClient.setQueryData<CommentLikeRealtime[]>(['comment-likes', clusterId], (cur) => {
+  // Prefix match: the cluster cache and per-post detail caches
+  // (['comment-likes', clusterId, 'post', postId]) both live under it.
+  queryClient.setQueriesData<CommentLikeRealtime[]>({ queryKey: ['comment-likes', clusterId] }, (cur) => {
     if (!cur) return cur
     if (kind === 'insert') {
       const dup = cur.some((l) => l.comment_id === like.comment_id && l.user_id === like.user_id)
