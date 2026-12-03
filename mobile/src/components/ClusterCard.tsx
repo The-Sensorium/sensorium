@@ -1,6 +1,6 @@
 import { Pressable, Text, View } from 'react-native'
 import { Link, type Href } from 'expo-router'
-import { UsersIcon } from 'phosphor-react-native'
+import { ChatsIcon, UsersIcon } from 'phosphor-react-native'
 import type { MyCluster } from '../features/matching'
 import { isCreatedCluster } from '../features/created-clusters'
 import { modeInfo } from '../lib/modes'
@@ -98,37 +98,55 @@ export function ClusterCard({
               </Text>
             </View>
           </View>
-          <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 }}>
-            {/* The name shrinks before the unread pill does. */}
+          <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 48 }}>
+            {/* Chat glyph with the unread badge, part of the card link (which
+                opens the chat and reads the count) rather than its own control. */}
+            <View
+              testID={`cluster-chat-${cluster.id}`}
+              accessible={false}
+              style={{
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                alignItems: 'center',
+                justifyContent: 'center',
+                backgroundColor: t.cardAction,
+              }}
+            >
+              <ChatsIcon size={22} color={accent} />
+              {count > 0 && (
+                <View
+                  testID={`cluster-unread-badge-${cluster.id}`}
+                  style={{
+                    position: 'absolute',
+                    right: -4,
+                    top: -4,
+                    minWidth: 20,
+                    minHeight: 20,
+                    borderRadius: 10,
+                    backgroundColor: t.error,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    paddingHorizontal: 4,
+                  }}
+                >
+                  <Text
+                    style={{ fontSize: 11, lineHeight: 16, fontWeight: '600', color: t.onError }}
+                    maxFontSizeMultiplier={1.4}
+                  >
+                    {count > 9 ? '9+' : count}
+                  </Text>
+                </View>
+              )}
+            </View>
             <Text
-              style={{ flexShrink: 1, fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}
+              style={{ flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}
               numberOfLines={1}
               maxFontSizeMultiplier={1.4}
             >
               {cluster.name}
             </Text>
-            {count > 0 ? (
-              <View
-                testID={`cluster-unread-badge-${cluster.id}`}
-                style={{
-                  flexShrink: 0,
-                  minHeight: 20,
-                  borderRadius: radii.pill,
-                  backgroundColor: t.error,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  paddingHorizontal: 8,
-                }}
-              >
-                <Text
-                  style={{ fontSize: 11, lineHeight: 16, fontWeight: '600', color: t.onError }}
-                  maxFontSizeMultiplier={1.4}
-                >
-                  {count > 9 ? '9+' : count} new
-                </Text>
-              </View>
-            ) : null}
-            <View style={{ flex: 1, minWidth: MUTE_WIDTH }} />
+            <View style={{ width: MUTE_WIDTH }} />
           </View>
         </Pressable>
       </Link>
