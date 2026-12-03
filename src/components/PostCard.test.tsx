@@ -90,7 +90,7 @@ describe('PostCard', () => {
     setup()
     expect(screen.getByText('Rio')).toBeInTheDocument()
     expect(screen.getByText('Hello world')).toBeInTheDocument()
-    expect(screen.getByText('2')).toBeInTheDocument()
+    expect(screen.getByText('Comment · 2')).toBeInTheDocument()
   })
 
   it('shows the cluster name when provided', () => {
@@ -166,7 +166,7 @@ describe('PostCard', () => {
     )
     expect(screen.getByText('Sunset')).toBeInTheDocument()
     expect(screen.queryByText('A long body that should be hidden')).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Read more' })).not.toBeInTheDocument()
+    expect(screen.queryByText('more')).not.toBeInTheDocument()
   })
 
   it('keeps the full body on the detail page when the post has an image', () => {
@@ -174,7 +174,7 @@ describe('PostCard', () => {
     expect(screen.getByText('Full body stays visible')).toBeInTheDocument()
   })
 
-  it('shows no Read more in compact mode when the body fits', () => {
+  it('shows no more cue in compact mode when the body fits', () => {
     const post = fixture({ content: 'Short body' })
     vi.mocked(useAuth).mockReturnValue({ state: 'signedIn', userId: 'u1' } as never)
     vi.mocked(useAvatarUrl).mockReturnValue({ data: undefined } as never)
@@ -195,10 +195,10 @@ describe('PostCard', () => {
       </MemoryRouter>,
     )
     expect(screen.getByText('Short body').closest('p')).toHaveClass('line-clamp-5')
-    expect(screen.queryByRole('button', { name: 'Read more' })).not.toBeInTheDocument()
+    expect(screen.queryByText('more')).not.toBeInTheDocument()
   })
 
-  it('shows Read more in compact mode when the body overflows five lines', () => {
+  it('ends an overflowing compact body with an inline more cue', () => {
     const post = fixture({ content: 'A very long body that overflows' })
     vi.mocked(useAuth).mockReturnValue({ state: 'signedIn', userId: 'u1' } as never)
     vi.mocked(useAvatarUrl).mockReturnValue({ data: undefined } as never)
@@ -222,7 +222,7 @@ describe('PostCard', () => {
     Object.defineProperty(body, 'scrollHeight', { value: 200, configurable: true })
     Object.defineProperty(body, 'clientHeight', { value: 120, configurable: true })
     fireEvent(window, new Event('resize'))
-    expect(screen.getByRole('button', { name: 'Read more' })).toBeInTheDocument()
+    expect(screen.getByText('more')).toBeInTheDocument()
   })
 
   it('keeps natural height in compact mode without pinning the engagement row', () => {
@@ -245,10 +245,8 @@ describe('PostCard', () => {
         />
       </MemoryRouter>,
     )
-    expect(container.querySelector('article')).toHaveClass('flex-col')
     expect(container.querySelector('article')).not.toHaveClass('h-full')
-    expect(screen.getByRole('button', { name: '0' }).parentElement).toHaveClass('mt-3')
-    expect(screen.getByRole('button', { name: '0' }).parentElement).not.toHaveClass('mt-auto')
+    expect(screen.getByRole('button', { name: 'Like post, 0' }).parentElement).not.toHaveClass('mt-auto')
   })
 
   it('uses full media by default', () => {
@@ -263,8 +261,8 @@ describe('PostCard', () => {
 
   it('shows the heart count and pressed state', () => {
     setup()
-    expect(screen.getByText('3')).toBeInTheDocument()
-    expect(screen.getByRole('button', { pressed: true })).toBeInTheDocument()
+    expect(screen.getByText('Like · 3')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Like post, 3', pressed: true })).toBeInTheDocument()
   })
 
   it('invokes onLike when the heart is clicked', () => {

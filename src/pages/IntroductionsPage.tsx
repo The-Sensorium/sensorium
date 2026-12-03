@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
-import { Check, Loader2, Sparkles } from 'lucide-react'
+import { Check, Loader2 } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { useDocumentTitle } from '../lib/use-document-title'
 import { useAuth } from '../app/auth-context'
@@ -87,10 +87,6 @@ export function IntroductionsPage() {
         <h1 className="mt-1 font-display text-3xl font-semibold text-on-surface">
           {isEdit ? 'Edit your introductions' : 'Tell your cluster who you are'}
         </h1>
-        <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-on-surface-variant">
-          <Sparkles className="h-4 w-4 text-primary" strokeWidth={1.5} aria-hidden />
-          {isEdit ? 'Update anything that changed.' : 'Answer below to share who you are.'}
-        </p>
       </header>
 
       <form

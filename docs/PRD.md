@@ -11,7 +11,7 @@ This document defines what Sensorium is, who it is for, and how it should behave
 
 **Product Name:** Sensorium
 
-**Tagline:** Eight people. One cluster.
+**Tagline:** A new way to make friends.
 
 ## Naming Note
 
@@ -611,7 +611,7 @@ Sections:
 ```text
 Sensorium
 
-Eight people. One cluster.
+A new way to make friends.
 
 Build meaningful friendships through small permanent groups.
 ```
@@ -1527,8 +1527,8 @@ Do Not Disturb
 
 Appearance
 
-Theme (Light / System / Dark) lives in the app shell header and on public
-pages, not in `/settings`.
+Theme (Light / System / Dark) is a segmented control in `/settings`, and also
+in the app shell header and on public pages.
 
 Notification Preferences (per cluster; post activity is two separate toggles)
 
@@ -1546,8 +1546,9 @@ New Signals
 Safety
 
 ```text
+Muted members (own page, unmute)
+Blocked members (own page, unblock)
 My Reports (status of reports you filed)
-Muted members (unmute)
 ```
 
 Account

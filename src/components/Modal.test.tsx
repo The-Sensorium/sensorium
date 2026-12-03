@@ -2,8 +2,29 @@ import { describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Modal } from './Modal'
+import { ClusterAppearanceContext } from '../lib/cluster-appearance'
 
 describe('Modal', () => {
+  it('carries the cluster theme into the portal', () => {
+    render(
+      <ClusterAppearanceContext.Provider value="sage">
+        <Modal open onClose={() => {}} title="Settings">
+          <p>content</p>
+        </Modal>
+      </ClusterAppearanceContext.Provider>,
+    )
+    expect(screen.getByRole('dialog').closest('[data-cluster-appearance]')).toHaveAttribute('data-cluster-appearance', 'sage')
+  })
+
+  it('stays unthemed outside a cluster', () => {
+    render(
+      <Modal open onClose={() => {}} title="Settings">
+        <p>content</p>
+      </Modal>,
+    )
+    expect(screen.getByRole('dialog').closest('[data-cluster-appearance]')).toBeNull()
+  })
+
   it('renders nothing when closed', () => {
     render(
       <Modal open={false} onClose={() => {}} title="Settings">

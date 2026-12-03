@@ -90,11 +90,12 @@ test.describe('created clusters (seeded)', () => {
     await page.goto(page.url().replace('/members', ''))
     await expect(page.getByText('Waiting for members')).toBeVisible()
 
-    // Clusters list shows the pending card for this cluster.
+    // Clusters list shows the card with only the creator confirmed. Cards carry
+    // no status line (as on mobile); the cluster page holds the pending state.
     await page.goto('/clusters')
     const card = clusterCardLink(page, name)
     await expect(card).toBeVisible()
-    await expect(card.getByText('Pending · 2 more to activate')).toBeVisible()
+    await expect(card.getByText(/^1 members?$/)).toBeVisible()
   })
 
   test('invitees accept from the invite screen and the cluster activates', async ({
@@ -121,7 +122,7 @@ test.describe('created clusters (seeded)', () => {
     // Still pending with 2 of 3 confirmed.
     await page.goto('/clusters')
     const pendingCard = clusterCardLink(page, name)
-    await expect(pendingCard.getByText('Pending · 1 more to activate')).toBeVisible()
+    await expect(pendingCard.getByText(/^2 members?$/)).toBeVisible()
 
     // Sofia accepts from the home card; the cluster activates.
     const sofia = await loginFresh(browser, SOFIA)
@@ -133,10 +134,10 @@ test.describe('created clusters (seeded)', () => {
       await sofia.context.close()
     }
 
-    // Diya sees the active card (no pending label) and an unlocked room.
+    // Diya sees all three confirmed and an unlocked room.
     await page.goto('/clusters')
     const card = clusterCardLink(page, name)
-    await expect(card.getByText('Pending', { exact: true })).toHaveCount(0)
+    await expect(card.getByText(/^3 members?$/)).toBeVisible()
     await card.click()
     await expect(page.getByRole('combobox', { name: 'Message' })).toBeVisible({
       timeout: 15_000,

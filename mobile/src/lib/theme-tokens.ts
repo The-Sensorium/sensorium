@@ -26,14 +26,14 @@ export const colors = {
   // Member cards: white in light, surface-lowest in dark, matching how
   // post cards stand apart from the page in both modes.
   surfaceMemberCard: '#ffffff',
-  // Mobile-only softer warm text; web uses #211a17 (see docs/DESIGN.md).
+  // Softer warm text, shared with the web (see docs/DESIGN.md).
   onSurface: '#2e211c',
-  // Mobile-only warmer tone; web uses #56423c (see docs/DESIGN.md). AA on
+  // Warmer secondary tone, shared with the web. AA on
   // surfaceHighest, the darkest light surface (5.65:1).
   onSurfaceVariant: '#764c3c',
   inverseSurface: '#372f2b',
   inverseOnSurface: '#fdeee8',
-  // Mobile-only lighter warm outline for input borders; web uses #8a726b.
+  // Lighter warm outline for input borders, shared with the web.
   // Still 3.2:1 on the page cream (non-text contrast minimum is 3:1).
   outline: '#a5857a',
   outlineVariant: '#ddc0b8',
@@ -99,7 +99,7 @@ export const darkColors: Record<keyof typeof colors, string> = {
   // pink `error` role; clears AA as text (4.7:1) on `surfaceHigh`, the lightest
   // dark surface in use.
   destructive: '#ff5c5c',
-  // Mobile-only dark outgoing tone; web uses #3F64C4 (see docs/DESIGN.md).
+  // Dark outgoing tone, shared with the web.
   chatOutgoing: '#3568C9',
   background: '#181818',
   onBackground: '#fcf9f2',

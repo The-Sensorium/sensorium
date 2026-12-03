@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useMemo } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router'
 import { Home, Newspaper, Settings, Users } from 'lucide-react'
 import { cn } from '../../lib/utils'
@@ -10,6 +10,9 @@ import { NotificationBell } from '../../components/NotificationBell'
 import { SwitchRoleButton } from '../../components/SwitchRoleButton'
 import { RoutePending } from '../../components/RoutePending'
 import { useNotificationsChannel } from '../../features/notifications'
+import { useMyClusters } from '../../features/matching'
+import { totalNewPosts, useNewPostsCounts } from '../../features/posts-badge'
+import { UnreadBadge } from '../../components/UnreadBadge'
 
 const navItems = [
   { to: '/home', label: 'Home', icon: Home },
@@ -40,6 +43,13 @@ export function AppShell() {
   const isMobileChat = /^\/cluster\/[^/]+\/?$/.test(pathname)
   const isMobilePostDetail = /^\/posts\/[^/]+\/?$/.test(pathname)
   const isImmersive = isMobileChat || isMobilePostDetail
+  const clusters = useMyClusters()
+  const clusterIds = useMemo(() => (clusters.data ?? []).map((c) => c.cluster.id), [clusters.data])
+  const newPosts = totalNewPosts(useNewPostsCounts(clusterIds).data)
+  const navBadge = (to: string) =>
+    to === '/posts' ? (
+      <UnreadBadge count={newPosts} label={`${newPosts} new ${newPosts === 1 ? 'post' : 'posts'}`} />
+    ) : null
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
@@ -68,7 +78,12 @@ export function AppShell() {
                 <NotificationBell key={item.to} variant="top" />
               ) : (
                 <NavLink key={item.to} to={item.to} className={brandLinkClass}>
-                  {item.icon && <item.icon className="h-4 w-4" strokeWidth={1.5} aria-hidden />}
+                  {item.icon && (
+                    <span className="relative">
+                      <item.icon className="h-4 w-4" strokeWidth={1.5} aria-hidden />
+                      {navBadge(item.to)}
+                    </span>
+                  )}
                   {item.label}
                 </NavLink>
               ),
@@ -122,7 +137,12 @@ export function AppShell() {
                     )
                   }
                 >
-                  {item.icon && <item.icon className="h-5 w-5" strokeWidth={1.5} aria-hidden />}
+                  {item.icon && (
+                    <span className="relative">
+                      <item.icon className="h-5 w-5" strokeWidth={1.5} aria-hidden />
+                      {navBadge(item.to)}
+                    </span>
+                  )}
                   {item.label}
                 </NavLink>
               )}

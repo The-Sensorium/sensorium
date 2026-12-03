@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { AlertTriangle, ArrowRight, Loader2, MailOpen, Moon, PartyPopper, Sparkles, Sun } from 'lucide-react'
 import { useDocumentTitle } from '../lib/use-document-title'
 import { useProfile } from '../lib/use-profile'
-import { useAuth } from '../app/auth-context'
 import {
   useMyClusters,
   useClusterMembers,
@@ -16,19 +15,9 @@ import {
   useAcceptInvitation,
   useDeclineInvitation,
 } from '../features/votes'
-import {
-  useRecentClusterPosts,
-  usePostLikes,
-  usePostCounts,
-  useTogglePostLike,
-  type Post,
-} from '../features/posts'
-import { MemberClusterCard } from '../components/ClusterCard'
+import { ClusterCard } from '../components/ClusterCard'
 import { Modal } from '../components/Modal'
 import { useUnreadChatCounts } from '../features/notifications'
-import { MutedHideBar, MutedPlaceholder } from '../components/MutedPlaceholder'
-import { PostCard } from '../components/PostCard'
-import { isMutedAuthor, mutedIds, toggleRevealedId, useMyMutes } from '../features/moderation'
 import { toErrorMessage } from '../lib/error'
 import type { MatchingMode } from '../lib/modes'
 import { isModeAvailable } from '../lib/mode-availability'
@@ -97,11 +86,6 @@ export function HomePage() {
     toErrorMessage(declineInvite.error, '') ||
     null
 
-  const clusterIds = useMemo(() => (clusters.data ?? []).map((c) => c.cluster.id), [clusters.data])
-  const clusterNameById = useMemo(
-    () => new Map((clusters.data ?? []).map((c) => [c.cluster.id, c.cluster.name])),
-    [clusters.data],
-  )
   // Gate list freshness on isPending so retry backoff and offline pauses keep
   // skeletons instead of flashing the get-started steps at existing users.
   // formed is included: isFresh depends on formed.data.
@@ -257,12 +241,7 @@ export function HomePage() {
       {isFresh ? (
         <GetStarted />
       ) : (
-        <>
-          {hasClusters && <YourClusters clusters={clusters.data ?? []} />}
-          {hasClusters && (
-            <RecentFromClusters clusterIds={clusterIds} clusterNameById={clusterNameById} />
-          )}
-        </>
+        hasClusters && <YourClusters clusters={clusters.data ?? []} />
       )}
 
       <Modal
@@ -360,7 +339,7 @@ function YourClusters({ clusters }: { clusters: MyCluster[] }) {
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {clusters.map((item) => (
-          <MemberClusterCard
+          <ClusterCard
             key={item.cluster.id}
             item={item}
             unreadCount={unreadByCluster.get(item.cluster.id) ?? 0}
@@ -368,171 +347,5 @@ function YourClusters({ clusters }: { clusters: MyCluster[] }) {
         ))}
       </div>
     </section>
-  )
-}
-
-function RecentFromClusters({
-  clusterIds,
-  clusterNameById,
-}: {
-  clusterIds: string[]
-  clusterNameById: Map<string, string>
-}) {
-  const recent = useRecentClusterPosts(clusterIds, 3)
-  const myMutes = useMyMutes(clusterIds.length > 0)
-  const mutedSet = useMemo(() => mutedIds(myMutes.data), [myMutes.data])
-  const [revealed, setRevealed] = useState<Set<string>>(new Set())
-  function toggleReveal(id: string) {
-    setRevealed((prev) => toggleRevealedId(prev, id))
-  }
-
-  return (
-    <section className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="font-display text-xl font-semibold text-on-surface">Recent posts</h2>
-        <Link
-          to="/posts"
-          className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
-        >
-          View all posts <ArrowRight className="h-4 w-4" aria-hidden />
-        </Link>
-      </div>
-      {recent.isPending || myMutes.isPending ? (
-        <div role="status" className="space-y-4">
-          <div className="flex items-center gap-2 text-sm text-on-surface-variant">
-            <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading recent posts…
-          </div>
-          <div aria-hidden className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {[0, 1, 2].map((i) => (
-              <div
-                key={i}
-                className="h-24 animate-pulse rounded-2xl border border-outline-variant/60 bg-surface-container/60 motion-reduce:animate-none"
-              />
-            ))}
-          </div>
-        </div>
-      ) : recent.isError ? (
-        <div
-          role="alert"
-          className="flex items-center gap-3 rounded-2xl border border-error/30 bg-error/10 px-4 py-3 text-sm text-error"
-        >
-          <span className="min-w-0 flex-1">Couldn’t load recent posts. Please try again.</span>
-          <button
-            type="button"
-            onClick={() => {
-              void recent.refetch()
-              void myMutes.refetch()
-            }}
-            className="shrink-0 rounded-lg px-3 py-2 text-[13px] font-semibold text-primary hover:underline min-h-[44px]"
-          >
-            Try again
-          </button>
-        </div>
-      ) : (recent.data ?? []).length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container/40 p-8 text-center">
-          <p className="text-sm text-on-surface-variant">
-            No posts in your clusters yet. Be the first to share something.
-          </p>
-        </div>
-      ) : (
-        <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {(recent.data ?? []).map((post) => (
-            <RecentPostItem
-              key={post.id}
-              post={post}
-              clusterName={clusterNameById.get(post.cluster_id)}
-              muted={isMutedAuthor(mutedSet, post.author_id)}
-              revealed={revealed.has(post.id)}
-              onToggleMute={() => toggleReveal(post.id)}
-            />
-          ))}
-        </div>
-      )}
-    </section>
-  )
-}
-
-function RecentPostItem({
-  post,
-  clusterName,
-  muted,
-  revealed,
-  onToggleMute,
-}: {
-  post: Post
-  clusterName: string | undefined
-  muted: boolean
-  revealed: boolean
-  onToggleMute: () => void
-}) {
-  const members = useClusterMembers(post.cluster_id)
-
-  const memberById = useMemo(
-    () => new Map((members.data ?? []).map((m) => [m.id, m])),
-    [members.data],
-  )
-  const authorName = memberById.get(post.author_id)?.display_name ?? 'Member'
-
-  if (muted && !revealed) {
-    return (
-      <MutedPlaceholder name={authorName} onToggle={onToggleMute} kind="post" />
-    )
-  }
-
-  return (
-    <RecentPostEngagement
-      post={post}
-      clusterName={clusterName}
-      author={memberById.get(post.author_id)}
-      muted={muted}
-      authorName={authorName}
-      onToggleMute={onToggleMute}
-    />
-  )
-}
-
-function RecentPostEngagement({
-  post,
-  clusterName,
-  author,
-  muted,
-  authorName,
-  onToggleMute,
-}: {
-  post: Post
-  clusterName: string | undefined
-  author: { id: string; display_name: string; avatar_url: string | null } | undefined
-  muted: boolean
-  authorName: string
-  onToggleMute: () => void
-}) {
-  const auth = useAuth()
-  const userId = auth.state === 'signedIn' ? auth.userId : null
-  const likes = usePostLikes(post.id)
-  // Bounded counts RPC for both totals (deduped by cluster across cards);
-  // the likes rows are only needed for the liked-by-me flag.
-  const counts = usePostCounts(post.cluster_id)
-  const toggle = useTogglePostLike(post.cluster_id)
-  const countRow = counts.data?.find((c) => c.post_id === post.id)
-  const likeCount = countRow?.likes_count ?? (likes.data ?? []).length
-  const commentCount = countRow?.comments_count ?? 0
-
-  return (
-    <div className="space-y-2">
-      {muted ? (
-        <MutedHideBar name={authorName} onToggle={onToggleMute} kind="post" />
-      ) : null}
-      <PostCard
-        post={post}
-        clusterId={post.cluster_id}
-        clusterName={clusterName}
-        compact
-        author={author}
-        likeCount={likeCount}
-        likedByMe={(likes.data ?? []).some((l) => l.user_id === userId)}
-        commentCount={commentCount}
-        onLike={(id) => void toggle.mutateAsync(id)}
-      />
-    </div>
   )
 }

@@ -200,4 +200,19 @@ describe('MessageItem', () => {
     setup({ message: makeMessage({ content: null, image_url: 'c1/a.png' }) })
     expect(screen.getByRole('img', { name: 'Shared image' })).toBeInTheDocument()
   })
+
+  it('copies a text message and closes the menu', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    const { props } = setup({ menuOpen: true })
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Copy' }))
+    expect(writeText).toHaveBeenCalledWith('Hello world')
+    expect(props.onToggleMenu).toHaveBeenCalled()
+  })
+
+  it('offers no Copy for media messages', () => {
+    setup({ menuOpen: true, message: makeMessage({ content: null, image_url: 'c1/a.png' }) })
+    expect(screen.queryByRole('menuitem', { name: 'Copy' })).not.toBeInTheDocument()
+  })
+
 })

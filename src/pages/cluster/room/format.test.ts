@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCallDuration } from './format'
+import { formatCallDuration, formatPostAge } from './format'
 
 describe('formatCallDuration', () => {
   it('formats minutes and seconds', () => {
@@ -18,5 +18,18 @@ describe('formatCallDuration', () => {
     expect(formatCallDuration(-5)).toBe('0:00')
     expect(formatCallDuration(Number.NaN)).toBe('0:00')
     expect(formatCallDuration(Number.POSITIVE_INFINITY)).toBe('0:00')
+  })
+})
+
+describe('formatPostAge', () => {
+  const now = new Date('2026-05-10T12:00:00Z')
+  it('shows short relative ages within a week', () => {
+    expect(formatPostAge('2026-05-10T11:59:30Z', now)).toBe('now')
+    expect(formatPostAge('2026-05-10T11:55:00Z', now)).toBe('5m')
+    expect(formatPostAge('2026-05-10T09:00:00Z', now)).toBe('3h')
+    expect(formatPostAge('2026-05-08T12:00:00Z', now)).toBe('2d')
+  })
+  it('falls back to a date after a week', () => {
+    expect(formatPostAge('2026-04-01T12:00:00Z', now)).not.toMatch(/^d+[mhd]$/)
   })
 })

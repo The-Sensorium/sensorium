@@ -1,98 +1,71 @@
 import { Link } from 'react-router'
 import { MessagesSquare, Users } from 'lucide-react'
-import type { Database } from '../lib/database.types'
 import type { MyCluster } from '../features/matching'
-import { isCreatedCluster, isPendingCreated } from '../features/created-clusters'
-import { useMyMembership } from '../features/introductions'
+import { isCreatedCluster } from '../features/created-clusters'
 import { modeInfo } from '../lib/modes'
-import { UnreadBadge } from './UnreadBadge'
+import { cn } from '../lib/utils'
+import { useClusterAppearance } from '../lib/cluster-appearance'
 
-type ClusterStatus = Database['public']['Enums']['cluster_status']
-
-function statusLabel(status: ClusterStatus): string {
-  if (status === 'archived') return 'Archived'
-  return 'Active'
-}
-
-export function ClusterCard({
-  item,
-  myIntroCompletedAt,
-  unreadCount,
-}: {
-  item: MyCluster
-  myIntroCompletedAt?: string | null
-  unreadCount?: number
-}) {
+export function ClusterCard({ item, unreadCount }: { item: MyCluster; unreadCount?: number }) {
   const { cluster } = item
   const info = modeInfo(cluster.matching_mode)
-  const target = `/cluster/${cluster.id}`
-  const needsIntros = myIntroCompletedAt === null
   const count = unreadCount ?? 0
   const created = isCreatedCluster(cluster)
-  const pending = isPendingCreated(cluster, item.memberCount)
+  const appearance = useClusterAppearance(cluster.id)
+  const themed = appearance !== 'default'
+  const ModeIcon = created ? Users : info.icon
 
   return (
+    // The card carries the cluster's own theme, so a themed cluster reads as
+    // its tinted surface and accent here too.
     <Link
-      to={target}
+      to={`/cluster/${cluster.id}`}
       data-e2e={`cluster-card-${cluster.id}`}
-      className="block min-w-0 rounded-2xl border border-outline-variant bg-surface-container p-5 shadow-soft transition-colors hover:border-outline hover:bg-surface-high hover:shadow-lift focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      data-cluster-appearance={themed ? appearance : undefined}
+      aria-label={
+        count > 0
+          ? `Open ${cluster.name}, ${count} unread ${count === 1 ? 'message' : 'messages'}`
+          : `Open ${cluster.name}`
+      }
+      className={cn(
+        'block min-w-0 rounded-xl p-4 shadow-soft transition-shadow hover:shadow-lift focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/40',
+        themed ? 'bg-surface' : 'bg-surface-container',
+      )}
     >
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
-            {created ? (
-              <>
-                <Users className="h-5 w-5 shrink-0" strokeWidth={1.5} aria-hidden />
-                <span className="truncate">Created cluster</span>
-              </>
-            ) : (
-              <>
-                <info.icon className="h-5 w-5 shrink-0" strokeWidth={1.5} aria-hidden />
-                <span className="truncate">{info.label}</span>
-              </>
-            )}
-          </p>
-          <h3 className="mt-1 truncate font-display text-lg font-semibold text-on-surface">
-            {cluster.name}
-          </h3>
-        </div>
-        <span className="inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-surface-lowest px-3 py-1.5 text-xs font-semibold text-on-surface-variant">
+      <div className="flex items-start justify-between gap-3">
+        <p className="flex min-w-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-primary">
+          <ModeIcon className="h-5 w-5 shrink-0" strokeWidth={1.5} aria-hidden />
+          <span className="truncate">{created ? 'Created cluster' : info.label}</span>
+        </p>
+        <span
+          className={cn(
+            'inline-flex shrink-0 items-center gap-1.5 rounded-pill bg-surface-lowest px-3 py-1.5 text-xs font-semibold text-on-surface-variant',
+            themed && 'border border-outline-variant',
+          )}
+        >
           <Users className="h-5 w-5" strokeWidth={1.5} aria-hidden />
           {item.memberCount} members
         </span>
       </div>
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="min-w-0 flex-1 text-sm text-on-surface-variant">
-          {pending ? (
-            <>Pending · {3 - item.memberCount} more to activate</>
-          ) : needsIntros ? (
-            <>Complete your introductions</>
-          ) : (
-            statusLabel(cluster.status)
+      <div className="mt-3 flex min-h-[48px] items-center gap-3">
+        <span className="relative grid h-11 w-11 shrink-0 place-items-center rounded-full bg-surface-lowest">
+          <MessagesSquare
+            className={cn('h-[22px] w-[22px]', count > 0 ? 'text-primary' : 'text-on-surface-variant')}
+            strokeWidth={1.5}
+            aria-hidden
+          />
+          {count > 0 && (
+            <span
+              data-e2e={`cluster-unread-badge-${cluster.id}`}
+              aria-hidden
+              className="absolute -right-1 -top-1 grid min-h-[20px] min-w-[20px] place-items-center rounded-full bg-error px-1 text-[11px] font-semibold leading-4 text-on-error"
+            >
+              {count > 9 ? '9+' : count}
+            </span>
           )}
-        </p>
-        {count > 0 && (
-          <span
-            data-e2e={`cluster-unread-badge-${cluster.id}`}
-            className="relative inline-flex shrink-0 items-center rounded-pill bg-surface-lowest px-3 py-1.5 text-xs font-semibold text-on-surface-variant"
-          >
-            <MessagesSquare className="h-4 w-4 text-primary" strokeWidth={1.5} aria-hidden />
-            <UnreadBadge count={count} label={`${count} unread messages`} />
-          </span>
-        )}
+        </span>
+        <h3 className="min-w-0 flex-1 truncate text-lg font-semibold text-on-surface">{cluster.name}</h3>
       </div>
     </Link>
-  )
-}
-
-/** ClusterCard with the caller's intro state: personalizes the pending copy. */
-export function MemberClusterCard({ item, unreadCount }: { item: MyCluster; unreadCount?: number }) {
-  const membership = useMyMembership(item.cluster.id)
-  return (
-    <ClusterCard
-      item={item}
-      myIntroCompletedAt={membership.data ? membership.data.intro_completed_at : undefined}
-      unreadCount={unreadCount}
-    />
   )
 }
