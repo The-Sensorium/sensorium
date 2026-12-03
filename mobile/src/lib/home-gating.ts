@@ -45,12 +45,14 @@ export function shouldShowFresh(input: {
   hasClusters: boolean
   hasInvites: boolean
   hasFormed: boolean
+  hasQueues: boolean
 }): boolean {
   return (
     !input.loading &&
     !input.listFailed &&
     !input.hasClusters &&
     !input.hasInvites &&
-    !input.hasFormed
+    !input.hasFormed &&
+    !input.hasQueues
   )
 }
