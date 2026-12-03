@@ -32,7 +32,7 @@ release) for the release ritual.
 - Destructive icon badges no longer show as solid red squares in dark mode; Leave cluster, Replace a member, and the restricted account badge now use a soft red tint like the web app.
 - The Appearance and Account sections in Settings now show their icons, matching the other sections.
 - The app icon no longer looks oversized on Android or iOS; the logo now has the same padding and proportions as the Play Store listing.
-- Like and Comment on post cards are now centered with their counts, so both buttons have the same space on either side.
+- Like and Comment on post cards are now spaced evenly across the card, with the same space before Like, between the two, and after Comment.
 - In light mode, member cards on the Members page are now white so they stand out from the page, like post cards.
 
 ### Changed
