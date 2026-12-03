@@ -4,8 +4,8 @@ import type { KeyboardAwareScrollViewRef } from 'react-native-keyboard-controlle
 import { useAuth } from '../auth-context'
 import { CommentItem } from './CommentItem'
 import {
-  useClusterCommentLikes,
   useToggleCommentLike,
+  type CommentLike,
   type PostComment,
 } from '../features/posts'
 import { isMutedAuthor, mutedIds, toggleRevealedId, useMyMutes } from '../features/moderation'
@@ -19,6 +19,7 @@ const VISIBLE_REPLIES = 3
 export function CommentThread({
   clusterId,
   comments,
+  commentLikes,
   memberById,
   members,
   onReply,
@@ -30,6 +31,9 @@ export function CommentThread({
 }: {
   clusterId: string
   comments: PostComment[]
+  /** Likes on these comments, loaded by the page with the comments
+   * (usePostCommentLikes) so the thread renders complete in one pass. */
+  commentLikes: Pick<CommentLike, 'comment_id' | 'user_id'>[]
   memberById: Map<string, { id: string; display_name: string; avatar_url: string | null }>
   members: MentionMember[]
   onReply(target: ReplyTarget): void
@@ -190,23 +194,9 @@ export function CommentThread({
       if (retryTimer.current !== null) clearTimeout(retryTimer.current)
     }
   }, [scrollTargetId, comments, scrollRef, contentRef, onDeepLinkHandled, mutedSet, revealed, expandedThreads])
-  const commentIds = comments.map((c) => c.id)
-  const commentLikes = useClusterCommentLikes(clusterId)
+  // New comments need no likes refetch here: creating one invalidates the
+  // cluster's comment-likes prefix, and the live channel patches others' likes.
   const toggleCommentLike = useToggleCommentLike(clusterId)
-
-  // Comment likes are cached by cluster, not by comment set. When a new comment
-  // arrives the ids grow but the query key doesn't, so refetch to pick up the
-  // author's self-like instead of a stale 0 (mirrors PostsFeedPage).
-  const commentIdsKey = commentIds.join(',')
-  const prevCommentIdsKey = useRef(commentIdsKey)
-  const refetchLikes = useRef(commentLikes.refetch)
-  refetchLikes.current = commentLikes.refetch
-  useEffect(() => {
-    if (prevCommentIdsKey.current === commentIdsKey) return
-    prevCommentIdsKey.current = commentIdsKey
-    if (!commentIdsKey) return
-    void refetchLikes.current()
-  }, [commentIdsKey])
 
   const byId = new Map(comments.map((c) => [c.id, c]))
   const top: PostComment[] = []
@@ -245,7 +235,7 @@ export function CommentThread({
   }
 
   const likesByComment = new Map<string, { count: number; mine: boolean }>()
-  for (const l of commentLikes.data ?? []) {
+  for (const l of commentLikes) {
     const entry = likesByComment.get(l.comment_id) ?? { count: 0, mine: false }
     entry.count += 1
     if (l.user_id === userId) entry.mine = true
