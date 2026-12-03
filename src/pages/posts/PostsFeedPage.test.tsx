@@ -9,7 +9,7 @@ const hooks = vi.hoisted(() => ({
   useClusterMembers: vi.fn(),
   useClusterPosts: vi.fn(),
   usePostCounts: vi.fn(),
-  useClusterPostLikes: vi.fn(),
+  useMyClusterPostLikes: vi.fn(),
   useTogglePostLike: vi.fn(),
   useLoadEarlierPosts: vi.fn(),
   useClusterChannel: vi.fn(),
@@ -24,11 +24,15 @@ vi.mock('../../features/matching', () => ({
 vi.mock('../../features/posts', () => ({
   useClusterPosts: hooks.useClusterPosts,
   usePostCounts: hooks.usePostCounts,
-  useClusterPostLikes: hooks.useClusterPostLikes,
+  useMyClusterPostLikes: hooks.useMyClusterPostLikes,
   useTogglePostLike: hooks.useTogglePostLike,
   useLoadEarlierPosts: hooks.useLoadEarlierPosts,
   POSTS_PAGE_SIZE: 30,
   sortPostsForFeed: (posts: unknown[]) => posts,
+}))
+vi.mock('../../features/posts-badge', () => ({
+  useNewPostsCounts: () => ({ data: new Map<string, number>() }),
+  useMarkPostsSeen: () => () => {},
 }))
 vi.mock('../../features/realtime', () => ({ useClusterChannel: hooks.useClusterChannel }))
 vi.mock('../../features/moderation', () => ({
@@ -72,7 +76,7 @@ describe('PostsFeedPage composer availability', () => {
     hooks.useClusterMembers.mockReturnValue(queryStub([]))
     hooks.useClusterPosts.mockReturnValue(queryStub([]))
     hooks.usePostCounts.mockReturnValue(queryStub([]))
-    hooks.useClusterPostLikes.mockReturnValue(queryStub([]))
+    hooks.useMyClusterPostLikes.mockReturnValue(queryStub([]))
     hooks.useTogglePostLike.mockReturnValue({ mutateAsync: vi.fn() })
     hooks.useLoadEarlierPosts.mockReturnValue({ mutate: vi.fn(), isPending: false, data: undefined })
     hooks.useMyMutes.mockReturnValue(queryStub([]))

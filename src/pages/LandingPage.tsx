@@ -31,10 +31,10 @@ export function LandingPage() {
           <span className="font-brand text-lg tracking-[0.2em] text-primary">Sensorium</span>
         </div>
         <h1 className="mt-4 max-w-2xl text-4xl leading-tight font-bold md:text-5xl">
-          Eight people. One cluster.
+          A new way to make friends.
         </h1>
         <p className="mt-4 max-w-xl text-lg leading-7 text-on-surface-variant">
-          Build meaningful friendships through small, lasting groups of exactly eight people.
+          Build meaningful friendships through small, lasting groups.
         </p>
         <div className="mt-8 flex flex-wrap gap-3">
           <Link

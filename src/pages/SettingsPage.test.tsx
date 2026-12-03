@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { SettingsPage } from './SettingsPage'
+import { MutedMembersPage } from './settings/SafetyListPages'
 import { ThemeContext } from '../lib/theme'
 
 const theme = vi.hoisted(() => ({
@@ -115,10 +116,10 @@ describe('SettingsPage', () => {
 
   it('offers appearance options on the settings page', () => {
     renderPage()
-    expect(screen.getByRole('radio', { name: 'Light' })).toHaveAttribute('aria-checked', 'false')
-    expect(screen.getByRole('radio', { name: 'System' })).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByRole('radio', { name: 'Dark' })).toHaveAttribute('aria-checked', 'false')
-    fireEvent.click(screen.getByRole('radio', { name: 'Dark' }))
+    expect(screen.getByRole('radio', { name: 'Light theme' })).toHaveAttribute('aria-checked', 'false')
+    expect(screen.getByRole('radio', { name: 'System theme' })).toHaveAttribute('aria-checked', 'true')
+    expect(screen.getByRole('radio', { name: 'Dark theme' })).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(screen.getByRole('radio', { name: 'Dark theme' }))
     expect(theme.setMode).toHaveBeenCalledWith('dark')
   })
 
@@ -208,20 +209,43 @@ describe('SettingsPage', () => {
     expect(screen.getByText('No clusters yet. Preferences appear here once you join a cluster.')).toBeInTheDocument()
   })
 
-  it('lists muted members by name in the Safety section', () => {
+  it('links Safety to the muted, blocked and reports pages', () => {
+    renderPage()
+    expect(screen.getByRole('link', { name: 'Muted members' })).toHaveAttribute('href', '/settings/muted')
+    expect(screen.getByRole('link', { name: 'Blocked members' })).toHaveAttribute('href', '/settings/blocked')
+    expect(screen.getByRole('link', { name: 'My reports' })).toHaveAttribute('href', '/settings/reports')
+  })
+})
+
+describe('MutedMembersPage', () => {
+  function renderMuted() {
+    return render(
+      <MemoryRouter>
+        <MutedMembersPage />
+      </MemoryRouter>,
+    )
+  }
+
+  it('lists muted members by name', () => {
     hooks.useMyMutes.mockReturnValue({
       data: [{ muted_user_id: 'u2', display_name: 'Bo', avatar_url: null }],
       isLoading: false,
       isError: false,
     })
-    renderPage()
+    renderMuted()
     expect(screen.getByText('Bo')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Unmute' })).toBeInTheDocument()
   })
 
+  it('shows an empty state', () => {
+    hooks.useMyMutes.mockReturnValue({ data: [], isLoading: false, isError: false })
+    renderMuted()
+    expect(screen.getByText('You haven’t muted anyone.')).toBeInTheDocument()
+  })
+
   it('shows an error when muted members fail to load', () => {
-    hooks.useMyMutes.mockReturnValue({ data: undefined, isLoading: false, isError: true })
-    renderPage()
+    hooks.useMyMutes.mockReturnValue({ data: undefined, isLoading: false, isError: true, refetch: vi.fn() })
+    renderMuted()
     expect(screen.getByText('Couldn’t load your muted members. Please try again.')).toBeInTheDocument()
   })
 })

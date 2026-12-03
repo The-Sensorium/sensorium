@@ -6,8 +6,8 @@ import type { MyNotification } from '../features/notifications'
 const hooks = vi.hoisted(() => ({
   list: { data: [] as MyNotification[], isLoading: false, isError: false },
   markRead: { mutate: vi.fn() },
-  markAll: { mutateAsync: vi.fn().mockResolvedValue(undefined), isPending: false },
-  clearAll: { mutateAsync: vi.fn().mockResolvedValue(undefined), isPending: false, error: null },
+  markAll: { mutate: vi.fn(), isPending: false },
+  clearAll: { mutate: vi.fn(), isPending: false, error: null },
 }))
 
 const navigate = vi.hoisted(() => vi.fn())
@@ -46,9 +46,9 @@ beforeEach(() => {
   hooks.list.isLoading = false
   hooks.list.isError = false
   hooks.markRead.mutate.mockClear()
-  hooks.markAll.mutateAsync.mockClear()
+  hooks.markAll.mutate.mockClear()
   hooks.markAll.isPending = false
-  hooks.clearAll.mutateAsync.mockClear()
+  hooks.clearAll.mutate.mockClear()
   hooks.clearAll.isPending = false
   hooks.clearAll.error = null
   navigate.mockClear()
@@ -91,17 +91,18 @@ describe('NotificationsPage seen-vs-clear', () => {
     hooks.list.data = [row({ id: 'n2', read_at: '2026-01-01T00:00:00Z' })]
     render(<NotificationsPage />)
 
-    const button = screen.getByRole('button', { name: 'Mark all read' })
-    expect(button).toBeEnabled()
-    fireEvent.click(button)
-    expect(hooks.markAll.mutateAsync).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'More notification options' }))
+    const item = screen.getByRole('menuitem', { name: 'Mark all read' })
+    expect(item).toBeEnabled()
+    fireEvent.click(item)
+    expect(hooks.markAll.mutate).toHaveBeenCalledTimes(1)
   })
 
-  it('disables Mark all read only when the list is empty', () => {
+  it('hides the options menu when the list is empty', () => {
     hooks.list.data = []
     render(<NotificationsPage />)
 
-    expect(screen.getByRole('button', { name: 'Mark all read' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: 'More notification options' })).toBeNull()
     expect(screen.getByText(/no notifications yet/i)).toBeVisible()
   })
 })
@@ -149,35 +150,14 @@ describe('meetupClusterName', () => {
   })
 })
 
-describe('NotificationsPage clear all', () => {
-  it('opens the clear action from the more menu', () => {
+describe('NotificationsPage delete all', () => {
+  it('deletes all notifications from the more menu without a confirmation', () => {
     hooks.list.data = [row({ id: 'n1' })]
     render(<NotificationsPage />)
 
     fireEvent.click(screen.getByRole('button', { name: 'More notification options' }))
-    expect(screen.getByRole('menuitem', { name: 'Clear all notifications' })).toBeVisible()
-  })
-
-  it('cancel closes the dialog without clearing', () => {
-    hooks.list.data = [row({ id: 'n1' })]
-    render(<NotificationsPage />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'More notification options' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Clear all notifications' }))
-    expect(screen.getByRole('dialog', { name: 'Clear all notifications?' })).toBeVisible()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(hooks.clearAll.mutateAsync).not.toHaveBeenCalled()
-    expect(screen.queryByRole('dialog', { name: 'Clear all notifications?' })).toBeNull()
-  })
-
-  it('confirm clears all notifications', () => {
-    hooks.list.data = [row({ id: 'n1' })]
-    render(<NotificationsPage />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'More notification options' }))
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Clear all notifications' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Clear all' }))
-    expect(hooks.clearAll.mutateAsync).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete all notifications' }))
+    expect(hooks.clearAll.mutate).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 })

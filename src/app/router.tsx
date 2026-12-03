@@ -43,6 +43,8 @@ const ProfilePage = lazy(() => import('../pages/ProfilePage').then((m) => ({ def
 const NotificationsPage = lazy(() => import('../pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage })))
 const SettingsPage = lazy(() => import('../pages/SettingsPage').then((m) => ({ default: m.SettingsPage })))
 const MyReportsPage = lazy(() => import('../pages/settings/MyReportsPage').then((m) => ({ default: m.MyReportsPage })))
+const MutedMembersPage = lazy(() => import('../pages/settings/SafetyListPages').then((m) => ({ default: m.MutedMembersPage })))
+const BlockedMembersPage = lazy(() => import('../pages/settings/SafetyListPages').then((m) => ({ default: m.BlockedMembersPage })))
 const EditProfilePage = lazy(() => import('../pages/settings/EditProfilePage').then((m) => ({ default: m.EditProfilePage })))
 const RoomView = lazy(() => import('../pages/cluster/RoomView').then((m) => ({ default: m.RoomView })))
 const MembersView = lazy(() => import('../pages/cluster/MembersView').then((m) => ({ default: m.MembersView })))
@@ -51,6 +53,7 @@ const SignalDetailPage = lazy(() => import('../pages/cluster/SignalDetailPage').
 const VotesView = lazy(() => import('../pages/cluster/VotesView').then((m) => ({ default: m.VotesView })))
 const MeetupsView = lazy(() => import('../pages/cluster/MeetupsView').then((m) => ({ default: m.MeetupsView })))
 const MeetupsNewView = lazy(() => import('../pages/cluster/MeetupsNewView').then((m) => ({ default: m.MeetupsNewView })))
+const AppearanceView = lazy(() => import('../pages/cluster/AppearanceView').then((m) => ({ default: m.AppearanceView })))
 const SettingsView = lazy(() => import('../pages/cluster/SettingsView').then((m) => ({ default: m.SettingsView })))
 const OnboardingPage = lazy(() => import('../pages/onboarding/OnboardingPage').then((m) => ({ default: m.OnboardingPage })))
 const SessionRolePage = lazy(() => import('../pages/SessionRolePage').then((m) => ({ default: m.SessionRolePage })))
@@ -212,6 +215,7 @@ export function AppRouter() {
             <Route path="/cluster-created" element={<ClusterCreatedPage />} />
             <Route path="/cluster/:clusterId" element={<ClusterLayout />}>
               <Route index element={<RoomView />} />
+              <Route path="appearance" element={<AppearanceView />} />
               <Route path="members" element={<MembersView />} />
               <Route path="signals" element={<SignalsView />} />
               <Route path="signals/:signalId" element={<SignalDetailPage />} />
@@ -227,6 +231,8 @@ export function AppRouter() {
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/settings/profile" element={<EditProfilePage />} />
             <Route path="/settings/reports" element={<MyReportsPage />} />
+            <Route path="/settings/muted" element={<MutedMembersPage />} />
+            <Route path="/settings/blocked" element={<BlockedMembersPage />} />
           </Route>
 
           {/* Moderator shell */}

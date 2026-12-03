@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import type { ReactNode } from 'react'
-import { CornerUpLeft, Flag, Info, Loader2, MoreHorizontal, Pencil, Send, ShieldOff, Trash2, X } from 'lucide-react'
+import { Copy, CornerUpLeft, Flag, Info, Loader2, MoreHorizontal, Pencil, Send, ShieldOff, Trash2, X } from 'lucide-react'
 import { cn } from '../../../lib/utils'
 import { Avatar } from '../../../components/Avatar'
 import { DayDivider } from './DayDivider'
@@ -79,6 +79,12 @@ export function MessageItem({
   const hasAudio = Boolean(message.audio_url)
   const hasMedia = Boolean(message.image_url) || Boolean(gifUrl) || hasAudio
   const toneMine = mine && !hasMedia
+  const copyText = !hasMedia ? (message.content?.trim() ?? '') : ''
+
+  function copyMessage() {
+    void navigator.clipboard?.writeText(message.content ?? '').catch(() => undefined)
+    onToggleMenu()
+  }
   // The quote jumps to the original message, but only when there is a real,
   // visible parent to land on (deleted, muted-hidden, and unfetched parents
   // render fallback text and stay inert).
@@ -150,6 +156,18 @@ export function MessageItem({
               role="menu"
               onClick={(e) => e.stopPropagation()}
             >
+              {copyText && (
+                <button
+                  type="button"
+                  role="menuitem"
+                  aria-label="Copy"
+                  onClick={copyMessage}
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container sm:min-h-0 sm:py-1.5"
+                >
+                  <Copy className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
+                  <span className="hidden sm:inline">Copy</span>
+                </button>
+              )}
               {mine ? (
                 <>
                   <button
@@ -179,7 +197,7 @@ export function MessageItem({
                     role="menuitem"
                     aria-label="Delete"
                     onClick={() => onDelete(message.id)}
-                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-semibold text-error transition-colors hover:bg-error-container/50 sm:min-h-0 sm:py-1.5"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container sm:min-h-0 sm:py-1.5"
                   >
                     <Trash2 className="h-3.5 w-3.5" strokeWidth={1.5} aria-hidden />
                     <span className="hidden sm:inline">Delete</span>

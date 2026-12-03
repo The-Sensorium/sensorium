@@ -505,8 +505,8 @@ function NewMeetupScreenContent() {
                 accessibilityRole="button"
                 style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 12, minHeight: 52, opacity: rows.length <= 1 ? 0.4 : 1 }}
               >
-                <TrashIcon size={18} color={rows.length <= 1 ? t.onSurfaceVariant : t.destructive} />
-                <Text style={{ fontSize: 15, lineHeight: 21, fontWeight: '600', color: rows.length <= 1 ? t.onSurfaceVariant : t.destructive }}>
+                <TrashIcon size={18} color={rows.length <= 1 ? t.onSurfaceVariant : t.onSurface} />
+                <Text style={{ fontSize: 15, lineHeight: 21, fontWeight: '600', color: rows.length <= 1 ? t.onSurfaceVariant : t.onSurface }}>
                   Remove option
                 </Text>
               </Pressable>
