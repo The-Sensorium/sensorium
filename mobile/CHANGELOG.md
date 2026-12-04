@@ -19,7 +19,6 @@ release) for the release ritual.
 
 ### Fixed
 
-- On some Android phones (seen on a Honor phone running Android 13), the phone's back button left the app instead of going back to the previous tab or screen.
 - Signal cards, on the Signals list and inside a signal, now stand apart from the page: white in light mode and near-black in dark mode.
 - On Android, the strips behind the status bar and the gesture bar now match the app background instead of showing a white band in light mode.
 - Notification times like "just now" no longer wrap onto two lines or get cut off.
