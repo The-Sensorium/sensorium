@@ -53,7 +53,7 @@ export function QueueCard({ entry }: { entry: MyQueueEntry }) {
         accessibilityRole="button"
         accessibilityLabel={`Open ${info.label} queue`}
         style={{
-          backgroundColor: t.surfaceLowest,
+          backgroundColor: t.surfacePost,
           borderRadius: radii.xl,
           padding: 16,
           marginBottom: 16,

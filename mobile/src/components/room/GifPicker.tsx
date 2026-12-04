@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { Image } from 'expo-image'
-// Gesture-handler scroller, not the core one: the picker nests inside other
-// vertical scrollers (posts page FlatList header), where a stock nested
-// scroller loses every gesture to its parent. Deliberately a plain
+// Gesture-handler scroller, not the core one: the picker can nest inside
+// other vertical scrollers, where a stock nested scroller loses every gesture
+// to its parent. Deliberately a plain
 // ScrollView, not a FlatList — React Native flags same-orientation nested
 // VirtualizedLists with a LogBox warning and breaks their windowing. The
 // grid is small (a page of KLIPY thumbs), so virtualization buys nothing.
@@ -28,11 +28,15 @@ export function GifPicker({
   pending,
   onSelect,
   gridHeight,
+  fill,
 }: {
   pending: boolean
   onSelect(gif: Gif): void
+  /** Grow to fill a bounded parent (flex: 1) instead of capping the height.
+   * For hosts that give the picker its own region, like the post composer. */
+  fill?: boolean
   /** Explicit grid height. Needed where the picker lives inside another
-   * vertical scroller (posts composer sits in the page FlatList header):
+   * vertical scroller:
    * a same-direction nested list is measured with unbounded height there,
    * so it expands to its full content instead of scrolling. Omit where the
    * picker already has a bounded window (chat dock). */
@@ -55,10 +59,9 @@ export function GifPicker({
         borderRadius: radii.xl,
         padding: 8,
         // Grows with an explicit grid so search field + grid + footer all
-        // fit. The posts composer embeds this picker inside the page's
-        // FlatList header; without clipping, grid rows taller than the cap
-        // paint over the action row below.
-        maxHeight: gridHeight ? gridHeight + PICKER_CHROME : 320,
+        // fit. Without clipping, grid rows taller than the cap paint over the
+        // content below.
+        ...(fill ? { flex: 1 } : { maxHeight: gridHeight ? gridHeight + PICKER_CHROME : 320 }),
         overflow: 'hidden',
       }}
     >
@@ -92,7 +95,7 @@ export function GifPicker({
             // Android only. Lets the grid scroll inside a scrolling host.
             // Needs gridHeight to bound the scroll window.
             nestedScrollEnabled
-            style={gridHeight ? { height: gridHeight } : undefined}
+            style={fill ? { flex: 1 } : gridHeight ? { height: gridHeight } : undefined}
             contentContainerStyle={{ flexDirection: 'row', flexWrap: 'wrap' }}
           >
             {gifs.map((item) => (

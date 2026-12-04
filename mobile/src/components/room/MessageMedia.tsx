@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Image as RNImage, Pressable, Text, View } from 'react-native'
+import { Image as RNImage, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Image } from 'expo-image'
 import { useChatImageUrl } from '../../features/cluster'
+import { ImageLoadingPulse } from '../ui'
 import { radii } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
 import { ZoomableImage } from '../ZoomableImage'
@@ -61,8 +62,6 @@ export function MessageImage({
 }) {
   const t = useTheme()
   const { data: src, isError, isLoading } = useChatImageUrl(path)
-  const [open, setOpen] = useState(false)
-  const natural = useNaturalSize(src ?? undefined)
 
   if (isError || (!isLoading && !src)) {
     return (
@@ -80,37 +79,34 @@ export function MessageImage({
     )
   }
   if (!src) {
-    return (
-      <View style={{ height: 128, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator size="small" color={t.primary} />
-      </View>
-    )
+    // Signed URL still resolving: the same pulsing frame the image loads in.
+    return <ChatMediaFrame src={null} alt={alt} ratio={4 / 3} />
   }
-  return (
-    <>
-      <Pressable
-        onPress={() => setOpen(true)}
-        onLongPress={onLongPress}
-        delayLongPress={350}
-        accessibilityLabel="View image full size"
-      >
-        <Image
-          source={{ uri: src }}
-          accessibilityLabel={alt}
-          style={{ ...chatImageStyle(natural, 4 / 3), borderRadius: radii.md }}
-          contentFit="contain"
-          cachePolicy="memory-disk"
-          transition={200}
-        />
-      </Pressable>
-      <ZoomableImage uri={src} accessibilityLabel={alt} open={open} onClose={() => setOpen(false)} />
-    </>
-  )
+  return <ChatMediaFrame src={src} alt={alt} ratio={4 / 3} onLongPress={onLongPress} />
 }
 
 export function MessageGif({ src, onLongPress }: { src: string; onLongPress?: () => void }) {
+  return <ChatMediaFrame src={src} alt="GIF" ratio={16 / 9} onLongPress={onLongPress} />
+}
+
+/** Chat image box sized to the image, pulsing over a tonal fill until the
+ * image loads or fails, so a downloading image never shows as a blank gap. */
+function ChatMediaFrame({
+  src,
+  alt,
+  ratio,
+  onLongPress,
+}: {
+  src: string | null
+  alt: string
+  ratio: number
+  onLongPress?: () => void
+}) {
+  const t = useTheme()
   const [open, setOpen] = useState(false)
-  const natural = useNaturalSize(src)
+  const [settledSrc, setSettledSrc] = useState<string | null>(null)
+  const natural = useNaturalSize(src ?? undefined)
+  const settled = src !== null && settledSrc === src
 
   return (
     <>
@@ -118,18 +114,34 @@ export function MessageGif({ src, onLongPress }: { src: string; onLongPress?: ()
         onPress={() => setOpen(true)}
         onLongPress={onLongPress}
         delayLongPress={350}
+        disabled={!src}
         accessibilityLabel="View image full size"
       >
-        <Image
-          source={{ uri: src }}
-          accessibilityLabel="GIF"
-          style={{ ...chatImageStyle(natural, 16 / 9), borderRadius: radii.md }}
-          contentFit="contain"
-          cachePolicy="memory-disk"
-          transition={200}
-        />
+        <View
+          style={{
+            ...chatImageStyle(natural, ratio),
+            borderRadius: radii.md,
+            overflow: 'hidden',
+            // Cleared once loaded so transparent GIFs show the bubble behind.
+            backgroundColor: settled ? 'transparent' : t.surfaceHigh,
+          }}
+        >
+          {settled ? null : <ImageLoadingPulse />}
+          {src ? (
+            <Image
+              source={{ uri: src }}
+              accessibilityLabel={alt}
+              style={StyleSheet.absoluteFill}
+              contentFit="contain"
+              cachePolicy="memory-disk"
+              transition={200}
+              onLoad={() => setSettledSrc(src)}
+              onError={() => setSettledSrc(src)}
+            />
+          ) : null}
+        </View>
       </Pressable>
-      <ZoomableImage uri={src} accessibilityLabel="GIF" open={open} onClose={() => setOpen(false)} />
+      {src ? <ZoomableImage uri={src} accessibilityLabel={alt} open={open} onClose={() => setOpen(false)} /> : null}
     </>
   )
 }

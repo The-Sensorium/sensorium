@@ -272,7 +272,7 @@ function SignalDetailScreenContent() {
               kind="signal"
             />
           ) : null}
-          <Card>
+          <Card raised>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
             <Avatar name={raiser?.display_name ?? 'Member'} src={raiser?.avatar_url} thumbSrc={raiser?.avatar_thumb_url ?? raiser?.avatar_url} size={24} />
             <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface, flexShrink: 1 }} numberOfLines={1}>
@@ -443,7 +443,7 @@ function SignalDetailScreenContent() {
       )}
 
       <View style={{ marginTop: 16 }}>
-        <Card>
+        <Card raised>
           <View style={{ position: 'relative' }}>
             {mentionOpen ? (
               <MentionSuggestions
