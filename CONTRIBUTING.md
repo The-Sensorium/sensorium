@@ -136,7 +136,7 @@ npm test
 
 > **Mobile gotcha:** `npm run sync:db-types` generates many `mobile/src/lib` and `mobile/src/features` files from the web `src/`; do not hand-edit those, or they will be overwritten. `mobile/src/features/realtime.ts` is pinned and reconciled by hand. See [`mobile/README.md`](mobile/README.md).
 
-E2E changes are validated in CI; you can run them locally with `npm run test:e2e` after `supabase start` and `npm run seed:demo` (it runs two Playwright projects: desktop chromium and a mobile viewport).
+E2E changes are validated in CI; you can run them locally with `npm run test:e2e` after `supabase start` and `npm run seed:demo` on a database that has not had `npm run seed:showcase` (reset with `supabase db reset` if it has; it runs two Playwright projects: desktop chromium and a mobile viewport).
 
 ## Preview environment
 

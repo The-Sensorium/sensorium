@@ -9,7 +9,9 @@
 // and asserts empty states (no notifications, no signals in Aurora).
 //
 // Rerunnable: every run removes the previous showcase rows (matched by the
-// catalog below) and recreates them with fresh timestamps.
+// catalog below) and recreates them with fresh timestamps. `seed:demo` alone
+// never removes them; `supabase db reset` then `seed:demo` returns to the
+// plain demo data.
 //
 // Photos in scripts/seed-assets are from Unsplash (unsplash.com/license),
 // listed in scripts/seed-assets/CREDITS.md.
