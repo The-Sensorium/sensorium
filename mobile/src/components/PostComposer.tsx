@@ -206,7 +206,7 @@ export function PostComposer({
             value={title}
             onChangeText={setTitle}
             maxLength={POST_TITLE_MAX}
-            placeholder="Title (optional)"
+            placeholder="Title"
             placeholderTextColor={t.onSurfaceVariant}
             accessibilityLabel="Post title"
             editable={!pending}
