@@ -1,70 +1,47 @@
-import { Link } from 'react-router'
-import { UserRound } from 'lucide-react'
+import { Flag, Gavel, ShieldUser, UserRound, Users } from 'lucide-react'
 import type { TargetSummary } from '../../../features/admin-moderation'
 import { timeUntil } from '../../../features/notifications'
+import { PersonCard, Signal } from './Signal'
 
 export function TargetPanel({ target, accountHref }: { target: TargetSummary; accountHref?: string | null }) {
   const restricted = target.account_status !== 'active'
+  const notable = restricted || target.roles.length > 0 || target.prior_reports > 0 || target.prior_actions > 0
 
   return (
-    <div className="min-w-0 rounded-lg border border-outline-variant/60 bg-surface p-4">
-      <h2 className="flex items-center gap-2 text-sm font-semibold text-on-surface">
-        <UserRound className="h-4 w-4 text-primary" strokeWidth={1.5} aria-hidden />
-        Target account
-      </h2>
-      {restricted && (
-        <p role="alert" className="mt-3 rounded-md border border-error/30 bg-error/10 p-3 text-sm text-error">
-          Currently {target.account_status}
-          {target.restriction_reason ? ` - ${target.restriction_reason}` : ''}
-          {target.restriction_expires_at ? ` (expires ${timeUntil(target.restriction_expires_at)})` : ''}.
-        </p>
-      )}
-      <dl className="mt-3 space-y-2 text-sm">
-        <div className="flex justify-between gap-3">
-          <dt className="text-on-surface-variant">Member</dt>
-          <dd className="font-medium text-on-surface">
-            {accountHref ? (
-              <Link to={accountHref} className="font-semibold text-primary">
-                {target.display_name ?? 'Deleted account'}
-              </Link>
-            ) : (
-              (target.display_name ?? 'Deleted account')
+    <PersonCard
+      icon={UserRound}
+      label="Reported member"
+      name={target.display_name ?? 'Deleted account'}
+      href={accountHref}
+      clusters={target.cluster_names.length > 0 ? <Signal icon={Users}>In {target.cluster_names.join(', ')}</Signal> : null}
+      notes={
+        notable ? (
+          <>
+            {restricted && (
+              <Signal tone="alert" icon={Gavel} role="alert">
+                <span className="capitalize">{target.account_status}</span>
+                {target.restriction_reason ? `: ${target.restriction_reason}` : ''}
+                {target.restriction_expires_at ? ` (ends ${timeUntil(target.restriction_expires_at)})` : ''}
+              </Signal>
             )}
-          </dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-on-surface-variant">Status</dt>
-          <dd className="font-medium capitalize text-on-surface">{target.account_status}</dd>
-        </div>
-        {target.roles.length > 0 && (
-          <div className="flex justify-between gap-3">
-            <dt className="text-on-surface-variant">Roles</dt>
-            <dd className="flex flex-wrap justify-end gap-1">
-              {target.roles.map((role) => (
-                <span key={role} className="rounded-md bg-surface-container px-2 py-0.5 text-[11px] font-semibold capitalize text-on-surface-variant">
-                  {role}
-                </span>
-              ))}
-            </dd>
-          </div>
-        )}
-        <div className="flex justify-between gap-3">
-          <dt className="text-on-surface-variant">Prior reports</dt>
-          <dd className="font-medium text-on-surface">{target.prior_reports}</dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-on-surface-variant">Prior enforcement</dt>
-          <dd className="font-medium text-on-surface">{target.prior_actions} actions</dd>
-        </div>
-        {target.cluster_names.length > 0 && (
-          <div className="flex justify-between gap-3">
-            <dt className="text-on-surface-variant">Clusters</dt>
-            <dd className="max-w-48 truncate font-medium text-on-surface" title={target.cluster_names.join(', ')}>
-              {target.cluster_names.join(', ')}
-            </dd>
-          </div>
-        )}
-      </dl>
-    </div>
+            {target.roles.map((role) => (
+              <Signal key={role} tone="caution" icon={ShieldUser} info="Only an admin can take action on staff accounts.">
+                <span className="capitalize">{role}</span> account
+              </Signal>
+            ))}
+            {target.prior_reports > 0 && (
+              <Signal tone="caution" icon={Flag}>
+                {target.prior_reports} prior {target.prior_reports === 1 ? 'report' : 'reports'}
+              </Signal>
+            )}
+            {target.prior_actions > 0 && (
+              <Signal tone="alert" icon={Gavel}>
+                {target.prior_actions} past {target.prior_actions === 1 ? 'action' : 'actions'}
+              </Signal>
+            )}
+          </>
+        ) : null
+      }
+    />
   )
 }

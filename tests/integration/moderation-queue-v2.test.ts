@@ -60,6 +60,7 @@ describe('moderation queue v2 (phase 1)', () => {
       p_cluster_id: clusterId,
       p_target_user_id: target.id,
       p_reason: 'harassment',
+      p_details: 'Test report details',
     })
     expect(reportErr).toBeNull()
 
@@ -98,5 +99,54 @@ describe('moderation queue v2 (phase 1)', () => {
       p_cursor: null,
     })
     expect((empty as unknown[]).length).toBe(0)
+  })
+
+  it('orders by the soonest deadline first and pages with the due cursor', async () => {
+    const reporterA = await member('q2-due-a')
+    const reporterB = await member('q2-due-b')
+    const reporterC = await member('q2-due-c')
+    const target = await createUser(admin, 'q2-due-tgt')
+    userIds.push(target.id)
+    await onboardUser(admin, target.id, { dob: '1996-04-02', displayName: 'Dueorder Target' })
+    const mod = await moderator('q2-due-mod')
+    const clusterId = await createCluster(admin, { memberIds: [reporterA.id, reporterB.id, reporterC.id, target.id] })
+    clusterIds.push(clusterId)
+
+    const ids: string[] = []
+    for (const reporter of [reporterA, reporterB, reporterC]) {
+      const { data, error } = await reporter.client.rpc('report_member', {
+        p_cluster_id: clusterId,
+        p_target_user_id: target.id,
+        p_reason: 'spam',
+        p_details: 'Test report details',
+      })
+      expect(error).toBeNull()
+      ids.push(data as string)
+    }
+    const now = Date.now()
+    const dueTimes = [now + 72 * 3_600_000, now - 3_600_000, now + 4 * 3_600_000]
+    for (const [i, id] of ids.entries()) {
+      const { error } = await admin.from('reports').update({ due_at: new Date(dueTimes[i]).toISOString() }).eq('id', id)
+      expect(error).toBeNull()
+    }
+
+    type Row = { id: string; created_at: string; due_at: string }
+    const filters = { sla: 'open', order: 'due', search: 'Dueorder' }
+    const { data: first, error: firstErr } = await mod.client.rpc('get_moderation_queue_v2', {
+      p_filters: filters,
+      p_limit: 2,
+      p_cursor: null,
+    })
+    expect(firstErr).toBeNull()
+    const firstPage = first as Row[]
+    expect(firstPage.map((r) => r.id)).toEqual([ids[1], ids[2]])
+
+    const last = firstPage[firstPage.length - 1]
+    const { data: second } = await mod.client.rpc('get_moderation_queue_v2', {
+      p_filters: filters,
+      p_limit: 2,
+      p_cursor: { created_at: last.created_at, due_at: last.due_at, id: last.id },
+    })
+    expect((second as Row[]).map((r) => r.id)).toEqual([ids[0]])
   })
 })

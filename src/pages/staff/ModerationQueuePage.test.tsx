@@ -61,7 +61,7 @@ describe('ModerationQueuePage', () => {
           targetKind: undefined,
           assignee: 'all',
           sla: 'open',
-          order: 'desc',
+          order: 'due',
         }),
       ),
     )
@@ -81,6 +81,19 @@ describe('ModerationQueuePage', () => {
           order: 'asc',
         }),
       ),
+    )
+  })
+
+  it('orders open queues by due date and closed queues by newest', async () => {
+    const { unmount } = renderPage('/reports?sla=open')
+    await waitFor(() =>
+      expect(hooks.useModerationQueueV2).toHaveBeenLastCalledWith(expect.objectContaining({ sla: 'open', order: 'due' })),
+    )
+    expect(screen.getByRole('button', { name: 'Due soonest' })).toHaveAttribute('aria-pressed', 'true')
+    unmount()
+    renderPage('/reports?sla=closed')
+    await waitFor(() =>
+      expect(hooks.useModerationQueueV2).toHaveBeenLastCalledWith(expect.objectContaining({ sla: 'closed', order: 'desc' })),
     )
   })
 

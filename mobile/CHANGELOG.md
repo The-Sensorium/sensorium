@@ -19,10 +19,13 @@ release) for the release ritual.
 
 ### Fixed
 
+- On some Android phones, the phone's back button left the app instead of going back to the previous tab or screen.
 - Signal cards, on the Signals list and inside a signal, now stand apart from the page: white in light mode and near-black in dark mode.
 - On Android, the strips behind the status bar and the gesture bar now match the app background instead of showing a white band in light mode.
 - Notification times like "just now" no longer wrap onto two lines or get cut off.
 - Scrolling a cluster chat is smoother after loading earlier messages several times.
+- The report form now opens as a sheet from the bottom, with reasons shown as compact chips. The details box and Submit button stay just above the keyboard while you type, and the sheet moves smoothly as the keyboard opens and closes. Reports now need a short description of what happened.
+- The Delete account confirmation now opens as the same bottom sheet, so the confirmation box and button stay above the keyboard.
 - Sending a message now scrolls the room to your new message.
 - Your own messages no longer count as new messages in the room badge.
 - The Posts feed loads faster and appears in one go: author names, like and comment counts, and the Top order no longer fill in after the posts show up. Like and comment counts on older posts in busy clusters are now accurate.

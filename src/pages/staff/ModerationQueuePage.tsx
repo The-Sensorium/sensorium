@@ -12,7 +12,7 @@ import {
   useClaimReport,
   useModerationQueueV2,
   type ModerationSeverity,
-  type QueueOrder,
+  type QueueV2Order,
   type ReportReason,
   type ReportStatus,
   type TargetKind,
@@ -49,6 +49,13 @@ const SEVERITIES: ModerationSeverity[] = ['urgent', 'high', 'medium', 'low']
 const KINDS: TargetKind[] = ['member', 'message', 'post', 'comment']
 const STATUSES: ReportStatus[] = ['pending', 'reviewing', 'actioned', 'dismissed']
 const SLAS = ['breached', 'open', 'closed', 'all'] as const
+const ORDERS = ['due', 'desc', 'asc'] as const
+const ORDER_LABELS: Record<QueueV2Order, string> = { due: 'Due soonest', desc: 'Newest', asc: 'Oldest' }
+const ORDER_CAPTIONS: Record<QueueV2Order, string> = {
+  due: 'overdue and soonest due first',
+  desc: 'newest first',
+  asc: 'oldest first',
+}
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 function oneOf<T extends string>(value: string | null, allowed: readonly T[]): T | undefined {
@@ -75,7 +82,7 @@ export function ModerationQueuePage() {
   const severity = oneOf(searchParams.get('severity'), SEVERITIES)
   const sla = oneOf(searchParams.get('sla'), SLAS) ?? 'open'
   const search = searchParams.get('search') ?? ''
-  const order: QueueOrder = searchParams.get('order') === 'asc' ? 'asc' : 'desc'
+  const order: QueueV2Order = oneOf(searchParams.get('order'), ORDERS) ?? (sla === 'closed' ? 'desc' : 'due')
   const activeTab = tabForParams(searchParams)
 
   const [searchInput, setSearchInput] = useState(search)
@@ -103,6 +110,7 @@ export function ModerationQueuePage() {
   const reportUnread = staffUnread.data?.reports ?? 0
 
   const rows = queue.data?.pages.flat() ?? []
+  const moreLabel = order === 'desc' ? 'older' : order === 'asc' ? 'newer' : 'more'
 
   const markedReadRef = useRef(false)
   useEffect(() => {
@@ -117,7 +125,7 @@ export function ModerationQueuePage() {
     const prev = prevReportUnreadRef.current
     prevReportUnreadRef.current = reportUnread
     if (prev === null || !queueLoaded) return
-    if (order === 'desc' && reportUnread > prev) void refetchQueue()
+    if (order !== 'asc' && reportUnread > prev) void refetchQueue()
   }, [reportUnread, queueLoaded, refetchQueue, order])
 
   function update(params: Record<string, string | undefined>) {
@@ -151,7 +159,7 @@ export function ModerationQueuePage() {
         <div>
           <h1 className="font-display text-3xl font-semibold text-on-surface">Report queue</h1>
           <p className="mt-1 text-sm text-on-surface-variant">
-            Triage by assignment, severity, content type, and SLA, {order === 'desc' ? 'newest first' : 'oldest first'}.
+            Triage by assignment, severity, content type, and SLA, {ORDER_CAPTIONS[order]}.
           </p>
         </div>
         <div className="flex max-w-full gap-1 overflow-x-auto rounded-pill border border-outline-variant/60 bg-surface p-1">
@@ -239,7 +247,7 @@ export function ModerationQueuePage() {
             />
           </label>
           <div role="group" aria-label="Report order" className="flex gap-1 rounded-pill border border-outline-variant/60 bg-surface p-1">
-            {(['desc', 'asc'] as const).map((o) => (
+            {ORDERS.map((o) => (
               <button
                 key={o}
                 type="button"
@@ -250,7 +258,7 @@ export function ModerationQueuePage() {
                   order === o ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:text-on-surface',
                 )}
               >
-                {o === 'desc' ? 'Newest' : 'Oldest'}
+                {ORDER_LABELS[o]}
               </button>
             ))}
           </div>
@@ -365,8 +373,8 @@ export function ModerationQueuePage() {
               {rows.length} report{rows.length === 1 ? '' : 's'} shown
               {queue.hasNextPage &&
                 (queue.isFetchingNextPage
-                  ? ` · loading ${order === 'desc' ? 'older' : 'newer'}…`
-                  : ` · ${order === 'desc' ? 'older' : 'newer'} reports available`)}
+                  ? ` · loading ${moreLabel}…`
+                  : ` · ${moreLabel} reports available`)}
             </span>
             {queue.hasNextPage && !queue.isFetchingNextPage && (
               <button
@@ -374,7 +382,7 @@ export function ModerationQueuePage() {
                 onClick={() => void queue.fetchNextPage()}
                 className="rounded-pill border border-outline-variant/60 px-3 py-1.5 text-xs font-semibold text-on-surface transition-colors hover:bg-surface-container"
               >
-                Load {order === 'desc' ? 'older' : 'newer'} reports
+                Load {moreLabel} reports
               </button>
             )}
           </div>

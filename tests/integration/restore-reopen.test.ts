@@ -81,6 +81,7 @@ describe('restore reopens closed reports (EOL decision A)', () => {
       p_cluster_id: clusterId,
       p_post_id: postId,
       p_reason: 'spam',
+      p_details: 'Test report details',
     })
     await modA.client.rpc('claim_moderation_report', { p_report_id: reportId })
     const { error: hideErr } = await modA.client.rpc('hide_post', {
@@ -124,6 +125,7 @@ describe('restore reopens closed reports (EOL decision A)', () => {
       p_cluster_id: clusterId,
       p_comment_id: commentId,
       p_reason: 'harassment',
+      p_details: 'Test report details',
     })
     await mod.client.rpc('claim_moderation_report', { p_report_id: reportId })
     await mod.client.rpc('hide_post_comment', {
@@ -154,6 +156,7 @@ describe('restore reopens closed reports (EOL decision A)', () => {
       p_cluster_id: clusterId,
       p_post_id: postId,
       p_reason: 'spam',
+      p_details: 'Test report details',
     })
     await mod.client.rpc('claim_moderation_report', { p_report_id: reportId })
     await mod.client.rpc('hide_post', { p_post_id: postId, p_reason: 'reported content' })
@@ -181,6 +184,7 @@ describe('restore reopens closed reports (EOL decision A)', () => {
       p_cluster_id: clusterId,
       p_post_id: postId,
       p_reason: 'spam',
+      p_details: 'Test report details',
     })
     await modA.client.rpc('claim_moderation_report', { p_report_id: reportId })
     await modA.client.rpc('hide_post', { p_post_id: postId, p_reason: 'reported content' })

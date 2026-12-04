@@ -73,7 +73,7 @@ import { MessageInfoModal } from '../../../../src/components/room/MessageInfoMod
 import { notSeenByMembers, seenByMembers } from '../../../../src/components/room/seen-by'
 import { RaiseSignalModal } from '../../../../src/components/room/RaiseSignalModal'
 import { SignalRow, VoteRow } from '../../../../src/components/room/TimelineRows'
-import { ReportModal } from '../../../../src/components/ReportModal'
+import { openReport } from '../../../../src/lib/report-navigation'
 import { ConfirmDialog } from '../../../../src/components/ConfirmDialog'
 import { CreatedPendingGate } from '../../../../src/components/created/CreatedPendingGate'
 import { ClusterMenu } from '../../../../src/components/ClusterMenu'
@@ -300,7 +300,6 @@ function RoomScreenContent() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [menuFor, setMenuFor] = useState<string | null>(null)
   const [infoFor, setInfoFor] = useState<string | null>(null)
-  const [reportFor, setReportFor] = useState<Message | null>(null)
   const [deleteFor, setDeleteFor] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [replyTo, setReplyTo] = useState<Message | null>(null)
@@ -342,7 +341,6 @@ function RoomScreenContent() {
     setEditingId(null)
     setMenuFor(null)
     setInfoFor(null)
-    setReportFor(null)
     setDeleteFor(null)
     setDeleteError(null)
     setSignalOpen(false)
@@ -917,7 +915,12 @@ function RoomScreenContent() {
 
   function startReport(m: Message) {
     setMenuFor(null)
-    setReportFor(m)
+    openReport({
+      clusterId,
+      targetId: m.author_id,
+      targetName: memberMap.get(m.author_id)?.display_name ?? 'Member',
+      messageId: m.id,
+    })
   }
 
   async function saveEdit(content: string) {
@@ -1618,19 +1621,6 @@ function RoomScreenContent() {
           sentAt={infoMessage?.created_at ?? null}
           showReads={infoMine}
         />
-
-        {reportFor ? (
-          <ReportModal
-            open
-            onClose={() => setReportFor(null)}
-            clusterId={clusterId}
-            target={{
-              id: reportFor.author_id,
-              name: memberMap.get(reportFor.author_id)?.display_name ?? 'Member',
-            }}
-            messageId={reportFor.id}
-          />
-        ) : null}
 
         <ConfirmDialog
           open={deleteFor !== null}

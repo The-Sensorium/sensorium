@@ -149,8 +149,8 @@ export function MemberMenuPopover({
               accessibilityRole="button"
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 12, minHeight: 52 }}
             >
-              <FlagIcon size={18} color={t.onSurface} />
-              <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}>
+              <FlagIcon size={18} color={t.destructive} />
+              <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.destructive }}>
                 Report
               </Text>
             </Pressable>

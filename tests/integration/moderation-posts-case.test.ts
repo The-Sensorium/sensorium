@@ -105,6 +105,7 @@ describe('post/comment staff moderation (phase 3)', () => {
       p_cluster_id: clusterId,
       p_comment_id: commentId,
       p_reason: 'harassment',
+      p_details: 'Test report details',
     })
     expect(reportErr).toBeNull()
 
@@ -144,6 +145,7 @@ describe('post/comment staff moderation (phase 3)', () => {
       p_cluster_id: clusterId,
       p_post_id: postId,
       p_reason: 'inappropriate_content',
+      p_details: 'Test report details',
     })
     await mod.client.rpc('claim_moderation_report', { p_report_id: reportId })
     const { error: hideErr } = await mod.client.rpc('hide_post', {

@@ -1,11 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { CaseHeader } from './CaseHeader'
 import type { ModerationCaseV2Row } from '../../../features/admin-moderation'
 
 vi.mock('../../../features/notifications', () => ({
   timeAgo: () => 'just now',
+  timeUntil: () => 'in 3 hours',
 }))
 
 const baseRow = {
@@ -34,7 +35,7 @@ const baseRow = {
   created_at: '2026-08-01T00:00:00Z',
   updated_at: '2026-08-01T00:00:00Z',
   prior_reports: 0,
-  reporter: null,
+  reporter: { display_name: 'Diya Sharma' },
   target: { display_name: 'Rio Mendez' },
   target_user_id: 'u-1',
 } as unknown as ModerationCaseV2Row
@@ -46,13 +47,6 @@ function renderHeader(overrides: Partial<ModerationCaseV2Row> = {}, extra: Recor
       <CaseHeader
         onBack={noop}
         data={{ ...baseRow, ...overrides }}
-        claimedByMe={false}
-        open
-        busy={false}
-        claimPending={false}
-        onClaim={noop}
-        onRelease={noop}
-        onDismiss={noop}
         {...extra}
       />
     </MemoryRouter>,
@@ -60,34 +54,25 @@ function renderHeader(overrides: Partial<ModerationCaseV2Row> = {}, extra: Recor
 }
 
 describe('CaseHeader', () => {
-  it('renders labeled status, severity, and target badges', () => {
-    renderHeader()
-    expect(screen.getByText('Status: Reviewing')).toBeInTheDocument()
-    expect(screen.getByText('Severity: Low')).toBeInTheDocument()
-    expect(screen.getByText('Target: Member')).toBeInTheDocument()
+  it('titles the case by reason and target, with cluster and report time below', () => {
+    renderHeader({ reason: 'hate_speech' } as Partial<ModerationCaseV2Row>)
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('hate speech report about Rio Mendez')
+    expect(screen.getByText('Aurora')).toBeInTheDocument()
+    expect(screen.getByText('Reported just now')).toBeInTheDocument()
   })
 
-  it('warns when another moderator holds the case', () => {
-    renderHeader()
-    expect(screen.getByRole('alert')).toHaveTextContent('Mara')
+  it('renders the facts it is given beside the title', () => {
+    renderHeader({}, { facts: <p>facts slot</p> })
+    expect(screen.getByText('facts slot')).toBeInTheDocument()
   })
 
-  it('shows no stale warning when claimed by me', () => {
-    renderHeader({}, { claimedByMe: true })
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Release case' })).toBeInTheDocument()
+  it('shows the resolution once closed', () => {
+    renderHeader({ status: 'dismissed', resolution_note: 'no action taken' } as Partial<ModerationCaseV2Row>)
+    expect(screen.getByText('Resolution note: no action taken')).toBeInTheDocument()
   })
 
-  it('offers claim for unassigned pending cases', () => {
-    renderHeader({ status: 'pending', assigned_to: null, assigned_to_display_name: null } as Partial<ModerationCaseV2Row>)
-    expect(screen.getByRole('button', { name: 'Claim case' })).toBeInTheDocument()
-  })
-
-  it('confirms before dismissing', () => {
-    const onDismiss = vi.fn()
-    renderHeader({}, { claimedByMe: true, onDismiss })
-    fireEvent.click(screen.getByRole('button', { name: 'Dismiss report' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm dismiss' }))
-    expect(onDismiss).toHaveBeenCalledTimes(1)
+  it('gives the escalation reason', () => {
+    renderHeader({ escalated_at: '2026-08-01T00:00:00Z', escalation_reason: 'threats' } as Partial<ModerationCaseV2Row>)
+    expect(screen.getByText('Escalated just now: threats')).toBeInTheDocument()
   })
 })

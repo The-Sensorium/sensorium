@@ -73,10 +73,19 @@ describe('CaseTimeline', () => {
     hooks.useDeleteCaseNote.mockReturnValue({ mutateAsync: vi.fn(), isPending: false })
   })
 
-  it('renders actions and notes oldest-first', () => {
+  it('renders actions and notes newest first', () => {
     renderTimeline()
-    expect(screen.getByText('Handoff: waiting on cluster context.')).toBeInTheDocument()
-    expect(screen.getByText('report claimed')).toBeInTheDocument()
+    const rows = screen.getAllByRole('listitem')
+    expect(rows[0]).toHaveTextContent('Handoff: waiting on cluster context.')
+    expect(rows[rows.length - 1]).toHaveTextContent('Report claimed')
+  })
+
+  it('says what a severity change changed and labels its reason', () => {
+    renderTimeline([
+      { ...actionEntry, entry_id: 'a-2', action: 'severity_changed', body: 'repeat harassment', metadata: { from: 'high', to: 'urgent' } },
+    ])
+    expect(screen.getByText('Severity changed from high to urgent')).toBeInTheDocument()
+    expect(screen.getByText('Reason: repeat harassment')).toBeInTheDocument()
   })
 
   it('shows the empty state when there is no activity', () => {
@@ -88,6 +97,7 @@ describe('CaseTimeline', () => {
     const mutateAsync = vi.fn().mockResolvedValue('n-2')
     hooks.useAddCaseNote.mockReturnValue({ mutateAsync, isPending: false })
     renderTimeline()
+    fireEvent.click(screen.getByRole('button', { name: 'Add a note' }))
     fireEvent.change(screen.getByLabelText('Add an internal note'), { target: { value: 'New context' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save note' }))
     expect(mutateAsync).toHaveBeenCalledWith({ p_report_id: 'r-1', p_note: 'New context' })
@@ -100,8 +110,8 @@ describe('CaseTimeline', () => {
 
   it('offers edit and delete on own notes', () => {
     renderTimeline()
-    expect(screen.getByRole('button', { name: 'Edit' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Delete' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Edit note' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete note' })).toBeInTheDocument()
   })
 
   it('hides the note_added audit echo next to the note itself', () => {
@@ -122,15 +132,15 @@ describe('CaseTimeline', () => {
 
   it('folds away bodies that repeat the action name', () => {
     renderTimeline([actionEntry])
-    expect(screen.getByText('report claimed')).toBeInTheDocument()
-    expect(screen.queryByText('Report claimed')).not.toBeInTheDocument()
+    expect(screen.getByText('Report claimed', { selector: 'span' })).toBeInTheDocument()
+    expect(screen.queryByText('Report claimed', { selector: 'p' })).not.toBeInTheDocument()
   })
 
   it('asks for confirmation before deleting a note', () => {
     const mutateAsync = vi.fn().mockResolvedValue(undefined)
     hooks.useDeleteCaseNote.mockReturnValue({ mutateAsync, isPending: false })
     renderTimeline()
-    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete note' }))
     expect(screen.getByRole('button', { name: 'Confirm delete' })).toBeInTheDocument()
     expect(mutateAsync).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Confirm delete' }))

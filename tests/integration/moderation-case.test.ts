@@ -39,6 +39,7 @@ async function openReportId(reporter: TestUser, target: TestUser, clusterId: str
     p_cluster_id: clusterId,
     p_target_user_id: target.id,
     p_reason: 'harassment',
+    p_details: 'Test report details',
   })
   if (error) throw error
   return data as string
@@ -86,13 +87,14 @@ describe('moderation case workspace (phase 2)', () => {
     const row = (data as unknown[])[0] as {
       target_kind: string
       severity: string
-      reporter: { display_name: string; total_reports: number }
+      reporter: { display_name: string; total_reports: number; cluster_names: string[] }
       target: { display_name: string; account_status: string; prior_reports: number }
     }
     expect(row.target_kind).toBe('member')
     expect(row.severity).toBe('high')
     expect(row.reporter.total_reports).toBeGreaterThanOrEqual(1)
     expect(row.target.account_status).toBe('active')
+    expect(row.reporter.cluster_names.length).toBeGreaterThanOrEqual(1)
   })
 
   it('notes are staff-only, author-scoped for edit, and appear in the timeline', async () => {

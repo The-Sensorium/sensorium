@@ -14,6 +14,7 @@ const REPORT_ERRORS: Record<string, string> = {
   post_not_reportable: 'That post can no longer be reported.',
   comment_not_reportable: 'That comment can no longer be reported.',
   not_a_member: 'Both you and the member you are reporting must be active in this cluster.',
+  details_required: 'Please describe what happened.',
   details_too_long: 'The details are too long. Please keep them under 2000 characters.',
   account_inactive: 'Your account is restricted right now and cannot submit reports.',
   report_rate_limited: 'You have submitted a lot of reports recently. Please wait a little before reporting again.',
@@ -66,20 +67,22 @@ export function ReportModal({
     reportComment.reset()
   }, [open, reportMember, reportPost, reportComment])
 
+  const hasDetails = details.trim().length > 0
+
   async function handleSubmit() {
-    if (!reason) return
+    if (!reason || !hasDetails) return
     setError(null)
     try {
       if (contentTarget?.kind === 'post') {
-        await reportPost.mutateAsync({ postId: contentTarget.id, reason, details: details.trim() || undefined })
+        await reportPost.mutateAsync({ postId: contentTarget.id, reason, details: details.trim() })
       } else if (contentTarget?.kind === 'comment') {
-        await reportComment.mutateAsync({ commentId: contentTarget.id, reason, details: details.trim() || undefined })
+        await reportComment.mutateAsync({ commentId: contentTarget.id, reason, details: details.trim() })
       } else {
         await reportMember.mutateAsync({
           clusterId,
           targetUserId: target.id,
           reason,
-          details: details.trim() || undefined,
+          details: details.trim(),
           messageId,
         })
       }
@@ -181,13 +184,13 @@ export function ReportModal({
 
           <label className="block">
             <span className="text-sm font-semibold text-on-surface">Details</span>
-            <span className="ml-1 text-xs text-on-surface-variant">(optional)</span>
             <textarea
               value={details}
               onChange={(e) => setDetails(e.target.value)}
               rows={3}
               maxLength={2000}
-              placeholder="Anything that helps our moderators understand the issue…"
+              required
+              placeholder="What happened? Add details for our moderators"
               className="mt-2 w-full resize-none rounded-xl border border-outline-variant/60 bg-surface-container/50 px-4 py-3 text-base leading-6 text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none sm:text-sm"
             />
           </label>
@@ -200,8 +203,8 @@ export function ReportModal({
 
           <button
             type="submit"
-            disabled={!reason || active.isPending}
-            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-pill bg-error px-5 py-3 text-sm font-semibold text-on-error transition-colors hover:opacity-90 disabled:opacity-50"
+            disabled={!reason || !hasDetails || active.isPending}
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-pill bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-container disabled:opacity-50"
           >
             {active.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             Submit report
