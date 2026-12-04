@@ -2238,7 +2238,7 @@ export type Database = {
           revoked_at: string | null
           revoked_by: string | null
           role: Database["public"]["Enums"]["platform_role"]
-          user_id: string | null
+          user_id: string
         }
         Insert: {
           grant_reason: string
@@ -2248,7 +2248,7 @@ export type Database = {
           revoked_at?: string | null
           revoked_by?: string | null
           role: Database["public"]["Enums"]["platform_role"]
-          user_id?: string | null
+          user_id: string
         }
         Update: {
           grant_reason?: string
@@ -2258,7 +2258,7 @@ export type Database = {
           revoked_at?: string | null
           revoked_by?: string | null
           role?: Database["public"]["Enums"]["platform_role"]
-          user_id?: string | null
+          user_id?: string
         }
         Relationships: [
           {
