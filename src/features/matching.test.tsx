@@ -11,6 +11,7 @@ import {
   useCompatibleCount,
   useJoinQueue,
   useLatestClusterFormed,
+  useLeaveLocalQueue,
   useLeaveQueue,
   useLocalCompatibleCount,
   useLocalMatchLine,
@@ -20,6 +21,7 @@ import {
   useOpenMixCompatibleCount,
   useQueueCount,
   useSetLocalAgePrefs,
+  useSetLocalArea,
   useSetOpenMixAgePrefs,
 } from './matching'
 
@@ -171,6 +173,52 @@ it('useQueueCount stays disabled without a queue key', () => {
     result.current.mutate('birth_date')
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     expect(spy).toHaveBeenCalledWith({ queryKey: ['my-queues', 'u1'] })
+  })
+
+  it('useJoinQueue with a local radius patches the cached profile and refreshes queue counts', async () => {
+    queryClient.setQueryData(['profile', 'u1'], { id: 'u1', local_radius_km: 50 })
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useJoinQueue(), { wrapper })
+    await result.current.mutateAsync({ mode: 'local', radiusKm: 10 })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['queue-count'] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['profile', 'u1'] })
+  })
+
+  it('useSetLocalArea saves the area through one RPC and patches the cached profile', async () => {
+    queryClient.setQueryData(['profile', 'u1'], { id: 'u1', local_area: 'lisbon', local_country_code: 'PT' })
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const setData = vi.spyOn(queryClient, 'setQueryData')
+    const { result } = renderHook(() => useSetLocalArea(), { wrapper })
+    await result.current.mutateAsync({ area: 'porto', countryCode: null })
+    expect(requireSupabaseMock.mock.results[0].value.rpc).toHaveBeenCalledWith('set_local_area', {
+      p_area: 'porto',
+      p_country_code: undefined,
+    })
+    const updater = setData.mock.calls[0][1] as (old: unknown) => unknown
+    expect(updater({ id: 'u1', local_area: 'lisbon', local_country_code: 'PT' })).toEqual({
+      id: 'u1',
+      local_area: 'porto',
+      local_country_code: null,
+    })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['my-queues', 'u1'] })
+  })
+
+  it('useSetLocalArea propagates an RPC error', async () => {
+    mockResult.value = asError('invalid_local_area')
+    const { result } = renderHook(() => useSetLocalArea(), { wrapper })
+    await expect(result.current.mutateAsync({ area: 'x', countryCode: 'PT' })).rejects.toThrow('invalid_local_area')
+  })
+
+  it('useLeaveLocalQueue leaves through one RPC and clears the cached radius', async () => {
+    const setData = vi.spyOn(queryClient, 'setQueryData')
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useLeaveLocalQueue(), { wrapper })
+    await result.current.mutateAsync()
+    expect(requireSupabaseMock.mock.results[0].value.rpc).toHaveBeenCalledWith('leave_local_queue')
+    const updater = setData.mock.calls[0][1] as (old: unknown) => unknown
+    expect(updater({ id: 'u1', local_radius_km: 50 })).toEqual({ id: 'u1', local_radius_km: null })
+    expect(updater(null)).toBeNull()
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['matching-status', 'u1'] })
   })
 
   it('useJoinQueue propagates an RPC error', async () => {

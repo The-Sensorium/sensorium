@@ -1,8 +1,8 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useAuth } from '../app/auth-context'
 import type { Database } from '../lib/database.types'
 import { requireSupabase, type MatchingMode } from '../lib/supabase'
-import { profileKey } from '../lib/use-profile'
+import { profileKey, type Profile } from '../lib/use-profile'
 
 type Cluster = Database['public']['Tables']['clusters']['Row']
 export type MatchingStatus = Database['public']['Functions']['get_my_matching_status']['Returns'][number]
@@ -171,11 +171,69 @@ export function useJoinQueue() {
       if (error) throw error
       return data
     },
-    onSuccess: () => {
-      if (userId) {
-        void queryClient.invalidateQueries({ queryKey: ['my-queues', userId] })
-        void queryClient.invalidateQueries({ queryKey: ['matching-status', userId] })
+    onSuccess: (_data, { mode, radiusKm }) => {
+      if (!userId) return
+      if (mode === 'local' && radiusKm !== undefined) {
+        return refreshLocalQueue(queryClient, userId, { local_radius_km: radiusKm })
       }
+      void queryClient.invalidateQueries({ queryKey: ['my-queues', userId] })
+      void queryClient.invalidateQueries({ queryKey: ['matching-status', userId] })
+    },
+  })
+}
+
+async function refreshLocalQueue(queryClient: QueryClient, userId: string, patch: Partial<Profile>) {
+  queryClient.setQueryData(profileKey(userId), (old: Profile | null | undefined) =>
+    old ? { ...old, ...patch } : old,
+  )
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: profileKey(userId) }),
+    queryClient.invalidateQueries({ queryKey: ['my-queues', userId] }),
+    queryClient.invalidateQueries({ queryKey: ['matching-status', userId] }),
+    queryClient.invalidateQueries({ queryKey: ['queue-count'] }),
+  ])
+}
+
+/** Saves a new Local Radius area and drops the old local queue spot in one transaction. */
+export function useSetLocalArea() {
+  const auth = useAuth()
+  const userId = auth.state === 'signedIn' ? auth.userId : null
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ area, countryCode }: { area: string; countryCode: string | null }) => {
+      const supabase = requireSupabase()
+      const { error } = await supabase.rpc('set_local_area', {
+        p_area: area,
+        p_country_code: countryCode ?? undefined,
+      })
+      if (error) throw error
+    },
+    onSuccess: (_data, { area, countryCode }) => {
+      if (!userId) return
+      return refreshLocalQueue(queryClient, userId, {
+        local_area: area,
+        local_country_code: countryCode,
+      })
+    },
+  })
+}
+
+/** Leaves the Local Radius queue and clears the saved radius in one transaction. */
+export function useLeaveLocalQueue() {
+  const auth = useAuth()
+  const userId = auth.state === 'signedIn' ? auth.userId : null
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async () => {
+      const supabase = requireSupabase()
+      const { error } = await supabase.rpc('leave_local_queue')
+      if (error) throw error
+    },
+    onSuccess: () => {
+      if (!userId) return
+      return refreshLocalQueue(queryClient, userId, { local_radius_km: null })
     },
   })
 }
