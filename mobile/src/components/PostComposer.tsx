@@ -8,7 +8,15 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { GifIcon, ImageSquareIcon, XIcon } from 'phosphor-react-native'
 import { GifPicker } from './room/GifPicker'
 import { ConfirmDialog } from './ConfirmDialog'
-import { useCreatePost, uploadPostImage, POST_CONTENT_MAX, POST_TITLE_MAX } from '../features/posts'
+import {
+  useCreatePost,
+  useEditPost,
+  usePostImageUrl,
+  uploadPostImage,
+  POST_CONTENT_MAX,
+  POST_TITLE_MAX,
+  type Post,
+} from '../features/posts'
 import type { Gif } from '../features/gifs'
 import { toErrorMessage } from '../lib/error'
 import { errorHaptic, successHaptic } from '../lib/haptics'
@@ -28,24 +36,44 @@ export interface PickedPostImage {
 
 /** Full-screen post composer: plain title and body fields, the media shown in
  * the same square frame the feed uses, and a toolbar that rides the keyboard.
- * Leaving with an unsent draft asks before discarding it. */
-export function PostComposer({ clusterId, clusterName }: { clusterId: string; clusterName?: string }) {
+ * Given `post`, it edits that post's title and text instead; its media is
+ * shown but cannot be changed, since edit_post only updates text. Leaving with
+ * unsaved changes asks before discarding them. */
+export function PostComposer({
+  clusterId,
+  clusterName,
+  post,
+}: {
+  clusterId: string
+  clusterName?: string
+  post?: Post
+}) {
   const t = useTheme()
   const { bottom } = useSafeAreaInsets()
   const keyboardVisible = useKeyboardState((s) => s.isVisible)
-  const [draft, setDraft] = useState('')
-  const [title, setTitle] = useState('')
+  const editing = post !== undefined
+  const initialDraft = post?.content ?? ''
+  const initialTitle = post?.title ?? ''
+  const [draft, setDraft] = useState(initialDraft)
+  const [title, setTitle] = useState(initialTitle)
   const [image, setImage] = useState<PickedPostImage | null>(null)
   const [gif, setGif] = useState<Gif | null>(null)
   const [gifOpen, setGifOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null)
   const create = useCreatePost(clusterId)
+  const edit = useEditPost(clusterId)
+  const storedImage = usePostImageUrl(post?.image_url ?? null)
+  const pending = create.isPending || edit.isPending
 
   const hasContent = Boolean(draft.trim() || image || gif)
-  const dirty = Boolean(draft.trim() || title.trim() || image || gif)
+  const dirty = editing
+    ? draft !== initialDraft || title !== initialTitle
+    : Boolean(draft.trim() || title.trim() || image || gif)
+  // edit_post requires text, even on a post that has media.
+  const canSubmit = editing ? dirty && draft.trim().length > 0 : hasContent
   const disablePrevention = usePreventRemove(dirty, ({ repeat }) => {
-    if (create.isPending) return
+    if (pending) return
     setPendingLeave(() => repeat)
   })
 
@@ -79,13 +107,15 @@ export function PostComposer({ clusterId, clusterName }: { clusterId: string; cl
     })
   }
 
-  async function handlePost() {
+  async function handleSubmit() {
     const content = draft.trim()
     const trimmedTitle = title.trim() || null
-    if (!hasContent || create.isPending) return
+    if (!canSubmit || pending) return
     setError(null)
     try {
-      if (gif) {
+      if (post) {
+        await edit.mutateAsync({ postId: post.id, content, title: trimmedTitle })
+      } else if (gif) {
         await create.mutateAsync({ content: content || null, gifUrl: gif.url, title: trimmedTitle })
       } else if (image) {
         const path = await uploadPostImage(clusterId, image.uri, image.mime, image.width, image.height)
@@ -98,12 +128,16 @@ export function PostComposer({ clusterId, clusterName }: { clusterId: string; cl
       close()
     } catch (e) {
       errorHaptic()
-      setError(toErrorMessage(e, 'Could not post. Try again.'))
+      setError(toErrorMessage(e, editing ? 'Could not save your changes. Try again.' : 'Could not post. Try again.'))
     }
   }
 
-  const mediaUri = image?.uri ?? gif?.url ?? null
-  const postDisabled = !hasContent || create.isPending
+  const mediaUri = editing
+    ? (post.gif_url ?? storedImage.data ?? null)
+    : (image?.uri ?? gif?.url ?? null)
+  const mediaIsGif = editing ? Boolean(post.gif_url) : Boolean(gif)
+  const submitDisabled = !canSubmit || pending
+  const submitLabel = editing ? (pending ? 'Saving...' : 'Save') : (pending ? 'Posting...' : 'Post')
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.background }}>
@@ -122,15 +156,15 @@ export function PostComposer({ clusterId, clusterName }: { clusterId: string; cl
           accessibilityRole="button"
           accessibilityLabel="Close composer"
           onPress={close}
-          disabled={create.isPending}
+          disabled={pending}
           hitSlop={8}
-          style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: create.isPending ? 0.5 : 1 }}
+          style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center', opacity: pending ? 0.5 : 1 }}
         >
           <XIcon size={22} color={t.onSurface} />
         </Pressable>
         <View style={{ flex: 1, minWidth: 0 }}>
           <Text accessibilityRole="header" style={{ fontSize: 16, lineHeight: 22, fontWeight: '600', color: t.onSurface }}>
-            New post
+            {editing ? 'Edit post' : 'New post'}
           </Text>
           {clusterName ? (
             <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant }}>
@@ -139,11 +173,11 @@ export function PostComposer({ clusterId, clusterName }: { clusterId: string; cl
           ) : null}
         </View>
         <Pressable
-          disabled={postDisabled}
+          disabled={submitDisabled}
           accessibilityRole="button"
-          accessibilityLabel="Post"
-          accessibilityState={{ disabled: postDisabled, busy: create.isPending }}
-          onPress={() => void handlePost()}
+          accessibilityLabel={editing ? 'Save changes' : 'Post'}
+          accessibilityState={{ disabled: submitDisabled, busy: pending }}
+          onPress={() => void handleSubmit()}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -152,12 +186,12 @@ export function PostComposer({ clusterId, clusterName }: { clusterId: string; cl
             borderRadius: radii.pill,
             paddingHorizontal: 20,
             minHeight: 44,
-            opacity: postDisabled ? 0.6 : 1,
+            opacity: submitDisabled ? 0.6 : 1,
           }}
         >
-          {create.isPending ? <ActivityIndicator size="small" color={t.onPrimary} /> : null}
+          {pending ? <ActivityIndicator size="small" color={t.onPrimary} /> : null}
           <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onPrimary }}>
-            {create.isPending ? 'Posting...' : 'Post'}
+            {submitLabel}
           </Text>
         </Pressable>
       </View>
@@ -175,7 +209,7 @@ export function PostComposer({ clusterId, clusterName }: { clusterId: string; cl
             placeholder="Title (optional)"
             placeholderTextColor={t.onSurfaceVariant}
             accessibilityLabel="Post title"
-            editable={!create.isPending}
+            editable={!pending}
             style={{ fontSize: 20, lineHeight: 28, fontWeight: '600', color: t.onSurface, paddingVertical: 8 }}
           />
           <TextInput
@@ -188,7 +222,7 @@ export function PostComposer({ clusterId, clusterName }: { clusterId: string; cl
             placeholder="Share something with your cluster…"
             placeholderTextColor={t.onSurfaceVariant}
             accessibilityLabel="Post text"
-            editable={!create.isPending}
+            editable={!pending}
             style={{ fontSize: 16, lineHeight: 24, color: t.onSurface, minHeight: 120, paddingVertical: 8, textAlignVertical: 'top' }}
           />
           {mediaUri ? (
@@ -204,10 +238,12 @@ export function PostComposer({ clusterId, clusterName }: { clusterId: string; cl
             >
               <Image
                 source={{ uri: mediaUri }}
-                accessibilityLabel={image ? 'Selected image' : (gif?.title || 'Selected GIF')}
+                accessibilityLabel={mediaIsGif ? (gif?.title || 'Post GIF') : 'Post image'}
                 style={StyleSheet.absoluteFill}
                 contentFit="contain"
+                cachePolicy="memory-disk"
               />
+              {editing ? null : (
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={image ? 'Remove image' : 'Remove GIF'}
@@ -215,7 +251,7 @@ export function PostComposer({ clusterId, clusterName }: { clusterId: string; cl
                   setImage(null)
                   setGif(null)
                 }}
-                disabled={create.isPending}
+                disabled={pending}
                 hitSlop={8}
                 style={{
                   position: 'absolute',
@@ -231,7 +267,13 @@ export function PostComposer({ clusterId, clusterName }: { clusterId: string; cl
               >
                 <XIcon size={18} color="#fff" weight="bold" />
               </Pressable>
+              )}
             </View>
+          ) : null}
+          {editing && !draft.trim() ? (
+            <Text style={{ marginTop: 12, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
+              Add some text to save your changes.
+            </Text>
           ) : null}
           {error ? (
             <Text accessibilityRole="alert" style={{ marginTop: 12, fontSize: 14, lineHeight: 20, color: t.error }}>
@@ -241,7 +283,7 @@ export function PostComposer({ clusterId, clusterName }: { clusterId: string; cl
           {gifOpen ? (
             <View style={{ marginTop: 12 }}>
               <GifPicker
-                pending={create.isPending}
+                pending={pending}
                 gridHeight={280}
                 onSelect={(g) => {
                   setGif(g)
@@ -266,11 +308,13 @@ export function PostComposer({ clusterId, clusterName }: { clusterId: string; cl
             backgroundColor: t.background,
           }}
         >
+          {editing ? null : (
+          <>
           <ToolbarButton
             label="Image"
             accessibilityLabel="Attach image"
             active={Boolean(image)}
-            disabled={create.isPending}
+            disabled={pending}
             icon={(color) => <ImageSquareIcon size={20} color={color} />}
             onPress={() => void handlePickImage()}
           />
@@ -278,13 +322,15 @@ export function PostComposer({ clusterId, clusterName }: { clusterId: string; cl
             label="GIF"
             accessibilityLabel={gifOpen ? 'Close GIF picker' : 'Add a GIF'}
             active={Boolean(gif) || gifOpen}
-            disabled={create.isPending}
+            disabled={pending}
             icon={(color) => <GifIcon size={20} color={color} />}
             onPress={() => {
               if (!gifOpen) Keyboard.dismiss()
               setGifOpen((o) => !o)
             }}
           />
+          </>
+          )}
           <Text
             accessibilityLabel={`${draft.length} of ${POST_CONTENT_MAX} characters`}
             style={{
@@ -302,8 +348,8 @@ export function PostComposer({ clusterId, clusterName }: { clusterId: string; cl
       <ConfirmDialog
         open={pendingLeave !== null}
         onClose={() => setPendingLeave(null)}
-        title="Discard post?"
-        body="Your draft will be lost."
+        title={editing ? 'Discard changes?' : 'Discard post?'}
+        body={editing ? 'Your edits will be lost.' : 'Your draft will be lost.'}
         confirmTitle="Discard"
         cancelTitle="Keep editing"
         tone="error"

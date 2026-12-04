@@ -107,6 +107,10 @@ export default function AppStack() {
           name="posts/new"
           options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
         />
+        <Stack.Screen
+          name="posts/edit/[postId]"
+          options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+        />
       </Stack>
       <IncomingCallOverlay />
     </View>
