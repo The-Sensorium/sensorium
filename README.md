@@ -149,6 +149,7 @@ Only the anon key is used in the browser. All privileged operations run through 
 | `npm run test:e2e` | Run the Playwright E2E suite (chromium + mobile-chromium projects) |
 | `npm run check:release` | Dry-run the `develop` → `main` release merge before opening the release PR |
 | `npm run seed:demo` | Idempotently seed the running local stack with demo data |
+| `npm run seed:showcase` | `seed:demo` plus store-screenshot content for the demo login (profile photos, chat, posts, a Signal, a meetup vote, notifications). Rerun to refresh timestamps; do not use before E2E |
 | `npm run sync:legal` | Refresh the legal content pages |
 
 ## Testing

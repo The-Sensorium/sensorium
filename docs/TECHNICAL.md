@@ -409,6 +409,7 @@ The migration workflows are environment-aware and expect the following repositor
 | `npm run test:watch` | run Vitest in watch mode |
 | `npm run test:e2e` | run the Playwright suite |
 | `npm run seed:demo` | seed the local database with demo data |
+| `npm run seed:showcase` | demo data plus store-screenshot content (photos, chat, posts, notifications); not for E2E |
 | `npm run load:chat` | chat-burst load test (default 25 clusters x 8 users x 5 msgs) against local or staging |
 | `npm run check:release` | dry-run the `develop` → `main` release merge (touches nothing) |
 | `npm run sync:legal` | refresh the legal content pages |
