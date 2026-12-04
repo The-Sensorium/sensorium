@@ -41,6 +41,7 @@ release) for the release ritual.
 ### Changed
 
 - Post images now show a pulsing placeholder while they load, instead of an empty gray box.
+- Writing a post now opens a full-screen composer with plain title and text fields, a large preview of the attached image or GIF, a character count, and image and GIF buttons that sit above the keyboard. Closing with an unsent draft asks before discarding it.
 - Local Radius matching is paused for now. It no longer appears in onboarding, the Clusters tab, or the get started steps on Home, and the app no longer asks for location permission. The Privacy Policy and Terms are updated to match.
 - Refreshed look across the app: new icon set with filled icons for the active tab, fewer outlined boxes, and smaller, quieter buttons on cluster cards.
 - On cluster cards, the chat icon and its unread badge now sit beside the cluster name instead of crowding the mute bell in the corner. Tapping anywhere on the card opens the chat.

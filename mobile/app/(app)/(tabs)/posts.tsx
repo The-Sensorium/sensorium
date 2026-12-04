@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from 'react-native'
-import { NewspaperIcon } from 'phosphor-react-native'
-import { useFocusEffect } from 'expo-router'
+import { NewspaperIcon, PlusIcon } from 'phosphor-react-native'
+import { Link, useFocusEffect } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAuth } from '../../../src/auth-context'
 import { useClusterMembers, useMyClusters } from '../../../src/features/matching'
@@ -21,7 +21,6 @@ import { useClusterChannel } from '../../../src/features/realtime'
 import { useMarkPostsSeen, useNewPostsCounts } from '../../../src/features/posts-badge'
 import { isMutedAuthor, mutedIds, toggleRevealedId, useMyMutes } from '../../../src/features/moderation'
 import { MutedHideBar, MutedPlaceholder } from '../../../src/components/MutedPlaceholder'
-import { PostComposer } from '../../../src/components/PostComposer'
 import { PostCard } from '../../../src/components/PostCard'
 import { radii, spacing } from '../../../src/lib/theme-tokens'
 import { useTheme } from '../../../src/lib/use-theme'
@@ -211,7 +210,18 @@ export default function PostsFeedScreen() {
                 })}
               </View>
             ) : null}
-            {inCluster && clusterId ? <PostComposer clusterId={clusterId} /> : null}
+            {inCluster && clusterId ? (
+              <Link href={{ pathname: '/posts/new', params: { clusterId } }} asChild>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="New post"
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.primary, borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 12, minHeight: 48, alignSelf: 'flex-start', marginBottom: 16 }}
+                >
+                  <PlusIcon size={16} color={t.onPrimary} weight="bold" />
+                  <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onPrimary }}>New post</Text>
+                </Pressable>
+              </Link>
+            ) : null}
           </>
         }
         ListEmptyComponent={
