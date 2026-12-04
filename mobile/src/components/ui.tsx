@@ -8,7 +8,9 @@ import {
   Text,
   TextInput,
   View,
+  type StyleProp,
   type TextInputProps,
+  type ViewStyle,
 } from 'react-native'
 import { EyeIcon, EyeSlashIcon } from 'phosphor-react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -26,7 +28,7 @@ import Animated, {
 import { Link, type Href } from 'expo-router'
 import { radii, shadowShape, spacing } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
-import { useClusterOnAccent } from '../lib/cluster-theme'
+import { useClusterOnAccent, useProvidedAppearanceId } from '../lib/cluster-theme'
 import { lightHaptic } from '../lib/haptics'
 import { BrandMark } from './BrandMark'
 import { BrandWordmark } from './BrandWordmark'
@@ -511,8 +513,12 @@ export function Screen({
   )
 }
 
-export function Card({ children, plain }: { children: ReactNode; plain?: boolean }) {
+/** `raised` lifts the card off the page like a post card (white in light,
+ * near-black in dark) unless a cluster appearance is applied. */
+export function Card({ children, plain, raised }: { children: ReactNode; plain?: boolean; raised?: boolean }) {
   const t = useTheme()
+  const appearanceId = useProvidedAppearanceId()
+  const lifted = raised && appearanceId === 'default'
   return (
     <View
       style={
@@ -527,9 +533,9 @@ export function Card({ children, plain }: { children: ReactNode; plain?: boolean
               marginBottom: 16,
             }
           : {
-              backgroundColor: t.surface,
+              backgroundColor: lifted ? t.surfacePost : t.surface,
               borderWidth: 1,
-              borderColor: t.outlineVariant,
+              borderColor: lifted ? 'transparent' : t.outlineVariant,
               borderRadius: radii.xl,
               padding: 16,
               marginBottom: 16,
@@ -563,7 +569,7 @@ export function LoadingView({ label }: { label?: string }) {
 /** Gentle opacity pulse for loading placeholders. Holds still when the OS
  * asks for reduced motion. One wrapper per skeleton keeps all its shapes in
  * step and announces it once. */
-function SkeletonPulse({ label, children }: { label: string; children: ReactNode }) {
+export function SkeletonPulse({ label, children, style }: { label: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const reduceMotion = useReducedMotion()
   const opacity = useSharedValue(1)
   useEffect(() => {
@@ -573,8 +579,8 @@ function SkeletonPulse({ label, children }: { label: string; children: ReactNode
   }, [reduceMotion, opacity])
   const pulse = useAnimatedStyle(() => ({ opacity: opacity.get() }))
   return (
-    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityLiveRegion="polite">
-      <Animated.View style={pulse}>{children}</Animated.View>
+    <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityLiveRegion="polite" style={style}>
+      <Animated.View style={[pulse, style ? { flex: 1 } : null]}>{children}</Animated.View>
     </View>
   )
 }

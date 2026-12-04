@@ -5,6 +5,7 @@ import { ArrowsOutIcon } from 'phosphor-react-native'
 import { usePostImageUrl } from '../features/posts'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
+import { SkeletonPulse } from './ui'
 import { ZoomableImage } from './ZoomableImage'
 
 /** Every feed card frames its media at this one ratio, so cards keep a steady
@@ -39,6 +40,12 @@ export function PostMedia({
   const [open, setOpen] = useState(false)
   const [source, setSource] = useState<{ src: string; width: number; height: number } | null>(null)
   const [sizingFailed, setSizingFailed] = useState<string | null>(null)
+  const [settledSrc, setSettledSrc] = useState<string | null>(null)
+  const settled = settledSrc === src
+  function handleSettled() {
+    setSettledSrc(src)
+    onReady?.()
+  }
 
   // The post page shows the natural shape, so it measures first. It measures
   // through expo-image's own loader, which caches the download the rendered
@@ -92,6 +99,7 @@ export function PostMedia({
               backgroundColor: t.surfaceHigh,
             }}
           >
+            {settled ? null : <ImagePulse />}
             <Image
               source={{ uri: src }}
               accessible={false}
@@ -108,8 +116,8 @@ export function PostMedia({
               contentFit="contain"
               cachePolicy="memory-disk"
               transition={200}
-              onLoad={() => onReady?.()}
-              onError={() => onReady?.()}
+              onLoad={handleSettled}
+              onError={handleSettled}
             />
           </View>
         </Pressable>
@@ -139,22 +147,28 @@ export function PostMedia({
         onPress={() => setOpen(true)}
         accessibilityLabel={cropped ? 'Long image, tap to view full size' : 'View image full size'}
       >
-        <Image
-          source={{ uri: src }}
-          accessibilityLabel={alt ?? 'Shared media'}
+        <View
           style={{
             marginTop: 12,
             width: '100%',
             ...(frameAspect ? { aspectRatio: frameAspect } : { height: fallbackHeight }),
             borderRadius: radii.xl,
+            overflow: 'hidden',
             backgroundColor: t.surfaceHigh,
           }}
-          contentFit={cropped ? 'cover' : 'contain'}
-          cachePolicy="memory-disk"
-          transition={200}
-          onLoad={() => onReady?.()}
-          onError={() => onReady?.()}
-        />
+        >
+          {settled ? null : <ImagePulse />}
+          <Image
+            source={{ uri: src }}
+            accessibilityLabel={alt ?? 'Shared media'}
+            style={StyleSheet.absoluteFill}
+            contentFit={cropped ? 'cover' : 'contain'}
+            cachePolicy="memory-disk"
+            transition={200}
+            onLoad={handleSettled}
+            onError={handleSettled}
+          />
+        </View>
         {cropped ? (
           <View
             accessible={false}
@@ -197,8 +211,22 @@ function MediaPlaceholder({ compact, height }: { compact?: boolean; height: numb
         width: '100%',
         ...(compact ? { aspectRatio: FEED_MEDIA_ASPECT } : { height }),
         borderRadius: radii.xl,
+        overflow: 'hidden',
         backgroundColor: t.surfaceHigh,
       }}
-    />
+    >
+      <ImagePulse />
+    </View>
+  )
+}
+
+/** Pulses the empty frame while the image downloads, the same way the feed
+ * skeleton does, so the frame reads as loading rather than blank. */
+function ImagePulse() {
+  const t = useTheme()
+  return (
+    <SkeletonPulse label="Loading image" style={StyleSheet.absoluteFill}>
+      <View style={{ flex: 1, backgroundColor: t.surfaceHighest }} />
+    </SkeletonPulse>
   )
 }
