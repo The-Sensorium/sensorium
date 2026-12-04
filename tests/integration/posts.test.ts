@@ -453,7 +453,7 @@ describe('posts RLS + RPC', () => {
       p_cluster_id: clusterId,
       p_post_id: postId,
       p_reason: 'spam',
-      p_details: null,
+      p_details: 'Test report details',
     })
     expect(self?.message).toMatch(/cannot_report_self/)
 
@@ -461,7 +461,7 @@ describe('posts RLS + RPC', () => {
       p_cluster_id: clusterId,
       p_post_id: postId,
       p_reason: 'spam',
-      p_details: null,
+      p_details: 'Test report details',
     })
     expect(outsider).not.toBeNull()
 
@@ -478,7 +478,7 @@ describe('posts RLS + RPC', () => {
       p_cluster_id: clusterId,
       p_post_id: postId,
       p_reason: 'spam',
-      p_details: null,
+      p_details: 'Test report details',
     })
     expect(dup?.message).toMatch(/duplicate_report/)
   })

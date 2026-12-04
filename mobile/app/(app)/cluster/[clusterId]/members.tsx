@@ -13,7 +13,7 @@ import { CountryFlag } from '../../../../src/components/CountryFlag'
 import { MemberLocalTime } from '../../../../src/components/MemberLocalTime'
 import { MemberMenuButton, MemberMenuPopover, type MemberMenuTarget } from '../../../../src/components/MemberCardMenu'
 import { PronounBadge } from '../../../../src/components/PronounBadge'
-import { ReportModal } from '../../../../src/components/ReportModal'
+import { openReport } from '../../../../src/lib/report-navigation'
 import { ClusterSectionHeader } from '../../../../src/components/ClusterMenu'
 import { ClusterThemeProvider, useProvidedAppearanceId } from '../../../../src/lib/cluster-theme'
 import { countryName } from '../../../../src/lib/countries'
@@ -50,7 +50,6 @@ function MembersScreenContent() {
   const replacement = useReplacementRound(clusterId || null)
   const pull = usePullToRefresh([() => members.refetch(), () => replacement.refetch()])
   const [menuFor, setMenuFor] = useState<MemberMenuTarget | null>(null)
-  const [reportFor, setReportFor] = useState<{ id: string; name: string } | null>(null)
 
   if (members.isLoading) {
     return (
@@ -195,17 +194,9 @@ function MembersScreenContent() {
         onClose={() => setMenuFor(null)}
         onReport={(target) => {
           setMenuFor(null)
-          setReportFor(target)
+          openReport({ clusterId, targetId: target.id, targetName: target.name })
         }}
       />
-      {reportFor ? (
-        <ReportModal
-          open
-          onClose={() => setReportFor(null)}
-          clusterId={clusterId}
-          target={reportFor}
-        />
-      ) : null}
     </Screen>
   )
 }

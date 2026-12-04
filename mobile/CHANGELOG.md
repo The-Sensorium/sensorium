@@ -19,9 +19,14 @@ release) for the release ritual.
 
 ### Fixed
 
+- On some Android phones, the phone's back button left the app instead of going back to the previous tab or screen.
+- Signal cards, on the Signals list and inside a signal, now stand apart from the page: white in light mode and near-black in dark mode.
 - On Android, the strips behind the status bar and the gesture bar now match the app background instead of showing a white band in light mode.
 - Notification times like "just now" no longer wrap onto two lines or get cut off.
 - Scrolling a cluster chat is smoother after loading earlier messages several times.
+- The report form now opens as a sheet from the bottom, with reasons shown as compact chips. The details box and Submit button stay just above the keyboard while you type, and the sheet moves smoothly as the keyboard opens and closes. Reports now need a short description of what happened.
+- The Delete account confirmation now opens as the same bottom sheet, so the confirmation box and button stay above the keyboard.
+- The Open Mix description no longer mentions location, since location-based matching is not available yet.
 - Sending a message now scrolls the room to your new message.
 - Your own messages no longer count as new messages in the room badge.
 - The Posts feed loads faster and appears in one go: author names, like and comment counts, and the Top order no longer fill in after the posts show up. Like and comment counts on older posts in busy clusters are now accurate.
@@ -39,6 +44,11 @@ release) for the release ritual.
 
 ### Changed
 
+- Post images now show a pulsing placeholder while they load, instead of an empty gray box.
+- Photos and GIFs in cluster chat now show a pulsing placeholder while they load, instead of a blank gap.
+- Queue cards on Home, the member list after creating a cluster, and pending created clusters now stand apart from the page in light mode.
+- Writing a post now opens a full-screen composer with plain title and text fields, a large preview of the attached image or GIF, a character count, and image and GIF buttons that sit above the keyboard. Closing with an unsent draft asks before discarding it.
+- Editing a post now uses the same full-screen composer, showing the post's image or GIF while you edit and asking before discarding unsaved changes.
 - Local Radius matching is paused for now. It no longer appears in onboarding, the Clusters tab, or the get started steps on Home, and the app no longer asks for location permission. The Privacy Policy and Terms are updated to match.
 - Refreshed look across the app: new icon set with filled icons for the active tab, fewer outlined boxes, and smaller, quieter buttons on cluster cards.
 - On cluster cards, the chat icon and its unread badge now sit beside the cluster name instead of crowding the mute bell in the corner. Tapping anywhere on the card opens the chat.

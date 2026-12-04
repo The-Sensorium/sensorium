@@ -19,6 +19,7 @@ export interface ReporterSummary {
   id: string | null
   display_name: string | null
   account_created_at: string | null
+  cluster_names: string[]
   reports_30d: number
   total_reports: number
   dismissed_reports: number
@@ -45,6 +46,7 @@ const EMPTY_REPORTER: ReporterSummary = {
   id: null,
   display_name: null,
   account_created_at: null,
+  cluster_names: [],
   reports_30d: 0,
   total_reports: 0,
   dismissed_reports: 0,
@@ -220,6 +222,9 @@ export function useModerationQueue({
 
 export type QueueV2Sla = 'breached' | 'open' | 'closed' | 'all' | 'all_open'
 
+/** 'due' lists the soonest SLA deadline first, so overdue and urgent cases lead. */
+export type QueueV2Order = QueueOrder | 'due'
+
 export interface QueueV2Filters {
   status?: ReportStatus
   assignee?: string
@@ -228,7 +233,7 @@ export interface QueueV2Filters {
   severity?: ModerationSeverity
   sla?: QueueV2Sla
   search?: string
-  order?: QueueOrder
+  order?: QueueV2Order
 }
 
 export type AdminOpsHealth = Database['public']['Functions']['get_admin_ops_health']['Returns'][number]
@@ -275,7 +280,7 @@ export function useModerationQueueV2(filters: QueueV2Filters, limit = 25) {
   return useInfiniteQuery({
     queryKey: ['moderation', 'queue-v2', normalized, limit],
     placeholderData: keepPreviousData,
-    initialPageParam: null as { created_at: string; id: string } | null,
+    initialPageParam: null as { created_at: string; due_at: string | null; id: string } | null,
     queryFn: async ({ pageParam }) => {
       const supabase = requireSupabase()
       const { data, error } = await supabase.rpc('get_moderation_queue_v2', {
@@ -289,7 +294,7 @@ export function useModerationQueueV2(filters: QueueV2Filters, limit = 25) {
     getNextPageParam: (lastPage) => {
       const last = lastPage[lastPage.length - 1]
       if (!last || lastPage.length < limit) return undefined
-      return { created_at: last.created_at, id: last.id }
+      return { created_at: last.created_at, due_at: last.due_at, id: last.id }
     },
   })
 }
@@ -555,6 +560,34 @@ export function useRoleAssignments(filters: RoleAssignmentsFilters) {
       })
       if (error) throw error
       return (data ?? []) as PlatformRolePageRow[]
+    },
+  })
+}
+
+export interface StaffReviewer {
+  user_id: string
+  display_name: string | null
+  email: string | null
+  roles: PlatformRole[]
+}
+
+/** Active staff who can hold a case, one entry per person with every role they have. */
+export function useStaffReviewers(enabled = true) {
+  return useQuery({
+    queryKey: ['moderation', 'roles', 'reviewers'],
+    enabled,
+    staleTime: 60_000,
+    queryFn: async () => {
+      const supabase = requireSupabase()
+      const { data, error } = await supabase.rpc('list_platform_roles_page', { p_include_revoked: false, p_limit: 200, p_offset: 0 })
+      if (error) throw error
+      const byUser = new Map<string, StaffReviewer>()
+      for (const row of (data ?? []) as PlatformRolePageRow[]) {
+        const existing = byUser.get(row.user_id)
+        if (existing) existing.roles.push(row.role)
+        else byUser.set(row.user_id, { user_id: row.user_id, display_name: row.display_name, email: row.email, roles: [row.role] })
+      }
+      return [...byUser.values()].sort((x, y) => (x.display_name ?? x.email ?? '').localeCompare(y.display_name ?? y.email ?? ''))
     },
   })
 }

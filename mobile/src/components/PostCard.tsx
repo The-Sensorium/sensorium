@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { Pressable, Text, TextInput, View } from 'react-native'
-import { Link } from 'expo-router'
+import { Pressable, Text, View } from 'react-native'
+import { Link, router } from 'expo-router'
 import { ChatCenteredTextIcon, DotsThreeVerticalIcon, HeartIcon } from 'phosphor-react-native'
 import { useAuth } from '../auth-context'
 import { PREVIEW_LINES, splitPostPreview, type PostPreview } from '../lib/post-preview'
@@ -8,16 +8,14 @@ import { Avatar } from './Avatar'
 import { LinkifiedText } from './LinkifiedText'
 import { PostActionsSheet } from './PostActionsSheet'
 import { PostMedia } from './PostMedia'
-import { Modal } from './Modal'
 import { ConfirmDialog } from './ConfirmDialog'
-import { ReportModal } from './ReportModal'
-import { useDeletePost, useEditPost, type Post } from '../features/posts'
+import { openReport } from '../lib/report-navigation'
+import { useDeletePost, type Post } from '../features/posts'
 import { toErrorMessage } from '../lib/error'
 import { errorHaptic, lightHaptic, mediumHaptic, successHaptic } from '../lib/haptics'
 import { formatPostAge, formatPostTimestamp } from './room/format'
 import { fonts, radii, shadowShape } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
-import { PrimaryButton } from './ui'
 
 /** One action in the post action row, sized to its icon, word and count.
  * Without an onPress it is a plain label, not a control. */
@@ -102,13 +100,7 @@ export function PostCard({
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
-  const [editing, setEditing] = useState(false)
-  const [draft, setDraft] = useState(post.content ?? '')
-  const [titleDraft, setTitleDraft] = useState(post.title ?? '')
-  const [editError, setEditError] = useState<string | null>(null)
-  const [reportOpen, setReportOpen] = useState(false)
 
-  const edit = useEditPost(clusterId)
   const del = useDeletePost(clusterId)
 
   const hasMedia = Boolean(post.image_url || post.gif_url)
@@ -134,18 +126,6 @@ export function PostCard({
     } catch (e) {
       errorHaptic()
       setDeleteError(toErrorMessage(e, 'Could not delete your post. Try again.'))
-    }
-  }
-
-  async function handleEdit() {
-    const content = draft.trim()
-    if (!content || edit.isPending) return
-    setEditError(null)
-    try {
-      await edit.mutateAsync({ postId: post.id, content, title: titleDraft.trim() || null })
-      setEditing(false)
-    } catch (e) {
-      setEditError(toErrorMessage(e, 'Could not edit your post. Try again.'))
     }
   }
 
@@ -293,7 +273,7 @@ export function PostCard({
         onClose={() => setMenuOpen(false)}
         onEdit={() => {
           setMenuOpen(false)
-          setEditing(true)
+          router.push({ pathname: '/posts/edit/[postId]', params: { postId: post.id } })
         }}
         onDelete={() => {
           setMenuOpen(false)
@@ -301,7 +281,14 @@ export function PostCard({
         }}
         onReport={() => {
           setMenuOpen(false)
-          setReportOpen(true)
+          if (author) {
+            openReport({
+              clusterId,
+              targetId: author.id,
+              targetName: author.display_name,
+              content: { kind: 'post', id: post.id },
+            })
+          }
         }}
       />
 
@@ -317,73 +304,6 @@ export function PostCard({
         tone="error"
         onConfirm={() => void handleDelete()}
       />
-
-      <Modal open={editing} onClose={() => setEditing(false)} title="Edit post">
-        <View style={{ marginTop: 12, gap: 12 }}>
-          <TextInput
-            value={titleDraft}
-            onChangeText={setTitleDraft}
-            maxLength={200}
-            placeholder="Post title (optional)"
-            placeholderTextColor={t.onSurfaceVariant}
-            style={{
-              backgroundColor: t.surface,
-              borderWidth: 1,
-              borderColor: t.outline,
-              borderRadius: radii.md,
-              paddingHorizontal: 16,
-              paddingVertical: 10,
-              fontSize: 16,
-              fontWeight: '600',
-              minHeight: 48,
-              color: t.onSurface,
-            }}
-          />
-          <TextInput
-            value={draft}
-            onChangeText={setDraft}
-            maxLength={2000}
-            multiline
-            numberOfLines={4}
-            autoFocus
-            style={{
-              backgroundColor: t.surface,
-              borderWidth: 1,
-              borderColor: t.outline,
-              borderRadius: radii.md,
-              paddingHorizontal: 16,
-              paddingVertical: 12,
-              fontSize: 16,
-              lineHeight: 24,
-              minHeight: 104,
-              textAlignVertical: 'top',
-              color: t.onSurface,
-            }}
-          />
-          {editError ? <Text style={{ fontSize: 12, lineHeight: 16, color: t.error }}>{editError}</Text> : null}
-          <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: 8 }}>
-            <Pressable onPress={() => setEditing(false)} hitSlop={8} style={{ paddingHorizontal: 16, paddingVertical: 12, minHeight: 48, justifyContent: 'center' }}>
-              <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurfaceVariant }}>Cancel</Text>
-            </Pressable>
-            <PrimaryButton
-              title="Save"
-              loading={edit.isPending}
-              disabled={!draft.trim()}
-              onPress={() => void handleEdit()}
-            />
-          </View>
-        </View>
-      </Modal>
-
-      {author ? (
-        <ReportModal
-          open={reportOpen}
-          onClose={() => setReportOpen(false)}
-          clusterId={clusterId}
-          target={{ id: author.id, name: author.display_name }}
-          contentTarget={{ kind: 'post', id: post.id }}
-        />
-      ) : null}
     </View>
   )
 }

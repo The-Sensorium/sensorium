@@ -103,6 +103,24 @@ export default function AppStack() {
     <View style={{ flex: 1 }}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen
+          name="posts/new"
+          options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+        />
+        <Stack.Screen
+          name="posts/edit/[postId]"
+          options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+        />
+        {/* A screen, not a Modal: it stays in the main window, so the keyboard
+            frame matches every other screen. */}
+        <Stack.Screen
+          name="report"
+          options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }}
+        />
+        <Stack.Screen
+          name="settings/delete-account"
+          options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }}
+        />
       </Stack>
       <IncomingCallOverlay />
     </View>

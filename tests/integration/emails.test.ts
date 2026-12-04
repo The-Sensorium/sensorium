@@ -63,6 +63,7 @@ describe('email outbox lifecycle', () => {
       p_cluster_id: clusterId,
       p_target_user_id: b.id,
       p_reason: 'harassment',
+      p_details: 'Test report details',
     })
 
     const queued = await outbox(admin)
@@ -100,6 +101,7 @@ describe('email outbox lifecycle', () => {
       p_cluster_id: clusterId,
       p_target_user_id: b.id,
       p_reason: 'spam',
+      p_details: 'Test report details',
     })
     const [{ id }] = await outbox(admin)
 
@@ -123,6 +125,7 @@ describe('email outbox lifecycle', () => {
       p_cluster_id: clusterId,
       p_target_user_id: b.id,
       p_reason: 'spam',
+      p_details: 'Test report details',
     })
     const [{ id }] = await outbox(admin)
 
@@ -153,6 +156,7 @@ describe('email outbox lifecycle', () => {
       p_cluster_id: clusterId,
       p_target_user_id: b.id,
       p_reason: 'spam',
+      p_details: 'Test report details',
     })
     const [{ id }] = await outbox(admin)
     const { error } = await admin.rpc('mark_outbound_email', { p_id: id, p_status: 'nonsense' })
@@ -169,6 +173,7 @@ describe('email outbox lifecycle', () => {
       p_cluster_id: clusterId,
       p_target_user_id: b.id,
       p_reason: 'spam',
+      p_details: 'Test report details',
     })
     const [{ id }] = await outbox(admin)
 
@@ -220,6 +225,7 @@ describe('email enqueue on enforcement paths', () => {
       p_cluster_id: clusterId,
       p_target_user_id: target.id,
       p_reason: 'harassment',
+      p_details: 'Test report details',
     })
     if (error) throw error
     return data as string
@@ -284,6 +290,7 @@ describe('email enqueue on enforcement paths', () => {
       p_target_user_id: a.id,
       p_reason: 'harassment',
       p_message_id: messageId as string,
+      p_details: 'Test report details',
     })
 
     await mod.client.rpc('hide_message', {

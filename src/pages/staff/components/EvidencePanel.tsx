@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { FileText, Loader2 } from 'lucide-react'
+import { Loader2, MessageSquareQuote } from 'lucide-react'
 import {
   commentSummary,
   formatError,
   postSummary,
-  targetSummary,
+  reporterSummary,
   useHidePost,
   useHidePostComment,
   useRestorePost,
@@ -26,6 +26,7 @@ export function EvidencePanel({
   restorePending,
   onHide,
   onRestore,
+  lockedHint = null,
 }: {
   data: ModerationCaseV2Row
   msg: ModeratedMessageRow | null
@@ -36,8 +37,9 @@ export function EvidencePanel({
   restorePending: boolean
   onHide: () => void
   onRestore: () => void
+  lockedHint?: string | null
 }) {
-  const target = targetSummary(data)
+  const reporterName = reporterSummary(data).display_name
   const post = postSummary(data)
   const comment = commentSummary(data)
   const imagePath = post?.image_path ?? comment?.image_path ?? null
@@ -60,33 +62,22 @@ export function EvidencePanel({
   }
 
   return (
-    <div className="min-w-0 rounded-lg border border-outline-variant/60 bg-surface p-4">
-      <h2 className="flex items-center gap-2 text-sm font-semibold text-on-surface">
-        <FileText className="h-4 w-4 text-primary" strokeWidth={1.5} aria-hidden />
-        Reported content
+    <section aria-labelledby="case-evidence-title" className="min-w-0 rounded-lg border border-outline-variant/60 bg-surface p-5">
+      <h2 id="case-evidence-title" className="flex items-center gap-1.5 text-xs font-medium text-on-surface-variant">
+        <MessageSquareQuote className="h-3.5 w-3.5 text-primary" strokeWidth={1.75} aria-hidden />
+        {data.details ? `What ${reporterName ?? 'the reporter'} said` : 'What was reported'}
       </h2>
+      {data.details ? (
+        <blockquote className="mt-2 whitespace-pre-line text-lg leading-7 text-on-surface">{data.details}</blockquote>
+      ) : (
+        <p className="mt-2 text-sm text-on-surface-variant">
+          {reporterName ?? 'The reporter'} reported this {data.target_kind ?? 'member'} without adding details.
+        </p>
+      )}
+      {lockedHint && (msg || post || comment) ? (
+        <p className="mt-3 text-xs text-on-surface-variant">{lockedHint}</p>
+      ) : null}
       {contentError && <p role="alert" className="mt-3 rounded-md border border-error/30 bg-error/10 p-3 text-sm text-error">{contentError}</p>}
-      <dl className="mt-3 space-y-2 text-sm">
-        <div className="flex justify-between gap-3">
-          <dt className="text-on-surface-variant">Reason</dt>
-          <dd className="font-medium capitalize text-on-surface">{data.reason.replace(/_/g, ' ')}</dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-on-surface-variant">Target</dt>
-          <dd className="font-medium text-on-surface">{target.display_name ?? 'Unknown member'}</dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-on-surface-variant">Cluster</dt>
-          <dd className="font-medium text-on-surface">{data.cluster_name}</dd>
-        </div>
-        <div className="flex justify-between gap-3">
-          <dt className="text-on-surface-variant">Prior reports</dt>
-          <dd className="font-medium text-on-surface">{data.prior_reports} prior</dd>
-        </div>
-        {data.details ? (
-          <p className="mt-2 rounded-md bg-surface-container/60 p-3 text-sm leading-6 text-on-surface">{data.details}</p>
-        ) : null}
-      </dl>
 
       {msg ? (
         <div className="mt-4 border-t border-outline-variant/50 pt-4">
@@ -153,7 +144,7 @@ export function EvidencePanel({
           onRestore={(commentId) => void runContent(restoreComment, { p_comment_id: commentId, p_reason: 'false positive review', p_report_id: data.id })}
         />
       ) : null}
-    </div>
+    </section>
   )
 }
 

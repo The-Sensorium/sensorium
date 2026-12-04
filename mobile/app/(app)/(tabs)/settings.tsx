@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { ActivityIndicator, Animated, Pressable, Text, TextInput, View } from 'react-native'
+import { ActivityIndicator, Animated, Pressable, Text, View } from 'react-native'
 import { Link, router } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { BellRingingIcon, BellSlashIcon, CaretDownIcon, CaretRightIcon, DevicesIcon, FlagIcon, MoonIcon, PencilSimpleIcon, ProhibitIcon, ShieldCheckIcon, SignOutIcon, SunIcon, TrashIcon, UserGearIcon, type Icon as PhosphorIcon } from 'phosphor-react-native'
@@ -7,9 +7,8 @@ import { useProfile } from '../../../src/lib/use-profile'
 import { goLogin } from '../../../src/lib/auth-navigation'
 import { requireSupabase } from '../../../src/lib/supabase'
 import { toErrorMessage } from '../../../src/lib/error'
-import { errorHaptic, lightHaptic, successHaptic } from '../../../src/lib/haptics'
+import { lightHaptic } from '../../../src/lib/haptics'
 import { useMyClusters } from '../../../src/features/matching'
-import { useDeleteAccount } from '../../../src/features/moderation'
 import {
   PREF_LABELS,
   PREF_TOGGLES,
@@ -28,7 +27,6 @@ import { PushPermissionPrompt } from '../../../src/components/PushPermissionProm
 export default function SettingsScreen() {
   const t = useTheme()
   const profile = useProfile()
-  const [deleteOpen, setDeleteOpen] = useState(false)
   const [signOutOpen, setSignOutOpen] = useState(false)
 
   return (
@@ -83,7 +81,7 @@ export default function SettingsScreen() {
           </View>
           <View style={{ marginTop: 16, gap: 8 }}>
             <Pressable
-              onPress={() => setDeleteOpen(true)}
+              onPress={() => router.push('/settings/delete-account')}
               accessibilityRole="button"
               style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingVertical: 12, minHeight: 48 }}
             >
@@ -126,79 +124,8 @@ export default function SettingsScreen() {
         </Link>
       </View>
 
-      <DeleteAccountModal open={deleteOpen} onClose={() => setDeleteOpen(false)} />
       <SignOutConfirmModal open={signOutOpen} onClose={() => setSignOutOpen(false)} />
     </Screen>
-  )
-}
-
-function DeleteAccountModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const t = useTheme()
-  const [confirm, setConfirm] = useState('')
-  const [error, setError] = useState<string | null>(null)
-  const deleteAccount = useDeleteAccount()
-
-  useEffect(() => {
-    if (open) {
-      setConfirm('')
-      setError(null)
-    }
-  }, [open])
-
-  async function handleDelete() {
-    if (confirm.trim() !== 'DELETE') return
-    setError(null)
-    try {
-      const { unregisterPushToken } = await import('../../../src/lib/push')
-      await unregisterPushToken().catch(() => {})
-      await deleteAccount.mutateAsync()
-      const { teardownRealtime } = await import('../../../src/lib/supabase')
-      await teardownRealtime()
-      successHaptic()
-      router.replace('/')
-    } catch {
-      errorHaptic()
-      setError('Could not delete your account. Please try again.')
-    }
-  }
-
-  return (
-    <ConfirmDialog
-      open={open}
-      onClose={onClose}
-      title="Delete account?"
-      body="This permanently deletes your profile, messages, signals and memberships. This cannot be undone."
-      error={error}
-      confirmTitle="Delete my account"
-      confirmLoadingTitle="Deleting…"
-      loading={deleteAccount.isPending}
-      disabled={confirm.trim() !== 'DELETE'}
-      tone="error"
-      onConfirm={() => void handleDelete()}
-    >
-      <View style={{ gap: 8 }}>
-        <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
-          Type <Text style={{ fontWeight: '600', color: t.onSurface }}>DELETE</Text> to confirm.
-        </Text>
-        <TextInput
-          value={confirm}
-          onChangeText={setConfirm}
-          placeholder="Type DELETE to confirm"
-          placeholderTextColor={t.onSurfaceVariant}
-          autoCapitalize="characters"
-          style={{
-            backgroundColor: t.surfaceContainer,
-            borderWidth: 1,
-            borderColor: t.outline,
-            borderRadius: radii.md,
-            paddingHorizontal: 16,
-            paddingVertical: 12,
-            fontSize: 14,
-            color: t.onSurface,
-          }}
-        />
-      </View>
-    </ConfirmDialog>
   )
 }
 

@@ -8,7 +8,7 @@ import type { MentionMember } from '../features/mentions'
 import { PostActionsSheet } from './PostActionsSheet'
 import { PostMedia } from './PostMedia'
 import { ConfirmDialog } from './ConfirmDialog'
-import { ReportModal } from './ReportModal'
+import { openReport } from '../lib/report-navigation'
 import { useDeleteComment, type PostComment } from '../features/posts'
 import { toErrorMessage } from '../lib/error'
 import { lightHaptic } from '../lib/haptics'
@@ -47,7 +47,6 @@ export function CommentItem({
   const userId = auth.state === 'signedIn' ? auth.userId : null
   const isMine = comment.author_id === userId
   const [menuOpen, setMenuOpen] = useState(false)
-  const [reportOpen, setReportOpen] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const del = useDeleteComment(clusterId)
@@ -176,18 +175,16 @@ export function CommentItem({
         }}
         onReport={() => {
           setMenuOpen(false)
-          setReportOpen(true)
+          if (author) {
+            openReport({
+              clusterId,
+              targetId: author.id,
+              targetName: author.display_name,
+              content: { kind: 'comment', id: comment.id },
+            })
+          }
         }}
       />
-      {author ? (
-        <ReportModal
-          open={reportOpen}
-          onClose={() => setReportOpen(false)}
-          clusterId={clusterId}
-          target={{ id: author.id, name: author.display_name }}
-          contentTarget={{ kind: 'comment', id: comment.id }}
-        />
-      ) : null}
       <ConfirmDialog
         open={confirmOpen}
         onClose={() => { if (!del.isPending) setConfirmOpen(false) }}

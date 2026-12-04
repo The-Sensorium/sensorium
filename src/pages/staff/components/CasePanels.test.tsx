@@ -122,10 +122,18 @@ describe('case context panels', () => {
     expect(screen.getByRole('button', { name: 'Restore message' })).toBeInTheDocument()
   })
 
-  it('ReporterPanel shows history and dismissed ratio', () => {
-    render(<ReporterPanel reporter={{ id: 'x', display_name: 'Diya Sharma', account_created_at: '2025-01-01T00:00:00Z', reports_30d: 1, total_reports: 4, dismissed_reports: 3 }} />)
+  it('ReporterPanel shows dismissed history', () => {
+    render(<ReporterPanel reporter={{ id: 'x', display_name: 'Diya Sharma', account_created_at: '2025-01-01T00:00:00Z', cluster_names: [], reports_30d: 1, total_reports: 4, dismissed_reports: 3 }} />)
     expect(screen.getByText('Diya Sharma')).toBeInTheDocument()
-    expect(screen.getByText('3/4 (75%)')).toBeInTheDocument()
+    expect(screen.queryByText(/Member for/)).not.toBeInTheDocument()
+    expect(screen.getByText('3 of 4 dismissed')).toBeInTheDocument()
+    expect(screen.queryByText(/reports this month/)).not.toBeInTheDocument()
+  })
+
+  it('ReporterPanel flags frequent reporters', () => {
+    render(<ReporterPanel reporter={{ id: 'x', display_name: 'New Person', account_created_at: new Date().toISOString(), cluster_names: [], reports_30d: 4, total_reports: 4, dismissed_reports: 0 }} />)
+    expect(screen.getByText('4 reports this month')).toBeInTheDocument()
+    expect(screen.queryByText(/dismissed/)).not.toBeInTheDocument()
   })
 
   it('EvidencePanel renders a reported post with hide action and member link', () => {
@@ -351,6 +359,27 @@ describe('case context panels', () => {
     )
     expect(screen.getByRole('alert')).toHaveTextContent('spam wave')
     expect(screen.getByText('moderator')).toBeInTheDocument()
-    expect(screen.getByText('Aurora')).toBeInTheDocument()
+    expect(screen.getByText('2 prior reports')).toBeInTheDocument()
+    expect(screen.getByText('1 past action')).toBeInTheDocument()
+    expect(screen.getByText('In Aurora')).toBeInTheDocument()
+  })
+
+  it('TargetPanel stays quiet when there is no history', () => {
+    render(<TargetPanel target={{ id: 'u-1', display_name: 'Rio Mendez', account_status: 'active', restriction_expires_at: null, restriction_reason: null, roles: [], cluster_names: [], prior_reports: 0, prior_actions: 0 }} />)
+    expect(screen.getByText('Rio Mendez')).toBeInTheDocument()
+    expect(screen.queryByText(/prior/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('TargetPanel warns that staff accounts need an admin', () => {
+    render(<TargetPanel target={{ id: 'u-1', display_name: 'Rio Mendez', account_status: 'active', restriction_expires_at: null, restriction_reason: null, roles: ['moderator'], cluster_names: [], prior_reports: 0, prior_actions: 0 }} />)
+    expect(screen.getByText('moderator')).toHaveClass('capitalize')
+    expect(screen.getByRole('button', { name: 'More about this' })).toBeInTheDocument()
+    expect(screen.getByRole('tooltip')).toHaveTextContent('Only an admin can take action on staff accounts.')
+  })
+
+  it('ReporterPanel lists the clusters the reporter is in', () => {
+    render(<ReporterPanel reporter={{ id: 'x', display_name: 'Diya Sharma', account_created_at: null, cluster_names: ['Aurora', 'Drift'], reports_30d: 0, total_reports: 0, dismissed_reports: 0 }} />)
+    expect(screen.getByText('In Aurora, Drift')).toBeInTheDocument()
   })
 })
