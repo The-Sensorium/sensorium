@@ -280,20 +280,23 @@ export function PostComposer({
               {error}
             </Text>
           ) : null}
-          {gifOpen ? (
-            <View style={{ marginTop: 12 }}>
-              <GifPicker
-                pending={pending}
-                gridHeight={280}
-                onSelect={(g) => {
-                  setGif(g)
-                  setImage(null)
-                  setGifOpen(false)
-                }}
-              />
-            </View>
-          ) : null}
         </ScrollView>
+
+        {/* The picker gets its own region below the form (two thirds of the
+            space) instead of a fixed-height box inside the scrolling form. */}
+        {gifOpen ? (
+          <View style={{ flex: 2, paddingHorizontal: 12, paddingBottom: 8 }}>
+            <GifPicker
+              pending={pending}
+              fill
+              onSelect={(g) => {
+                setGif(g)
+                setImage(null)
+                setGifOpen(false)
+              }}
+            />
+          </View>
+        ) : null}
 
         <View
           style={{
@@ -311,19 +314,17 @@ export function PostComposer({
           {editing ? null : (
           <>
           <ToolbarButton
-            label="Image"
             accessibilityLabel="Attach image"
             active={Boolean(image)}
             disabled={pending}
-            icon={(color) => <ImageSquareIcon size={20} color={color} />}
+            icon={(color) => <ImageSquareIcon size={24} color={color} />}
             onPress={() => void handlePickImage()}
           />
           <ToolbarButton
-            label="GIF"
             accessibilityLabel={gifOpen ? 'Close GIF picker' : 'Add a GIF'}
             active={Boolean(gif) || gifOpen}
             disabled={pending}
-            icon={(color) => <GifIcon size={20} color={color} />}
+            icon={(color) => <GifIcon size={24} color={color} />}
             onPress={() => {
               if (!gifOpen) Keyboard.dismiss()
               setGifOpen((o) => !o)
@@ -363,15 +364,15 @@ export function PostComposer({
   )
 }
 
+/** Icon-only toolbar control: the GIF icon is itself the letters "GIF", so a
+ * text label beside it would read twice. */
 function ToolbarButton({
-  label,
   accessibilityLabel,
   active,
   disabled,
   icon,
   onPress,
 }: {
-  label: string
   accessibilityLabel: string
   active: boolean
   disabled: boolean
@@ -388,16 +389,16 @@ function ToolbarButton({
       onPress={onPress}
       disabled={disabled}
       style={{
-        flexDirection: 'row',
+        width: 48,
+        height: 48,
+        borderRadius: 24,
         alignItems: 'center',
-        gap: 6,
-        paddingHorizontal: 12,
-        minHeight: 48,
+        justifyContent: 'center',
+        backgroundColor: active ? t.surfaceContainer : 'transparent',
         opacity: disabled ? 0.5 : 1,
       }}
     >
       {icon(color)}
-      <Text style={{ fontSize: 14, fontWeight: '600', color }}>{label}</Text>
     </Pressable>
   )
 }
