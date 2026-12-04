@@ -8,12 +8,9 @@ import {
   reporterSummary,
   targetSummary,
   useCaseTimeline,
-  useClaimReport,
   useHideMessage,
   useModeratedMessage,
   useModerationCaseV2,
-  useReleaseReport,
-  useResolveReport,
   useRestoreMessage,
 } from '../../features/admin-moderation'
 import { useMyAccess, type Capability } from '../../features/access'
@@ -23,7 +20,9 @@ import { EvidencePanel } from './components/EvidencePanel'
 import { ReporterPanel } from './components/ReporterPanel'
 import { TargetPanel } from './components/TargetPanel'
 import { CaseTimeline } from './components/CaseTimeline'
-import { CaseActionPanel } from './components/CaseActionPanel'
+import { CaseDecisionPanel } from './components/CaseDecisionPanel'
+import { CaseFacts } from './components/CaseFacts'
+import { PeopleCard } from './components/Signal'
 
 function has(access: ReturnType<typeof useMyAccess>['data'], cap: Capability) {
   return access?.capabilities.includes(cap) ?? false
@@ -42,9 +41,6 @@ export function ModerationCasePage() {
   const data = report.data
   const msg = messageQuery.data
 
-  const claim = useClaimReport()
-  const release = useReleaseReport()
-  const resolve = useResolveReport()
   const hideMessage = useHideMessage()
   const restoreMessage = useRestoreMessage()
 
@@ -83,15 +79,15 @@ export function ModerationCasePage() {
   const isModerator = has(access.data, 'can_moderate')
   const isAdmin = has(access.data, 'can_apply_permanent_restriction')
   const open = data.status === 'pending' || data.status === 'reviewing'
-  const accountBusy = claim.isPending || release.isPending || resolve.isPending
   const contentBusy = hideMessage.isPending || restoreMessage.isPending
+  const lockedHint = open && !claimedByMe ? 'Claim the case to hide this content.' : null
 
-  async function run<A extends object>(mut: { mutateAsync: (args: A) => Promise<unknown> }, args: A) {
+  async function run<A extends object>(mut: { mutateAsync: (args: A) => Promise<unknown> }, args: A, message: string) {
     setError(null)
     setSuccess(null)
     try {
       await mut.mutateAsync(args)
-      setSuccess('Action completed successfully.')
+      setSuccess(message)
     } catch (e) {
       setError(formatError(e))
     }
@@ -102,75 +98,68 @@ export function ModerationCasePage() {
       <CaseHeader
         onBack={goBack}
         data={data}
-        claimedByMe={claimedByMe}
-        open={open}
-        busy={accountBusy}
-        claimPending={claim.isPending}
-        onClaim={() => void run(claim, { p_report_id: data.id })}
-        onRelease={() => void run(release, { p_report_id: data.id })}
-        onDismiss={() => void run(resolve, { p_report_id: data.id, p_status: 'dismissed', p_note: 'no action taken' })}
+        facts={<CaseFacts key={data.id} data={data} claimedByMe={claimedByMe} open={open} isAdmin={isAdmin} />}
       />
 
-      {error && <p role="alert" className="rounded-md border border-error/30 bg-error/10 p-3 text-sm text-error">{error}</p>}
-      {success && <p role="status" className="rounded-md border border-primary/30 bg-primary-container/10 p-3 text-sm text-on-surface">{success}</p>}
+      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="min-w-0 space-y-4">
+          {error && <p role="alert" className="rounded-md border border-error/30 bg-error/10 p-3 text-sm text-error">{error}</p>}
+          {success && <p role="status" className="rounded-md border border-primary/30 bg-primary-container/10 p-3 text-sm text-on-surface">{success}</p>}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <EvidencePanel
-          data={data}
-          msg={msg ?? null}
-          canAct={claimedByMe && open}
-          canRestore={isModerator}
-          busy={contentBusy}
-          hidePending={hideMessage.isPending}
-          restorePending={restoreMessage.isPending}
-          onHide={() =>
-            msg &&
-            void run(hideMessage, {
-              p_message_id: msg.message_id,
-              p_reason: 'reported content',
-              p_report_id: data.id,
-            })
-          }
-          onRestore={() =>
-            msg &&
-            void run(restoreMessage, {
-              p_message_id: msg.message_id,
-              p_reason: 'false positive review',
-              p_report_id: data.id,
-            })
-          }
-        />
-        <div className="grid min-w-0 grid-cols-1 content-start gap-4">
-          <ReporterPanel reporter={reporter} accountHref={reporterHref} />
-          <TargetPanel target={target} accountHref={targetHref} />
+          <EvidencePanel
+            data={data}
+            msg={msg ?? null}
+            canAct={claimedByMe && open}
+            canRestore={isModerator}
+            busy={contentBusy}
+            hidePending={hideMessage.isPending}
+            restorePending={restoreMessage.isPending}
+            lockedHint={lockedHint}
+            onHide={() =>
+              msg &&
+              void run(
+                hideMessage,
+                { p_message_id: msg.message_id, p_reason: 'reported content', p_report_id: data.id },
+                'Message hidden from the cluster.',
+              )
+            }
+            onRestore={() =>
+              msg &&
+              void run(
+                restoreMessage,
+                { p_message_id: msg.message_id, p_reason: 'false positive review', p_report_id: data.id },
+                'Message restored to the cluster.',
+              )
+            }
+          />
+          <PeopleCard>
+            <ReporterPanel reporter={reporter} accountHref={reporterHref} />
+            <TargetPanel target={target} accountHref={targetHref} />
+          </PeopleCard>
+
+          <CaseTimeline
+            reportId={data.id}
+            entries={timeline.data ?? []}
+            isLoading={timeline.isLoading}
+            isError={timeline.isError}
+            onRetry={() => void timeline.refetch()}
+            myUserId={access.data?.user_id ?? null}
+            isAdmin={isAdmin}
+            canNote={open && (claimedByMe || isAdmin)}
+          />
         </div>
+
+        <aside className="min-w-0 lg:sticky lg:top-20">
+          <CaseDecisionPanel
+            key={data.id}
+            data={data}
+            claimedByMe={claimedByMe}
+            isModerator={isModerator}
+            isAdmin={isAdmin}
+            queueHref={`${base}/reports`}
+          />
+        </aside>
       </div>
-
-      <CaseTimeline
-        reportId={data.id}
-        entries={timeline.data ?? []}
-        isLoading={timeline.isLoading}
-        isError={timeline.isError}
-        onRetry={() => void timeline.refetch()}
-        myUserId={access.data?.user_id ?? null}
-        isAdmin={isAdmin}
-        canNote={open && (claimedByMe || isAdmin)}
-      />
-
-      <CaseActionPanel
-        data={data}
-        claimedByMe={claimedByMe}
-        open={open}
-        isModerator={isModerator}
-        isAdmin={isAdmin}
-      />
-
-      {!claimedByMe && !open ? (
-        <p className="rounded-lg border border-dashed border-outline-variant bg-surface-container/40 p-4 text-sm text-on-surface-variant">
-          This case is closed. Link it to a follow-up report if further action is needed.
-        </p>
-      ) : null}
     </div>
   )
 }
-

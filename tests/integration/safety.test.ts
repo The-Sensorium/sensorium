@@ -64,6 +64,7 @@ describe('safety: mutes + my reports', () => {
       p_cluster_id: clusterId,
       p_target_user_id: target.id,
       p_reason: 'spam',
+      p_details: 'Test report details',
     })
     expect(reportErr).toBeNull()
 

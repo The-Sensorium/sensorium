@@ -56,6 +56,7 @@ describe('ops health and limits (phase 8)', () => {
         reporter_id: reporter.id,
         target_user_id: target.id,
         reason: 'spam',
+        details: 'Test report details',
         status: 'dismissed',
       })
       expect(error).toBeNull()
@@ -66,8 +67,25 @@ describe('ops health and limits (phase 8)', () => {
       reporter_id: reporter.id,
       target_user_id: extra.id,
       reason: 'spam',
+      details: 'Test report details',
     })
     expect(error?.message).toContain('report_rate_limited')
+  })
+
+  it('rejects member reports without details', async () => {
+    const reporter = await member('op-dr')
+    const target = await member('op-dt')
+    const clusterId = await createCluster(admin, { memberIds: [reporter.id, target.id] })
+    clusterIds.push(clusterId)
+    for (const details of [undefined, '   ']) {
+      const { error } = await reporter.client.rpc('report_member', {
+        p_cluster_id: clusterId,
+        p_target_user_id: target.id,
+        p_reason: 'spam',
+        ...(details === undefined ? {} : { p_details: details }),
+      })
+      expect(error?.message).toContain('details_required')
+    }
   })
 
   it('blocks the 4th appeal in 24 hours with appeal_rate_limited', async () => {
@@ -102,6 +120,7 @@ describe('ops health and limits (phase 8)', () => {
       p_cluster_id: clusterId,
       p_target_user_id: target.id,
       p_reason: 'harassment',
+      p_details: 'Test report details',
     })
     await admin.from('reports').update({ due_at: new Date(Date.now() - 3_600_000).toISOString() }).eq('id', reportId as string)
 

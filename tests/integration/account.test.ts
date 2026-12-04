@@ -42,6 +42,7 @@ describe('account and moderation', () => {
       p_cluster_id: clusterId,
       p_target_user_id: a.id,
       p_reason: 'harassment',
+      p_details: 'Test report details',
     })
     expect(error?.message).toContain('cannot_report_self')
   })
@@ -57,6 +58,7 @@ describe('account and moderation', () => {
       p_cluster_id: clusterId,
       p_target_user_id: a.id,
       p_reason: 'spam',
+      p_details: 'Test report details',
     })
     expect(error?.message).toContain('not_a_member')
   })
@@ -104,6 +106,7 @@ describe('account and moderation', () => {
       p_cluster_id: clusterId,
       p_target_user_id: b.id,
       p_reason: 'harassment',
+      p_details: 'Test report details',
     })
     expect(firstErr).toBeNull()
     expect(firstId).toBeTruthy()
@@ -113,6 +116,7 @@ describe('account and moderation', () => {
       p_cluster_id: clusterId,
       p_target_user_id: b.id,
       p_reason: 'harassment',
+      p_details: 'Test report details',
     })
     expect(dupErr?.message).toContain('duplicate_report')
 
@@ -127,6 +131,7 @@ describe('account and moderation', () => {
       p_cluster_id: clusterId,
       p_target_user_id: b.id,
       p_reason: 'spam',
+      p_details: 'Test report details',
     })
     expect(retryErr).toBeNull()
     expect(secondId).not.toBe(firstId)

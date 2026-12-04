@@ -44,6 +44,7 @@ async function openReport(reporter: TestUser, target: TestUser, clusterId: strin
     p_cluster_id: clusterId,
     p_target_user_id: target.id,
     p_reason: 'harassment',
+    p_details: 'Test report details',
   })
   if (error) throw error
   return data as string
@@ -391,6 +392,7 @@ describe('report workflow enforcement', () => {
       p_target_user_id: b.id,
       p_reason: 'harassment',
       p_message_id: messageId as string,
+      p_details: 'Test report details',
     })
 
     const m = await moderator('rb-hide-m')
@@ -432,6 +434,7 @@ describe('report workflow enforcement', () => {
       p_target_user_id: b.id,
       p_reason: 'harassment',
       p_message_id: msgByB as string,
+      p_details: 'Test report details',
     })
 
     const m = await moderator('rb-mismatch-m')
@@ -740,6 +743,7 @@ describe('account restrictions against direct calls', () => {
       p_cluster_id: clusterId,
       p_target_user_id: b.id,
       p_reason: 'harassment',
+      p_details: 'Test report details',
     })
     expect(reportErr).not.toBeNull()
   })

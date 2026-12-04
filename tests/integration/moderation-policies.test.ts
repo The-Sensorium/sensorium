@@ -64,6 +64,7 @@ describe('moderation policies (phase 5)', () => {
       p_cluster_id: clusterId,
       p_target_user_id: target.id,
       p_reason: 'spam',
+      p_details: 'Test report details',
     })
     await mod.client.rpc('claim_moderation_report', { p_report_id: reportId })
 
@@ -86,6 +87,7 @@ describe('moderation policies (phase 5)', () => {
       p_cluster_id: clusterId,
       p_target_user_id: target.id,
       p_reason: 'spam',
+      p_details: 'Test report details',
     })
     await mod.client.rpc('claim_moderation_report', { p_report_id: reportId })
 

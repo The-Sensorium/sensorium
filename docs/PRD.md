@@ -394,6 +394,7 @@ Reports enter a shared queue reviewed by moderators and admins.
 
 - An open (unclaimed) report can be claimed by any moderator or admin; claiming locks the case to that assignee.
 - A claimed report can be released back to the queue.
+- Open views list the soonest SLA deadline first, so overdue and urgent reports lead; staff can switch to newest or oldest first. Closed reports default to newest first.
 - Report statuses: `pending` (open, unclaimed), `reviewing` (claimed), `actioned` (resolved with an enforcement action), and `dismissed` (reviewed and closed without action).
 
 ---
@@ -406,6 +407,8 @@ Reviewing a report, a moderator can:
 - Issue a warning to the member.
 - Suspend the member's account temporarily, up to 7 days; the member is restricted until the suspension expires.
 - Administrators can also permanently ban an account. A ban revokes all platform roles, removes the member from active clusters (starting the normal replacement process), and restricts the account permanently.
+
+The case page keeps every decision in one Decision panel beside the evidence: claim the case, then pick one outcome (no action, warning, suspension, or, for admins, permanent ban). The outcome opens a dialog for the message the member will see, the suspension length, and an optional internal note, and the dialog confirms the decision. Once the case closes, the panel offers the next unclaimed report due soonest. The header shows the case facts (severity, deadline, reviewer, escalation); staff who can triage click severity or escalation, and admins click the reviewer, to change it in a small dialog that asks for its own reason. Reassignment picks from a dropdown of active staff.
 
 Moderators cannot take enforcement action against other moderators or admins, and an admin cannot ban or de-role the last remaining active admin.
 

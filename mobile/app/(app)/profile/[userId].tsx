@@ -15,7 +15,7 @@ import { AvatarViewer } from '../../../src/components/AvatarViewer'
 import { CountryFlag } from '../../../src/components/CountryFlag'
 import { MemberLocalTime } from '../../../src/components/MemberLocalTime'
 import { PronounBadge } from '../../../src/components/PronounBadge'
-import { ReportModal } from '../../../src/components/ReportModal'
+import { openReport } from '../../../src/lib/report-navigation'
 import { MemberMenuButton, MemberMenuPopover, type MemberMenuTarget } from '../../../src/components/MemberCardMenu'
 import { LinkifiedText } from '../../../src/components/LinkifiedText'
 import { PostCard } from '../../../src/components/PostCard'
@@ -56,7 +56,6 @@ function ProfileScreenContent() {
   const auth = useAuth()
   const selfId = auth.state === 'signedIn' ? auth.userId : null
   const isSelf = selfId !== null && selfId === userId
-  const [reportOpen, setReportOpen] = useState(false)
   const [menuTarget, setMenuTarget] = useState<MemberMenuTarget | null>(null)
   const userPosts = useUserPosts(userId || null)
   const profilePostIds = useMemo(
@@ -284,15 +283,8 @@ function ProfileScreenContent() {
         onClose={() => setMenuTarget(null)}
         onReport={() => {
           setMenuTarget(null)
-          setReportOpen(true)
+          openReport({ clusterId, targetId: member.id, targetName: member.display_name })
         }}
-      />
-
-      <ReportModal
-        open={reportOpen}
-        onClose={() => setReportOpen(false)}
-        clusterId={clusterId}
-        target={{ id: member.id, name: member.display_name }}
       />
 
       <Card>

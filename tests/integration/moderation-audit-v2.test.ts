@@ -59,6 +59,7 @@ describe('audit v2 (phase 7)', () => {
       p_cluster_id: clusterId,
       p_target_user_id: target.id,
       p_reason: 'spam',
+      p_details: 'Test report details',
     })
     await adm.client.rpc('claim_moderation_report', { p_report_id: reportId })
     await adm.client.rpc('issue_warning', {

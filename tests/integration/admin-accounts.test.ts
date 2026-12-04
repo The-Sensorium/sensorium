@@ -102,6 +102,7 @@ describe('account operations (phase 4)', () => {
       p_cluster_id: clusterId,
       p_target_user_id: target.id,
       p_reason: 'spam',
+      p_details: 'Test report details',
     })
 
     const { data: hist } = await mod.client.rpc('get_account_moderation_history', { p_user_id: target.id })

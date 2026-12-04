@@ -9,7 +9,7 @@ import { LinkifiedText } from './LinkifiedText'
 import { PostActionsSheet } from './PostActionsSheet'
 import { PostMedia } from './PostMedia'
 import { ConfirmDialog } from './ConfirmDialog'
-import { ReportModal } from './ReportModal'
+import { openReport } from '../lib/report-navigation'
 import { useDeletePost, type Post } from '../features/posts'
 import { toErrorMessage } from '../lib/error'
 import { errorHaptic, lightHaptic, mediumHaptic, successHaptic } from '../lib/haptics'
@@ -100,7 +100,6 @@ export function PostCard({
   const [menuOpen, setMenuOpen] = useState(false)
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
-  const [reportOpen, setReportOpen] = useState(false)
 
   const del = useDeletePost(clusterId)
 
@@ -282,7 +281,14 @@ export function PostCard({
         }}
         onReport={() => {
           setMenuOpen(false)
-          setReportOpen(true)
+          if (author) {
+            openReport({
+              clusterId,
+              targetId: author.id,
+              targetName: author.display_name,
+              content: { kind: 'post', id: post.id },
+            })
+          }
         }}
       />
 
@@ -298,16 +304,6 @@ export function PostCard({
         tone="error"
         onConfirm={() => void handleDelete()}
       />
-
-      {author ? (
-        <ReportModal
-          open={reportOpen}
-          onClose={() => setReportOpen(false)}
-          clusterId={clusterId}
-          target={{ id: author.id, name: author.display_name }}
-          contentTarget={{ kind: 'post', id: post.id }}
-        />
-      ) : null}
     </View>
   )
 }
