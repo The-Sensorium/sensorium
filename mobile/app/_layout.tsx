@@ -15,6 +15,7 @@ import {
 } from '@expo-google-fonts/plus-jakarta-sans'
 import { hideNativeSplash } from '../src/components/AnimatedSplash'
 import { OfflineBanner } from '../src/components/OfflineBanner'
+import { BackDebugPanel } from '../src/components/BackDebugPanel'
 import { AppProviders } from '../src/app-providers'
 import { useDismissKeyboardOnNavigate } from '../src/lib/use-dismiss-keyboard-on-navigate'
 import { colors, darkColors } from '../src/lib/theme-tokens'
@@ -91,6 +92,7 @@ function RootLayout() {
           <Stack.Screen name="terms" />
           <Stack.Screen name="child-safety" />
         </Stack>
+        <BackDebugPanel />
       </ThemedNavigator>
     </AppProviders>
     </KeyboardProvider>
