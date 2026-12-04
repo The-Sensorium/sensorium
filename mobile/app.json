@@ -33,7 +33,7 @@
       "versionCode": 3,
       "softwareKeyboardLayoutMode": "resize",
       "allowBackup": false,
-      "predictiveBackGestureEnabled": true,
+      "predictiveBackGestureEnabled": false,
       "blockedPermissions": [
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.ACCESS_COARSE_LOCATION",
