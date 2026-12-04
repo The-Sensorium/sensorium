@@ -41,6 +41,8 @@ release) for the release ritual.
 ### Changed
 
 - Post images now show a pulsing placeholder while they load, instead of an empty gray box.
+- Photos and GIFs in cluster chat now show a pulsing placeholder while they load, instead of a blank gap.
+- Queue cards on Home, the member list after creating a cluster, and pending created clusters now stand apart from the page in light mode.
 - Writing a post now opens a full-screen composer with plain title and text fields, a large preview of the attached image or GIF, a character count, and image and GIF buttons that sit above the keyboard. Closing with an unsent draft asks before discarding it.
 - Editing a post now uses the same full-screen composer, showing the post's image or GIF while you edit and asking before discarding unsaved changes.
 - Local Radius matching is paused for now. It no longer appears in onboarding, the Clusters tab, or the get started steps on Home, and the app no longer asks for location permission. The Privacy Policy and Terms are updated to match.

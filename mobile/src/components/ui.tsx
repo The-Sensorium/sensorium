@@ -585,6 +585,18 @@ export function SkeletonPulse({ label, children, style }: { label: string; child
   )
 }
 
+/** Fills a media frame (position it absolutely over a surfaceHigh frame) and
+ * pulses while the image downloads, so the frame reads as loading rather than
+ * blank. Unmount it once the image fires onLoad or onError. */
+export function ImageLoadingPulse() {
+  const t = useTheme()
+  return (
+    <SkeletonPulse label="Loading image" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
+      <View style={{ flex: 1, backgroundColor: t.surfaceHighest }} />
+    </SkeletonPulse>
+  )
+}
+
 function SkeletonBar({ width, height }: { width: DimensionValue; height: number }) {
   const t = useTheme()
   return <View style={{ width, height, borderRadius: height / 2, backgroundColor: t.surfaceHighest }} />

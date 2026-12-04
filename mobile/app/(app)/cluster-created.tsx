@@ -107,7 +107,7 @@ export default function ClusterCreatedScreen() {
       {members.isLoading ? (
         <LoadingView label="Loading members…" />
       ) : (
-        <View style={{ backgroundColor: t.surfaceLowest, borderRadius: radii.xl, overflow: 'hidden' }}>
+        <View style={{ backgroundColor: t.surfacePost, borderRadius: radii.xl, overflow: 'hidden' }}>
           {(members.data ?? []).map((member) => (
             <View
               key={member.id}

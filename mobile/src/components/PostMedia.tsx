@@ -5,7 +5,7 @@ import { ArrowsOutIcon } from 'phosphor-react-native'
 import { usePostImageUrl } from '../features/posts'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
-import { SkeletonPulse } from './ui'
+import { ImageLoadingPulse } from './ui'
 import { ZoomableImage } from './ZoomableImage'
 
 /** Every feed card frames its media at this one ratio, so cards keep a steady
@@ -99,7 +99,7 @@ export function PostMedia({
               backgroundColor: t.surfaceHigh,
             }}
           >
-            {settled ? null : <ImagePulse />}
+            {settled ? null : <ImageLoadingPulse />}
             <Image
               source={{ uri: src }}
               accessible={false}
@@ -157,7 +157,7 @@ export function PostMedia({
             backgroundColor: t.surfaceHigh,
           }}
         >
-          {settled ? null : <ImagePulse />}
+          {settled ? null : <ImageLoadingPulse />}
           <Image
             source={{ uri: src }}
             accessibilityLabel={alt ?? 'Shared media'}
@@ -215,18 +215,7 @@ function MediaPlaceholder({ compact, height }: { compact?: boolean; height: numb
         backgroundColor: t.surfaceHigh,
       }}
     >
-      <ImagePulse />
+      <ImageLoadingPulse />
     </View>
-  )
-}
-
-/** Pulses the empty frame while the image downloads, the same way the feed
- * skeleton does, so the frame reads as loading rather than blank. */
-function ImagePulse() {
-  const t = useTheme()
-  return (
-    <SkeletonPulse label="Loading image" style={StyleSheet.absoluteFill}>
-      <View style={{ flex: 1, backgroundColor: t.surfaceHighest }} />
-    </SkeletonPulse>
   )
 }
