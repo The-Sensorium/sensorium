@@ -14,6 +14,7 @@
 //   http://127.0.0.1:54321 + a key discovered from the running CLI stack.
 //
 // Usage: npm run seed:demo
+//        npm run seed:showcase (adds store-screenshot content, see seed-showcase.mjs)
 
 import { createClient } from '@supabase/supabase-js'
 import { execSync } from 'node:child_process'
@@ -96,7 +97,7 @@ const DEMO_MEMBER = {
   email: process.env.E2E_MEMBER_EMAIL ?? 'rio@demo.example',
   password: DEMO_PASSWORD,
   displayName: 'Rio Mendez',
-  dob: '1994-03-19',
+  dob: '1996-07-12',
   countryCode: 'PT',
   timezone: 'Europe/Lisbon',
   currentStatus: 'Thinking out loud',
@@ -143,12 +144,12 @@ const COUNTRY_TIMEZONES = {
 // A pool of secondary demo members, reused across clusters (matching modes are
 // independent, so a person can plausibly belong to several clusters at once).
 const PEOPLE = [
-  { name: 'Sofia Almeida', country: 'PT', dob: '1988-04-11', status: 'Off to a slow start today' },
-  { name: 'Javier Ortiz', country: 'MX', dob: '1991-09-23', status: 'Working' },
-  { name: 'Amelia Chen', country: 'US', dob: '1995-02-08', status: 'Studying' },
-  { name: 'Kenji Sato', country: 'JP', dob: '1989-12-30', status: 'Available' },
-  { name: 'Freya Holm', country: 'DE', dob: '1993-07-15', status: 'Reading' },
-  { name: 'Noah Park', country: 'CA', dob: '1997-01-19', status: 'Gaming' },
+  { name: 'Sofia Almeida', country: 'PT', dob: '1996-07-12', status: 'Off to a slow start today' },
+  { name: 'Javier Ortiz', country: 'MX', dob: '1996-07-12', status: 'Working' },
+  { name: 'Amelia Chen', country: 'US', dob: '1996-07-12', status: 'Studying' },
+  { name: 'Kenji Sato', country: 'JP', dob: '1996-07-12', status: 'Available' },
+  { name: 'Freya Holm', country: 'DE', dob: '1996-07-12', status: 'Reading' },
+  { name: 'Noah Park', country: 'CA', dob: '1996-07-12', status: 'Gaming' },
   { name: 'Camille Laurent', country: 'FR', dob: '1990-08-02', status: 'Busy' },
   { name: 'Arjun Mehta', country: 'IN', dob: '1992-03-26', status: 'Working' },
   { name: 'Lucia Costa', country: 'BR', dob: '1994-11-05', status: 'Do not disturb' },
@@ -243,7 +244,7 @@ const CLUSTERS = [
     queueKey: '1990-10',
     status: 'active',
     formedDaysAgo: 60,
-    members: [3, 7, 11, 15, 19, 30, 39],
+    members: [21, 7, 11, 15, 19, 30, 39],
   },
   {
     name: 'Winter Folk',
@@ -262,7 +263,7 @@ const CLUSTERS = [
     queueKey: '1990-1994',
     status: 'active',
     formedDaysAgo: 30,
-    members: [1, 4, 6, 7, 10, 14, 17, 20],
+    members: [24, 38, 6, 7, 10, 14, 17, 20],
   },
   {
     name: 'Late 90s',
@@ -281,7 +282,7 @@ const CLUSTERS = [
     queueKey: '1992',
     status: 'active',
     formedDaysAgo: 75,
-    members: [0, 3, 6, 10, 14, 18, 20, 25],
+    members: [17, 34, 6, 10, 14, 18, 20, 25],
   },
   {
     name: 'Turn of the Century',
@@ -609,6 +610,21 @@ async function seed() {
 
   for (const spec of QUEUES) {
     await ensureQueue(admin, spec)
+  }
+
+  if (process.argv.includes('--showcase')) {
+    const { seedShowcase } = await import('./seed-showcase.mjs')
+    await seedShowcase(admin, {
+      userIdFor: (slot) => {
+        const person = personFor(slot)
+        return ensureUser(admin, person.email, person)
+      },
+      clusterIdFor: async (name) => {
+        const { data, error } = await admin.from('clusters').select('id').eq('name', name).limit(1).single()
+        if (error) throw error
+        return data.id
+      },
+    })
   }
 
   const { data: summary } = await admin
