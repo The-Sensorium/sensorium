@@ -14,6 +14,7 @@
       "infoPlist": {
         "NSCameraUsageDescription": "Camera is used for video during cluster calls and to take photos for messages and profile pictures.",
         "NSMicrophoneUsageDescription": "Microphone is used for voice notes and audio during cluster calls.",
+        "NSPhotoLibraryUsageDescription": "Photos you choose are attached to messages, posts and your profile picture.",
         "UIBackgroundModes": [
           "audio"
         ]
@@ -103,7 +104,8 @@
           "android": {
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
-            "extraProguardRules": "-dontwarn livekit.org.jni_zero.**"
+            "extraProguardRules": "-dontwarn livekit.org.jni_zero.**\n-dontwarn com.yalantis.ucrop**\n-keep class com.yalantis.ucrop** { *; }\n-keep interface com.yalantis.ucrop** { *; }",
+            "extraMavenRepos": ["https://jitpack.io"]
           }
         }
       ]

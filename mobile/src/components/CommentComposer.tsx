@@ -26,9 +26,7 @@ import { errorHaptic, successHaptic } from '../lib/haptics'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { resolveParentCommentId, type ReplyTarget } from './comment-helpers'
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024
-const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+import { validateAttachImage } from '../lib/attach-image'
 
 interface PickedImage {
   uri: string
@@ -196,12 +194,9 @@ export function CommentComposer({
     if (result.canceled || result.assets.length === 0) return
     const asset = result.assets[0]
     const mime = asset.mimeType ?? 'image/jpeg'
-    if (!ALLOWED_IMAGE_TYPES.has(mime)) {
-      setError('Only JPG, PNG, WebP and GIF images are supported.')
-      return
-    }
-    if (asset.fileSize && asset.fileSize > MAX_IMAGE_BYTES) {
-      setError('Images must be 5 MB or smaller.')
+    const invalid = validateAttachImage(mime, asset.fileSize)
+    if (invalid) {
+      setError(invalid)
       return
     }
     setGif(null)

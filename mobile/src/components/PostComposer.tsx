@@ -5,7 +5,7 @@ import * as ImagePicker from 'expo-image-picker'
 import { router, usePreventRemove } from 'expo-router'
 import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { GifIcon, ImageSquareIcon, XIcon } from 'phosphor-react-native'
+import { CropIcon, GifIcon, ImageSquareIcon, XIcon } from 'phosphor-react-native'
 import { GifPicker } from './room/GifPicker'
 import { ConfirmDialog } from './ConfirmDialog'
 import {
@@ -22,9 +22,8 @@ import { toErrorMessage } from '../lib/error'
 import { errorHaptic, successHaptic } from '../lib/haptics'
 import { radii, spacing } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024
-const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+import { canCrop, validateAttachImage } from '../lib/attach-image'
+import { cropAttachImage, isCropAvailable } from '../lib/crop-image'
 
 export interface PickedPostImage {
   uri: string
@@ -88,12 +87,9 @@ export function PostComposer({
     if (result.canceled || result.assets.length === 0) return
     const asset = result.assets[0]
     const mime = asset.mimeType ?? 'image/jpeg'
-    if (!ALLOWED_IMAGE_TYPES.has(mime)) {
-      setError('Only JPG, PNG, WebP and GIF images are supported.')
-      return
-    }
-    if (asset.fileSize && asset.fileSize > MAX_IMAGE_BYTES) {
-      setError('Images must be 5 MB or smaller.')
+    const invalid = validateAttachImage(mime, asset.fileSize)
+    if (invalid) {
+      setError(invalid)
       return
     }
     setGif(null)
@@ -105,6 +101,17 @@ export function PostComposer({
       height: asset.height ?? 0,
       name: asset.fileName ?? 'image',
     })
+  }
+
+  async function handleCrop() {
+    if (!image) return
+    setError(null)
+    try {
+      const cropped = await cropAttachImage(image, { toolbar: t.background, widget: t.onSurface, accent: t.primary })
+      if (cropped) setImage({ ...cropped, name: image.name })
+    } catch (e) {
+      setError(toErrorMessage(e, 'Could not crop that image. Try again.'))
+    }
   }
 
   async function handleSubmit() {
@@ -268,6 +275,28 @@ export function PostComposer({
                 <XIcon size={18} color="#fff" weight="bold" />
               </Pressable>
               )}
+              {!editing && image && isCropAvailable() && canCrop(image) ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Crop image"
+                  onPress={() => void handleCrop()}
+                  disabled={pending}
+                  hitSlop={8}
+                  style={{
+                    position: 'absolute',
+                    bottom: 12,
+                    end: 12,
+                    width: 40,
+                    height: 40,
+                    borderRadius: 20,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: 'rgba(0,0,0,0.65)',
+                  }}
+                >
+                  <CropIcon size={18} color="#fff" weight="bold" />
+                </Pressable>
+              ) : null}
             </View>
           ) : null}
           {editing && !draft.trim() ? (

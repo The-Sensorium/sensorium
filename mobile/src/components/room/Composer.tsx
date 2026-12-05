@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, Image, Pressable, Text, TextInput, View, type LayoutChangeEvent, type TextInputInstance } from 'react-native'
+import { ActivityIndicator, Alert, Pressable, Text, TextInput, View, type LayoutChangeEvent, type TextInputInstance } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { ArrowBendUpLeftIcon, CheckIcon, ImageSquareIcon, MegaphoneIcon, MicrophoneIcon, PaperPlaneTiltIcon, PencilSimpleIcon, PhoneIcon, PlusIcon, XIcon } from 'phosphor-react-native'
 import { VoiceRecorder, type VoiceRecording } from './VoiceRecorder'
@@ -19,16 +19,11 @@ import { radii } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
 import { useClusterOnAccent, useClusterAccentText } from '../../lib/cluster-theme'
 import { GifPicker } from './GifPicker'
+import { AttachmentPreview } from './AttachmentPreview'
+import { canCrop, validateAttachImage, type AttachImage } from '../../lib/attach-image'
+import { cropAttachImage, isCropAvailable } from '../../lib/crop-image'
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024
-const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
-
-export interface PickedImage {
-  uri: string
-  mime: string
-  width: number
-  height: number
-}
+export type PickedImage = AttachImage
 
 export function Composer({
   members,
@@ -100,6 +95,8 @@ export function Composer({
   const focusedRef = useRef(false)
   const [uploading, setUploading] = useState(false)
   const [stagedImage, setStagedImage] = useState<PickedImage | null>(null)
+  // The image in flight stays on screen, dimmed, until the send settles.
+  const [sendingImage, setSendingImage] = useState<PickedImage | null>(null)
   const [voiceOpen, setVoiceOpen] = useState(false)
   const [voiceSending, setVoiceSending] = useState(false)
   const inputRef = useRef<TextInputInstance>(null)
@@ -231,7 +228,10 @@ export function Composer({
     draftRef.current = ''
     setMention(null)
     setStagedImage(null)
-    if (image) setUploading(true)
+    if (image) {
+      setSendingImage(image)
+      setUploading(true)
+    }
     try {
       if (image) {
         await onSendImage(image, text || null)
@@ -247,6 +247,7 @@ export function Composer({
       onError(toErrorMessage(e, 'Could not send your message. Try again.'))
     } finally {
       sendingRef.current = false
+      setSendingImage(null)
       setUploading(false)
     }
   }
@@ -280,15 +281,23 @@ export function Composer({
 
   function stageAsset(asset: ImagePicker.ImagePickerAsset) {
     const mime = asset.mimeType ?? 'image/jpeg'
-    if (!ALLOWED_IMAGE_TYPES.has(mime)) {
-      onError('Only JPG, PNG, WebP and GIF images are supported.')
-      return
-    }
-    if (asset.fileSize && asset.fileSize > MAX_IMAGE_BYTES) {
-      onError('Images must be 5 MB or smaller.')
+    const invalid = validateAttachImage(mime, asset.fileSize)
+    if (invalid) {
+      onError(invalid)
       return
     }
     setStagedImage({ uri: asset.uri, mime, width: asset.width ?? 0, height: asset.height ?? 0 })
+  }
+
+  async function cropStaged() {
+    if (!stagedImage) return
+    onError(null)
+    try {
+      const cropped = await cropAttachImage(stagedImage, { toolbar: t.background, widget: t.onSurface, accent: t.primary })
+      if (cropped) setStagedImage(cropped)
+    } catch (e) {
+      onError(toErrorMessage(e, 'Could not crop that image. Try again.'))
+    }
   }
 
   async function pickFromLibrary() {
@@ -415,36 +424,15 @@ export function Composer({
           </Pressable>
         </View>
       ) : null}
-      {editing ? null : stagedImage ? (
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            gap: 8,
-            backgroundColor: t.surface,
-            borderRadius: radii.md,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-            marginBottom: 8,
-          }}
-        >
-          <Image source={{ uri: stagedImage.uri }} style={{ width: 48, height: 48, borderRadius: radii.md }} />
-          <Text style={{ flex: 1, fontSize: 12, color: t.onSurfaceVariant }} numberOfLines={1}>
-            Image attached. Add a caption or press send
-          </Text>
-          <Pressable
-            accessibilityLabel="Remove image"
-            accessibilityRole="button"
-            accessibilityState={{ disabled: uploading }}
-            onPress={() => {
-              if (!uploading) setStagedImage(null)
-            }}
-            hitSlop={12}
-            style={{ width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center', opacity: uploading ? 0.4 : 1 }}
-          >
-            <XIcon size={16} color={t.onSurfaceVariant} />
-          </Pressable>
-        </View>
+      {editing ? null : sendingImage ? (
+        <AttachmentPreview image={sendingImage} uploading onRemove={() => {}} />
+      ) : stagedImage ? (
+        <AttachmentPreview
+          image={stagedImage}
+          uploading={false}
+          onRemove={() => setStagedImage(null)}
+          onCrop={isCropAvailable() && canCrop(stagedImage) ? () => void cropStaged() : undefined}
+        />
       ) : null}
       {editing ? null : gifPickerOpen ? (
         <View style={{ marginBottom: 8 }}>

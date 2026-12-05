@@ -77,6 +77,8 @@ detail still has Home underneath it.
 
 Prerequisites: Node.js 20+ and npm. Expo Go is enough for most UI work, but
 **calls and push notifications require a development build or a real device**.
+Photo cropping (`react-native-image-crop-picker`) is also native-only: Expo Go
+hides the Crop button (`src/lib/crop-image.ts` probes for the module).
 Native Android builds also need the Android SDK/emulator (or `eas build`).
 
 Expo Go only supports the current SDK, and iOS clients cannot be downgraded, so
