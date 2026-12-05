@@ -4,6 +4,7 @@ import { CalendarDays, X } from 'lucide-react'
 import { useAuth } from '../../../app/auth-context'
 import { MEETUP_ENABLED, formatSlotShortDot, hasEnded, metThisWeek } from '../../../lib/meetup'
 import { useClusterMeetups, useMeetupState } from '../../../features/meetups'
+import { useMyMembership } from '../../../features/introductions'
 
 function dismissalKey(userId: string, clusterId: string) {
   return `sensorium:dismissed-meetup:${userId}:${clusterId}`
@@ -26,6 +27,12 @@ export function MeetupCard({ clusterId, callLive = false }: { clusterId: string;
   const rows = MEETUP_ENABLED ? (meetups.data ?? []) : []
   const voting = rows.find((m) => m.status === 'voting') ?? null
   const voteState = useMeetupState(voting ? voting.id : null)
+  const membership = useMyMembership(MEETUP_ENABLED && clusterId ? clusterId : null)
+  // Until the viewer finishes their own introductions the room shows the intro
+  // checklist instead of meetup prompts. Unknown membership holds the prompt
+  // back; a failed lookup falls back to showing it.
+  const introPending =
+    membership.isLoading || (membership.data != null && !membership.data.intro_completed_at)
   const [dismissedId, setDismissedId] = useState<string | null>(() => readDismissedMeetup(userId, clusterId))
   // The room reuses this component across clusters without remounting, so
   // reload the per-cluster dismissal whenever the cluster (or user) changes.
@@ -49,6 +56,9 @@ export function MeetupCard({ clusterId, callLive = false }: { clusterId: string;
   // before the expiry cron completes the row. A lingering call hides the
   // banner already via callLive.
   if (active && hasEnded(active.ends_at)) return null
+  // Propose and vote ask something of the viewer; a planned, confirmed, or
+  // live meetup still shows so nobody misses one.
+  if (introPending && (!active || active.status === 'voting')) return null
   // The empty propose id carries the cluster so a dismissal in one cluster
   // can never match another cluster's banner, even with a stale state.
   const bannerId = active ? active.id : `propose:${clusterId}:${lastDone?.id ?? 'none'}`

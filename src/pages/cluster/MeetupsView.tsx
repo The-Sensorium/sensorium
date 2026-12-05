@@ -34,10 +34,6 @@ export function MeetupsView() {
     () => (meetups.data ?? []).find((m) => ['proposed', 'voting', 'confirmed', 'starting', 'active'].includes(m.status)) ?? null,
     [meetups.data],
   )
-  const lastDone = useMemo(
-    () => (meetups.data ?? []).find((m) => m.status === 'completed') ?? null,
-    [meetups.data],
-  )
 
   if (!MEETUP_ENABLED) return null
 
@@ -75,20 +71,13 @@ export function MeetupsView() {
     const showExpired = latest?.status === 'cancelled' && latest.cancelled_reason !== 'withdrawn'
     return (
       <section aria-label="Cluster meetup" className="space-y-5">
-        {showExpired ? (
+        {showExpired && (
           <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container/40 p-8 text-center">
             <p className="font-display text-lg font-semibold text-on-surface">This meetup expired</p>
             <p className="mt-1 text-sm text-on-surface-variant">
               Fewer than {MEETUP_QUORUM} people voted in time. Propose a new time below.
             </p>
           </div>
-        ) : (
-          lastDone && (
-            <div className="rounded-2xl border border-outline-variant/60 bg-surface p-5 shadow-soft">
-              <p className="font-display text-base font-semibold text-on-surface">You met this week</p>
-              <p className="mt-0.5 text-sm text-on-surface-variant">Thanks for joining your Cluster Meetup.</p>
-            </div>
-          )
         )}
         <ProposeCard clusterId={clusterId} />
       </section>
@@ -266,10 +255,16 @@ function MeetupDetail({
     return (
       <div className="space-y-4">
         <div className="rounded-2xl border border-outline-variant/60 bg-surface p-5 text-center shadow-soft">
-          <p className="font-display text-lg font-semibold text-on-surface">You met this week</p>
-          <p className="mt-0.5 text-sm text-on-surface-variant">
-            {pluralize(detail.checked_in_count, 'member', 'members')} joined your Cluster Meetup.
-          </p>
+          {detail.checked_in_count > 0 ? (
+            <>
+              <p className="font-display text-lg font-semibold text-on-surface">You met this week</p>
+              <p className="mt-0.5 text-sm text-on-surface-variant">
+                {pluralize(detail.checked_in_count, 'member', 'members')} joined your Cluster Meetup.
+              </p>
+            </>
+          ) : (
+            <p className="font-display text-lg font-semibold text-on-surface">This meetup has ended</p>
+          )}
           <Link
             to={`/cluster/${clusterId}/meetups/new`}
             className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-pill bg-primary px-5 py-3 text-sm font-semibold text-on-primary transition-colors hover:bg-primary-container"
@@ -306,11 +301,17 @@ function MeetupDetail({
         <div className="space-y-4">
           <div className="rounded-2xl border border-outline-variant/60 bg-surface p-5 text-center shadow-soft">
             <CalendarDays className="mx-auto h-8 w-8 text-primary" strokeWidth={1.5} aria-hidden />
-            <p className="mt-2 font-display text-lg font-semibold text-on-surface">You met this week</p>
-            <p className="mt-0.5 text-sm text-on-surface-variant">
-              {pluralize(detail.checked_in_count, 'member', 'members')} joined your Cluster Meetup.
-            </p>
-            <p className="mt-0.5 text-sm text-on-surface-variant">This meetup has ended.</p>
+            {detail.checked_in_count > 0 ? (
+              <>
+                <p className="mt-2 font-display text-lg font-semibold text-on-surface">You met this week</p>
+                <p className="mt-0.5 text-sm text-on-surface-variant">
+                  {pluralize(detail.checked_in_count, 'member', 'members')} joined your Cluster Meetup.
+                </p>
+                <p className="mt-0.5 text-sm text-on-surface-variant">This meetup has ended.</p>
+              </>
+            ) : (
+              <p className="mt-2 font-display text-lg font-semibold text-on-surface">This meetup has ended</p>
+            )}
           </div>
         </div>
       )

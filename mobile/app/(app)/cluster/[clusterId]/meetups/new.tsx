@@ -68,7 +68,7 @@ function PickerPill({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
-        backgroundColor: t.surfaceHigh,
+        backgroundColor: t.surfacePost,
         borderRadius: radii.md,
         paddingHorizontal: 16,
         minHeight: 48,

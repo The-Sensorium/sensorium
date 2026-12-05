@@ -269,30 +269,6 @@
   --color-primary-container: #2a7b81;
 }
 
-[data-cluster-appearance='amber'] {
-  --color-background: #fffbf3;
-  --color-surface-container: #f5e7d0;
-  --color-chat-outgoing: #8a5200;
-  --color-primary: #8a5200;
-  --color-on-primary: #ffffff;
-  --color-surface: #fbf0de;
-  --color-surface-lowest: #f8e8cc;
-  --color-outline-variant: #c69f61;
-  --color-primary-container: #8a5200;
-}
-
-.dark[data-cluster-appearance='amber'],
-.dark [data-cluster-appearance='amber'] {
-  --color-background: #14100a;
-  --color-surface-container: #25211b;
-  --color-chat-outgoing: #9a6206;
-  --color-primary: #f2b84b;
-  --color-on-primary: #14100a;
-  --color-surface: #211b12;
-  --color-surface-lowest: #292015;
-  --color-outline-variant: #765826;
-  --color-primary-container: #9a6206;
-}
 
 /* Subtle crossfade when switching room views - keeps tabs feeling like one room.
    Opacity only: a transform here would create a containing block and break

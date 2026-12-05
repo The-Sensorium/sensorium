@@ -8,9 +8,11 @@ const hooks = vi.hoisted(() => ({
   useAuth: vi.fn(),
   useClusterMeetups: vi.fn(),
   useMeetupState: vi.fn(),
+  useMyMembership: vi.fn(),
 }))
 
 vi.mock('../../../app/auth-context', () => ({ useAuth: hooks.useAuth }))
+vi.mock('../../../features/introductions', () => ({ useMyMembership: hooks.useMyMembership }))
 vi.mock('../../../features/meetups', () => ({
   useClusterMeetups: hooks.useClusterMeetups,
   useMeetupState: hooks.useMeetupState,
@@ -22,6 +24,7 @@ beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
   hooks.useAuth.mockReturnValue({ state: 'signedIn', userId: 'u1', email: 'a@b.test' })
+  hooks.useMyMembership.mockReturnValue({ data: { intro_completed_at: '2026-01-01T00:00:00Z' }, isLoading: false })
 })
 
 function renderCard(props: { callLive?: boolean; clusterId?: string } = {}) {
@@ -190,6 +193,60 @@ describe('MeetupCard multi-cluster dismissal', () => {
     expect(screen.queryByText('Cluster Meetup')).toBeNull()
 
     rerenderCard(rerender, { clusterId: 'c2' })
+    expect(screen.getByText('Propose a time')).toBeTruthy()
+  })
+})
+
+describe('MeetupCard before the viewer finishes introductions', () => {
+  function introPending() {
+    hooks.useMyMembership.mockReturnValue({ data: { intro_completed_at: null }, isLoading: false })
+  }
+
+  it('hides the propose prompt', () => {
+    introPending()
+    hooks.useClusterMeetups.mockReturnValue({ data: [], isPending: false, isError: false })
+    hooks.useMeetupState.mockReturnValue({ data: undefined, isPending: false, isError: false })
+    renderCard()
+    expect(screen.queryByText('Cluster Meetup')).toBeNull()
+  })
+
+  it('hides the vote prompt', () => {
+    introPending()
+    hooks.useClusterMeetups.mockReturnValue({
+      data: [{ id: 'm1', status: 'voting', starts_at: null }],
+      isPending: false,
+      isError: false,
+    })
+    hooks.useMeetupState.mockReturnValue({ data: { my_slot_id: null }, isPending: false, isError: false })
+    renderCard()
+    expect(screen.queryByText('Vote for a time this week.')).toBeNull()
+  })
+
+  it('still shows a confirmed meetup', () => {
+    introPending()
+    hooks.useClusterMeetups.mockReturnValue({
+      data: [{ id: 'm1', status: 'confirmed', starts_at: '2099-10-04T19:00:00.000Z', ends_at: '2099-10-04T20:00:00.000Z' }],
+      isPending: false,
+      isError: false,
+    })
+    hooks.useMeetupState.mockReturnValue({ data: null, isPending: false, isError: false })
+    renderCard()
+    expect(screen.getByText('Cluster Meetup')).toBeTruthy()
+  })
+
+  it('holds the propose prompt while membership loads', () => {
+    hooks.useMyMembership.mockReturnValue({ data: undefined, isLoading: true })
+    hooks.useClusterMeetups.mockReturnValue({ data: [], isPending: false, isError: false })
+    hooks.useMeetupState.mockReturnValue({ data: undefined, isPending: false, isError: false })
+    renderCard()
+    expect(screen.queryByText('Cluster Meetup')).toBeNull()
+  })
+
+  it('shows the propose prompt when the membership lookup fails', () => {
+    hooks.useMyMembership.mockReturnValue({ data: undefined, isLoading: false, isError: true })
+    hooks.useClusterMeetups.mockReturnValue({ data: [], isPending: false, isError: false })
+    hooks.useMeetupState.mockReturnValue({ data: undefined, isPending: false, isError: false })
+    renderCard()
     expect(screen.getByText('Propose a time')).toBeTruthy()
   })
 })
