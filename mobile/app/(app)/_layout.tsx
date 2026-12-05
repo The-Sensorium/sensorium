@@ -111,6 +111,10 @@ export default function AppStack() {
           name="posts/edit/[postId]"
           options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
         />
+        <Stack.Screen
+          name="crop"
+          options={{ presentation: 'fullScreenModal', animation: 'fade', gestureEnabled: false }}
+        />
         {/* A screen, not a Modal: it stays in the main window, so the keyboard
             frame matches every other screen. */}
         <Stack.Screen

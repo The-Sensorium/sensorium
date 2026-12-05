@@ -1,11 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Image } from 'expo-image'
-import * as ImagePicker from 'expo-image-picker'
 import { router, usePreventRemove } from 'expo-router'
 import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { GifIcon, ImageSquareIcon, XIcon } from 'phosphor-react-native'
+import { CropIcon, GifIcon, ImageSquareIcon, XIcon } from 'phosphor-react-native'
 import { GifPicker } from './room/GifPicker'
 import { ConfirmDialog } from './ConfirmDialog'
 import {
@@ -22,9 +21,9 @@ import { toErrorMessage } from '../lib/error'
 import { errorHaptic, successHaptic } from '../lib/haptics'
 import { radii, spacing } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024
-const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
+import { canCrop } from '../lib/attach-image'
+import { requestCrop } from '../lib/crop-session'
+import { askPhotoSource, pickAttachPhoto, pickFailedMessage, type PhotoSource } from '../lib/pick-attach-photo'
 
 export interface PickedPostImage {
   uri: string
@@ -82,29 +81,33 @@ export function PostComposer({
     else router.replace('/posts')
   }
 
-  async function handlePickImage() {
+  async function pickPhoto(source: PhotoSource) {
     setError(null)
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 })
-    if (result.canceled || result.assets.length === 0) return
-    const asset = result.assets[0]
-    const mime = asset.mimeType ?? 'image/jpeg'
-    if (!ALLOWED_IMAGE_TYPES.has(mime)) {
-      setError('Only JPG, PNG, WebP and GIF images are supported.')
-      return
+    try {
+      const photo = await pickAttachPhoto(source)
+      if (!photo) return
+      setGif(null)
+      setGifOpen(false)
+      setImage(photo)
+    } catch (e) {
+      setError(toErrorMessage(e, pickFailedMessage(source)))
     }
-    if (asset.fileSize && asset.fileSize > MAX_IMAGE_BYTES) {
-      setError('Images must be 5 MB or smaller.')
-      return
+  }
+
+  function handlePickImage() {
+    setError(null)
+    askPhotoSource((source) => void pickPhoto(source))
+  }
+
+  async function handleCrop() {
+    if (!image) return
+    setError(null)
+    try {
+      const cropped = await requestCrop(image)
+      if (cropped) setImage({ ...cropped, name: image.name })
+    } catch (e) {
+      setError(toErrorMessage(e, 'Could not crop that image. Try again.'))
     }
-    setGif(null)
-    setGifOpen(false)
-    setImage({
-      uri: asset.uri,
-      mime,
-      width: asset.width ?? 0,
-      height: asset.height ?? 0,
-      name: asset.fileName ?? 'image',
-    })
   }
 
   async function handleSubmit() {
@@ -268,6 +271,28 @@ export function PostComposer({
                 <XIcon size={18} color="#fff" weight="bold" />
               </Pressable>
               )}
+              {!editing && image && canCrop(image) ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Crop image"
+                  onPress={() => void handleCrop()}
+                  disabled={pending}
+                  hitSlop={8}
+                  style={{
+                    position: 'absolute',
+                    bottom: 12,
+                    end: 12,
+                    width: 40,
+                    height: 40,
+                    borderRadius: 20,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: 'rgba(0,0,0,0.65)',
+                  }}
+                >
+                  <CropIcon size={18} color="#fff" weight="bold" />
+                </Pressable>
+              ) : null}
             </View>
           ) : null}
           {editing && !draft.trim() ? (
@@ -318,7 +343,7 @@ export function PostComposer({
             active={Boolean(image)}
             disabled={pending}
             icon={(color) => <ImageSquareIcon size={24} color={color} />}
-            onPress={() => void handlePickImage()}
+            onPress={handlePickImage}
           />
           <ToolbarButton
             accessibilityLabel={gifOpen ? 'Close GIF picker' : 'Add a GIF'}

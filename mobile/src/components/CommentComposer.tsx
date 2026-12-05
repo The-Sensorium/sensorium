@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Image, Pressable, Text, TextInput, View, type TextInputInstance } from 'react-native'
-import * as ImagePicker from 'expo-image-picker'
+import { ActivityIndicator, Pressable, Text, TextInput, View, type TextInputInstance } from 'react-native'
 import { ArrowBendUpLeftIcon, CheckIcon, GifIcon, ImageSquareIcon, PaperPlaneTiltIcon, PencilSimpleIcon, XIcon } from 'phosphor-react-native'
 import { Avatar } from './Avatar'
 import { CollapsibleChrome } from './CollapsibleChrome'
 import { GifPicker } from './room/GifPicker'
+import { AttachmentPreview } from './room/AttachmentPreview'
 import { MentionSuggestions, type MentionOption } from './room/MentionSuggestions'
 import {
   useCreateComment,
@@ -26,16 +26,9 @@ import { errorHaptic, successHaptic } from '../lib/haptics'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { resolveParentCommentId, type ReplyTarget } from './comment-helpers'
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024
-const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif'])
-
-interface PickedImage {
-  uri: string
-  mime: string
-  width: number
-  height: number
-}
+import { canCrop, type AttachImage } from '../lib/attach-image'
+import { requestCrop } from '../lib/crop-session'
+import { askPhotoSource, pickAttachPhoto, pickFailedMessage, type PhotoSource } from '../lib/pick-attach-photo'
 
 export function CommentComposer({
   clusterId,
@@ -64,7 +57,7 @@ export function CommentComposer({
 }) {
   const t = useTheme()
   const [draft, setDraft] = useState('')
-  const [image, setImage] = useState<PickedImage | null>(null)
+  const [image, setImage] = useState<AttachImage | null>(null)
   const [gif, setGif] = useState<Gif | null>(null)
   const [gifOpen, setGifOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -190,22 +183,32 @@ export function CommentComposer({
     }
   }, [comments, replyTo, onCancelReply])
 
-  async function handlePickImage() {
+  async function pickPhoto(source: PhotoSource) {
     setError(null)
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 })
-    if (result.canceled || result.assets.length === 0) return
-    const asset = result.assets[0]
-    const mime = asset.mimeType ?? 'image/jpeg'
-    if (!ALLOWED_IMAGE_TYPES.has(mime)) {
-      setError('Only JPG, PNG, WebP and GIF images are supported.')
-      return
+    try {
+      const photo = await pickAttachPhoto(source)
+      if (!photo) return
+      setGif(null)
+      setImage({ uri: photo.uri, mime: photo.mime, width: photo.width, height: photo.height })
+    } catch (e) {
+      setError(toErrorMessage(e, pickFailedMessage(source)))
     }
-    if (asset.fileSize && asset.fileSize > MAX_IMAGE_BYTES) {
-      setError('Images must be 5 MB or smaller.')
-      return
+  }
+
+  function handlePickImage() {
+    setError(null)
+    askPhotoSource((source) => void pickPhoto(source))
+  }
+
+  async function handleCrop() {
+    if (!image) return
+    setError(null)
+    try {
+      const cropped = await requestCrop(image)
+      if (cropped) setImage(cropped)
+    } catch (e) {
+      setError(toErrorMessage(e, 'Could not crop that image. Try again.'))
     }
-    setGif(null)
-    setImage({ uri: asset.uri, mime, width: asset.width ?? 0, height: asset.height ?? 0 })
   }
 
   async function handleComment() {
@@ -314,20 +317,19 @@ export function CommentComposer({
           </Pressable>
         </View>
       ) : null}
-      {!isEditing && (image || gif) ? (
+      {!isEditing && image ? (
+        // The same preview the chat composer stages, dimmed while it uploads.
+        <AttachmentPreview
+          image={image}
+          uploading={create.isPending}
+          onRemove={() => setImage(null)}
+          onCrop={canCrop(image) ? () => void handleCrop() : undefined}
+        />
+      ) : !isEditing && gif ? (
         <View style={{ marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {image?.uri ? (
-            <Image source={{ uri: image.uri }} style={{ width: 48, height: 48, borderRadius: radii.md }} />
-          ) : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.surfaceContainer, borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 6 }}>
-            {image ? (
-              <ImageSquareIcon size={14} color={t.onSurfaceVariant} />
-            ) : (
-              <GifIcon size={14} color={t.onSurfaceVariant} />
-            )}
-            <Text style={{ fontSize: 12, color: t.onSurfaceVariant }}>
-              {image ? 'Image attached' : gif?.title || 'GIF'}
-            </Text>
+            <GifIcon size={14} color={t.onSurfaceVariant} />
+            <Text style={{ fontSize: 12, color: t.onSurfaceVariant }}>{gif.title || 'GIF'}</Text>
           </View>
           <Pressable
             accessibilityLabel="Remove media"
@@ -415,7 +417,7 @@ export function CommentComposer({
             <Pressable
               accessibilityLabel="Attach image"
               accessibilityRole="button"
-              onPress={() => void handlePickImage()}
+              onPress={handlePickImage}
               hitSlop={8}
               style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
             >
