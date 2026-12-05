@@ -439,7 +439,7 @@ describe('MeetupsView', () => {
     expect(screen.queryByText('You met this week')).toBeNull()
   })
 
-  it('shows the completed return state', () => {
+  it('shows only the propose card after a completed meetup', () => {
     hooks.useClusterMeetups.mockReturnValue({
       data: [{ id: 'm1', status: 'completed' }],
       isPending: false,
@@ -455,7 +455,38 @@ describe('MeetupsView', () => {
       isError: false,
     })
     renderPage()
-    expect(screen.getByText('You met this week')).toBeTruthy()
+    expect(screen.queryByText('You met this week')).toBeNull()
+    expect(screen.getByRole('link', { name: /Propose a time/ })).toBeTruthy()
+  })
+
+  it('does not say You met when nobody joined an ended meetup', () => {
+    hooks.useClusterMeetups.mockReturnValue({
+      data: [{ id: 'm1', status: 'active' }],
+      isPending: false,
+      isError: false,
+    })
+    hooks.useMeetupState.mockReturnValue({
+      data: {
+        ...votingState(),
+        meetup: {
+          id: 'm1',
+          cluster_id: 'c1',
+          status: 'active',
+          starts_at: new Date(Date.now() - 2 * 3600_000).toISOString(),
+          ends_at: new Date(Date.now() - 20 * 60_000).toISOString(),
+          confirmed_slot_id: 's1',
+          voting_closes_at: new Date(Date.now() + 24 * 3600_000).toISOString(),
+        },
+        my_slot_id: 's1',
+        votes_cast: 3,
+        checked_in_count: 0,
+      },
+      isPending: false,
+      isError: false,
+    })
+    renderPage()
+    expect(screen.queryByText('You met this week')).toBeNull()
+    expect(screen.getByText('This meetup has ended')).toBeTruthy()
   })
 
   it('shows withdraw only to the creator while voting', () => {
