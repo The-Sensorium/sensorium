@@ -26,6 +26,10 @@ release) for the release ritual.
 - The room only asks you to propose or vote on a Cluster Meetup after you finish your introductions. A confirmed or live meetup still shows, so you never miss one.
 - On Propose times, the day and time boxes are now white in light mode and black in dark mode, so they stand out from the option card.
 - The Amber chat theme is gone from Appearance. Clusters that used it now show the Default theme.
+- Signals and community votes in the chat are now clearer cards. Each one is labeled Signal or Community vote, shows its status with a colored dot, and lists who started it along with the reply count or the time left.
+- The GIF picker now shows each GIF whole, in its own shape, in two columns instead of cropping every preview to a wide box. It is taller in chat and comments, and it keeps loading more GIFs as you scroll instead of stopping at 24.
+- The GIF button in the post composer now matches the one in chat and comments.
+- Past votes in Governance are now a compact list in one card. Each vote shows its outcome, the date it started, and a quiet tally bar with the yes and no counts.
 
 ### Fixed
 

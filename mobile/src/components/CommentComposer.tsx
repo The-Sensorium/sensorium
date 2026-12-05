@@ -4,6 +4,7 @@ import { ArrowBendUpLeftIcon, CheckIcon, GifIcon, ImageSquareIcon, PaperPlaneTil
 import { Avatar } from './Avatar'
 import { CollapsibleChrome } from './CollapsibleChrome'
 import { GifPicker } from './room/GifPicker'
+import { GifBadge } from './GifBadge'
 import { AttachmentPreview } from './room/AttachmentPreview'
 import { MentionSuggestions, type MentionOption } from './room/MentionSuggestions'
 import {
@@ -432,19 +433,7 @@ export function CommentComposer({
               hitSlop={8}
               style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
             >
-              <View
-                style={{
-                  borderWidth: 1.5,
-                  borderColor: gifActive ? t.primary : t.onSurfaceVariant,
-                  borderRadius: 6,
-                  paddingHorizontal: 5,
-                  paddingVertical: 3,
-                }}
-              >
-                <Text style={{ fontSize: 12, fontWeight: '800', color: gifActive ? t.primary : t.onSurfaceVariant }}>
-                  GIF
-                </Text>
-              </View>
+              <GifBadge color={gifActive ? t.primary : t.onSurfaceVariant} />
             </Pressable>
           </CollapsibleChrome>
         </View>
