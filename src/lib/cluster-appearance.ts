@@ -4,7 +4,7 @@ import { useAuth } from '../app/auth-context'
 /** Per-cluster chat themes, shared with the mobile app. The palettes live in
  * index.css as `[data-cluster-appearance]` token overrides; the choice is
  * personal and stored on this device only. */
-export const CLUSTER_APPEARANCE_IDS = ['default', 'lavender', 'sage', 'ocean', 'amber'] as const
+export const CLUSTER_APPEARANCE_IDS = ['default', 'lavender', 'sage', 'ocean'] as const
 
 export type ClusterAppearanceId = (typeof CLUSTER_APPEARANCE_IDS)[number]
 
@@ -16,7 +16,6 @@ export const CLUSTER_APPEARANCES: Record<ClusterAppearanceId, { name: string; de
   lavender: { name: 'Lavender', description: 'Calm, dreamy, and expressive. A soft and modern look.' },
   sage: { name: 'Sage', description: 'Grounded and natural. A peaceful, relaxed atmosphere.' },
   ocean: { name: 'Ocean', description: 'Fresh, balanced, and modern. A cool, friendly vibe.' },
-  amber: { name: 'Amber', description: 'Warm, golden, and modern. A cozy, honeyed feel.' },
 }
 
 export function isClusterAppearanceId(value: unknown): value is ClusterAppearanceId {
@@ -31,8 +30,6 @@ export function getClusterAppearance(userId: string | null, clusterId: string | 
   if (!userId || !clusterId) return 'default'
   try {
     const stored = window.localStorage.getItem(clusterAppearanceKey(userId, clusterId))
-    // Rose was replaced by Amber on mobile: carry the selection forward.
-    if (stored === 'rose') return 'amber'
     return isClusterAppearanceId(stored) ? stored : 'default'
   } catch {
     return 'default'

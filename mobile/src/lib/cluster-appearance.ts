@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
-export const CLUSTER_APPEARANCE_IDS = ['default', 'lavender', 'sage', 'ocean', 'amber'] as const
+export const CLUSTER_APPEARANCE_IDS = ['default', 'lavender', 'sage', 'ocean'] as const
 
 export type ClusterAppearanceId = (typeof CLUSTER_APPEARANCE_IDS)[number]
 
@@ -53,13 +53,6 @@ export const CLUSTER_APPEARANCES: Record<ClusterAppearanceId, ClusterAppearanceM
     light: { background: '#F5FBFB', incoming: '#DDEDED', sent: '#2F767B', accent: '#216367', accentText: '#216367', onAccent: '#ffffff', surface: '#ECF5F5', composerSurface: '#F0F8F8', border: '#8BB4B6' },
     dark: { background: '#0E1415', incoming: '#20282A', sent: '#2A7B81', accent: '#4BB3BA', accentText: '#4BB3BA', onAccent: '#0E1415', surface: '#172022', composerSurface: '#12191B', border: '#366164' },
   },
-  amber: {
-    id: 'amber',
-    name: 'Amber',
-    description: 'Warm, golden, and modern. A cozy, honeyed feel.',
-    light: { background: '#FFFBF3', incoming: '#F5E7D0', sent: '#8A5200', accent: '#8A5200', accentText: '#8A5200', onAccent: '#ffffff', surface: '#FBF0DE', composerSurface: '#F8E8CC', border: '#C69F61' },
-    dark: { background: '#14100A', incoming: '#25211B', sent: '#9A6206', accent: '#F2B84B', accentText: '#F2B84B', onAccent: '#14100A', surface: '#211B12', composerSurface: '#292015', border: '#765826' },
-  },
 }
 
 export function isClusterAppearanceId(value: unknown): value is ClusterAppearanceId {
@@ -98,11 +91,6 @@ export async function getClusterAppearance(
   if (cached) return cached
   try {
     const stored = await AsyncStorage.getItem(clusterAppearanceKey(userId, clusterId))
-    // Rose was replaced by Amber: carry existing selections forward.
-    if (stored === 'rose') {
-      appearanceCache.set(key, 'amber')
-      return 'amber'
-    }
     if (isClusterAppearanceId(stored)) {
       appearanceCache.set(key, stored)
       return stored
