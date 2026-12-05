@@ -285,7 +285,7 @@ function SignalDetailScreenContent() {
               · {dateTimeFormatter.format(new Date(s.created_at))}
             </Text>
             <View style={{ marginLeft: 'auto', backgroundColor: t.surfaceContainer, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 2, flexShrink: 0 }}>
-              <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: t[meta.colorKey] }}>{meta.label}</Text>
+              <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: t.primary }}>{meta.label}</Text>
             </View>
           </View>
           <Text style={{ marginTop: 8, fontSize: 20, lineHeight: 28, fontWeight: '600', color: t.onSurface }}>
@@ -336,7 +336,7 @@ function SignalDetailScreenContent() {
                   accessibilityState={{ disabled: setStatus.isPending }}
                   style={{
                     borderWidth: nextStatus === 'resolved' ? 1 : 0,
-                    borderColor: t.error,
+                    borderColor: t.outline,
                     backgroundColor: nextStatus === 'resolved' ? 'transparent' : t.primary,
                     borderRadius: radii.pill,
                     paddingHorizontal: 16,
@@ -350,7 +350,7 @@ function SignalDetailScreenContent() {
                     style={{
                       fontSize: 14,
                       fontWeight: '600',
-                      color: nextStatus === 'resolved' ? t.error : onAccent,
+                      color: nextStatus === 'resolved' ? t.onSurface : onAccent,
                     }}
                   >
                     {nextStatus === 'in_progress' ? 'Mark in progress' : 'Mark resolved'}

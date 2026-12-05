@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseKlipyResults } from './gifs'
+import { MAX_GIF_PAGES, flattenGifPages, nextGifPage, parseKlipyHasNext, parseKlipyResults, type Gif } from './gifs'
 
 describe('parseKlipyResults', () => {
   it('returns [] for a non-object payload', () => {
@@ -107,5 +107,42 @@ describe('parseKlipyResults', () => {
       },
     })
     expect(out.map((g) => g.id)).toEqual(['ok'])
+  })
+})
+describe('parseKlipyHasNext', () => {
+  it('reads data.has_next', () => {
+    expect(parseKlipyHasNext({ data: { data: [], has_next: true } })).toBe(true)
+    expect(parseKlipyHasNext({ data: { data: [], has_next: false } })).toBe(false)
+  })
+
+  it('treats a missing or malformed flag as the last page', () => {
+    expect(parseKlipyHasNext(null)).toBe(false)
+    expect(parseKlipyHasNext({ data: [] })).toBe(false)
+    expect(parseKlipyHasNext({ data: { data: [] } })).toBe(false)
+  })
+})
+
+describe('GIF paging', () => {
+  const gif = (id: string): Gif => ({ id, title: id, url: `https://x/${id}.gif`, thumb: `https://x/${id}.gif`, width: 1, height: 1 })
+
+  it('asks for the next page only while KLIPY reports one', () => {
+    expect(nextGifPage({ gifs: [], page: 1, hasNext: true })).toBe(2)
+    expect(nextGifPage({ gifs: [], page: 3, hasNext: false })).toBeUndefined()
+  })
+
+  it('stops at the page cap even when KLIPY has more', () => {
+    expect(nextGifPage({ gifs: [], page: MAX_GIF_PAGES - 1, hasNext: true })).toBe(MAX_GIF_PAGES)
+    expect(nextGifPage({ gifs: [], page: MAX_GIF_PAGES, hasNext: true })).toBeUndefined()
+  })
+
+  it('flattens pages in order and drops repeats', () => {
+    const out = flattenGifPages({
+      pages: [
+        { gifs: [gif('a'), gif('b')], page: 1, hasNext: true },
+        { gifs: [gif('b'), gif('c')], page: 2, hasNext: false },
+      ],
+      pageParams: [1, 2],
+    })
+    expect(out.map((g) => g.id)).toEqual(['a', 'b', 'c'])
   })
 })
