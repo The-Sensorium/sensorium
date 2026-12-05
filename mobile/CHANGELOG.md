@@ -17,6 +17,7 @@ release) for the release ritual.
 - You can now block a member from their profile, from the member menu, or right after reporting them. Blocking hides your content from each other in every shared cluster, without removing anyone from the cluster. Blocks live under Settings, Safety, and you can unblock at any time.
 - Home now shows the queues you are waiting in, with how many of 8 have joined so far. Tap one to open that matching mode. If you have joined a queue but are not in a cluster yet, Home shows your queue instead of the getting started steps.
 - Photos you pick for chat, a post, or a comment now open in a crop screen first. Drag the corners or edges to crop freely, drag inside the frame to move it, snap it to Original, Square, 4:3, or 16:9, or rotate the photo. Tap Done to keep it as is, and the crop button on the attached photo crops it again.
+- Posts and comments can now attach a photo taken with the camera, not just one from your library, the same as chat.
 
 ### Changed
 

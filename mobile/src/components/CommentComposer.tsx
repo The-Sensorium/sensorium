@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View, type TextInputInstance } from 'react-native'
-import * as ImagePicker from 'expo-image-picker'
 import { ArrowBendUpLeftIcon, CheckIcon, GifIcon, ImageSquareIcon, PaperPlaneTiltIcon, PencilSimpleIcon, XIcon } from 'phosphor-react-native'
 import { Avatar } from './Avatar'
 import { CollapsibleChrome } from './CollapsibleChrome'
@@ -27,8 +26,9 @@ import { errorHaptic, successHaptic } from '../lib/haptics'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { resolveParentCommentId, type ReplyTarget } from './comment-helpers'
-import { canCrop, validateAttachImage, type AttachImage } from '../lib/attach-image'
+import { canCrop, type AttachImage } from '../lib/attach-image'
 import { requestCrop } from '../lib/crop-session'
+import { askPhotoSource, pickAttachPhoto, pickFailedMessage, type PhotoSource } from '../lib/pick-attach-photo'
 
 export function CommentComposer({
   clusterId,
@@ -183,24 +183,21 @@ export function CommentComposer({
     }
   }, [comments, replyTo, onCancelReply])
 
-  async function handlePickImage() {
+  async function pickPhoto(source: PhotoSource) {
     setError(null)
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 })
-    if (result.canceled || result.assets.length === 0) return
-    const asset = result.assets[0]
-    const mime = asset.mimeType ?? 'image/jpeg'
-    const invalid = validateAttachImage(mime, asset.fileSize)
-    if (invalid) {
-      setError(invalid)
-      return
+    try {
+      const photo = await pickAttachPhoto(source)
+      if (!photo) return
+      setGif(null)
+      setImage({ uri: photo.uri, mime: photo.mime, width: photo.width, height: photo.height })
+    } catch (e) {
+      setError(toErrorMessage(e, pickFailedMessage(source)))
     }
-    const picked = { uri: asset.uri, mime, width: asset.width ?? 0, height: asset.height ?? 0 }
-    // A picked photo goes straight to the crop screen. Done with no changes
-    // keeps the original; Cancel drops the pick.
-    const final = canCrop(picked) ? await requestCrop(picked) : picked
-    if (!final) return
-    setGif(null)
-    setImage(final)
+  }
+
+  function handlePickImage() {
+    setError(null)
+    askPhotoSource((source) => void pickPhoto(source))
   }
 
   async function handleCrop() {
@@ -420,7 +417,7 @@ export function CommentComposer({
             <Pressable
               accessibilityLabel="Attach image"
               accessibilityRole="button"
-              onPress={() => void handlePickImage()}
+              onPress={handlePickImage}
               hitSlop={8}
               style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
             >

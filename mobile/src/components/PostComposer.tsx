@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Image } from 'expo-image'
-import * as ImagePicker from 'expo-image-picker'
 import { router, usePreventRemove } from 'expo-router'
 import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -22,8 +21,9 @@ import { toErrorMessage } from '../lib/error'
 import { errorHaptic, successHaptic } from '../lib/haptics'
 import { radii, spacing } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
-import { canCrop, validateAttachImage } from '../lib/attach-image'
+import { canCrop } from '../lib/attach-image'
 import { requestCrop } from '../lib/crop-session'
+import { askPhotoSource, pickAttachPhoto, pickFailedMessage, type PhotoSource } from '../lib/pick-attach-photo'
 
 export interface PickedPostImage {
   uri: string
@@ -81,26 +81,22 @@ export function PostComposer({
     else router.replace('/posts')
   }
 
-  async function handlePickImage() {
+  async function pickPhoto(source: PhotoSource) {
     setError(null)
-    const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.9 })
-    if (result.canceled || result.assets.length === 0) return
-    const asset = result.assets[0]
-    const mime = asset.mimeType ?? 'image/jpeg'
-    const invalid = validateAttachImage(mime, asset.fileSize)
-    if (invalid) {
-      setError(invalid)
-      return
+    try {
+      const photo = await pickAttachPhoto(source)
+      if (!photo) return
+      setGif(null)
+      setGifOpen(false)
+      setImage(photo)
+    } catch (e) {
+      setError(toErrorMessage(e, pickFailedMessage(source)))
     }
-    const name = asset.fileName ?? 'image'
-    const picked = { uri: asset.uri, mime, width: asset.width ?? 0, height: asset.height ?? 0 }
-    // A picked photo goes straight to the crop screen. Done with no changes
-    // keeps the original; Cancel drops the pick.
-    const final = canCrop(picked) ? await requestCrop(picked) : picked
-    if (!final) return
-    setGif(null)
-    setGifOpen(false)
-    setImage({ ...final, name })
+  }
+
+  function handlePickImage() {
+    setError(null)
+    askPhotoSource((source) => void pickPhoto(source))
   }
 
   async function handleCrop() {
@@ -347,7 +343,7 @@ export function PostComposer({
             active={Boolean(image)}
             disabled={pending}
             icon={(color) => <ImageSquareIcon size={24} color={color} />}
-            onPress={() => void handlePickImage()}
+            onPress={handlePickImage}
           />
           <ToolbarButton
             accessibilityLabel={gifOpen ? 'Close GIF picker' : 'Add a GIF'}

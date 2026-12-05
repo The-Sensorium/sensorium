@@ -12,9 +12,9 @@
       "bundleIdentifier": "online.thesensorium.app",
       "buildNumber": "3",
       "infoPlist": {
-        "NSCameraUsageDescription": "Camera is used for video during cluster calls and to take photos for messages and profile pictures.",
+        "NSCameraUsageDescription": "Camera is used for video during cluster calls and to take photos for messages, posts, comments and profile pictures.",
         "NSMicrophoneUsageDescription": "Microphone is used for voice notes and audio during cluster calls.",
-        "NSPhotoLibraryUsageDescription": "Photos you choose are attached to messages, posts and your profile picture.",
+        "NSPhotoLibraryUsageDescription": "Photos you choose are attached to messages, posts, comments and your profile picture.",
         "UIBackgroundModes": [
           "audio"
         ]

@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Alert, Pressable, Text, TextInput, View, type LayoutChangeEvent, type TextInputInstance } from 'react-native'
-import * as ImagePicker from 'expo-image-picker'
+import { ActivityIndicator, Pressable, Text, TextInput, View, type LayoutChangeEvent, type TextInputInstance } from 'react-native'
 import { ArrowBendUpLeftIcon, CheckIcon, ImageSquareIcon, MegaphoneIcon, MicrophoneIcon, PaperPlaneTiltIcon, PencilSimpleIcon, PhoneIcon, PlusIcon, XIcon } from 'phosphor-react-native'
 import { VoiceRecorder, type VoiceRecording } from './VoiceRecorder'
 import { CollapsibleChrome } from '../CollapsibleChrome'
@@ -20,8 +19,9 @@ import { useTheme } from '../../lib/use-theme'
 import { useClusterOnAccent, useClusterAccentText } from '../../lib/cluster-theme'
 import { GifPicker } from './GifPicker'
 import { AttachmentPreview } from './AttachmentPreview'
-import { canCrop, validateAttachImage, type AttachImage } from '../../lib/attach-image'
+import { canCrop, type AttachImage } from '../../lib/attach-image'
 import { requestCrop } from '../../lib/crop-session'
+import { askPhotoSource, pickAttachPhoto, pickFailedMessage, type PhotoSource } from '../../lib/pick-attach-photo'
 
 export type PickedImage = AttachImage
 
@@ -279,24 +279,6 @@ export function Composer({
     }
   }
 
-  // A picked photo goes straight to the crop screen, as in other chat apps.
-  // Done with no changes keeps the original; Cancel drops the pick.
-  async function stageAsset(asset: ImagePicker.ImagePickerAsset) {
-    const mime = asset.mimeType ?? 'image/jpeg'
-    const invalid = validateAttachImage(mime, asset.fileSize)
-    if (invalid) {
-      onError(invalid)
-      return
-    }
-    const picked = { uri: asset.uri, mime, width: asset.width ?? 0, height: asset.height ?? 0 }
-    if (!canCrop(picked)) {
-      setStagedImage(picked)
-      return
-    }
-    const cropped = await requestCrop(picked)
-    if (cropped) setStagedImage(cropped)
-  }
-
   async function cropStaged() {
     if (!stagedImage) return
     onError(null)
@@ -308,52 +290,20 @@ export function Composer({
     }
   }
 
-  async function pickFromLibrary() {
+  async function pickPhoto(source: PhotoSource) {
     onError(null)
     try {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync()
-      if (!perm.granted) {
-        onError('Photo access was denied. Enable it in Settings to add a photo.')
-        return
-      }
-      const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        quality: 0.9,
-      })
-      if (result.canceled || result.assets.length === 0) return
-      await stageAsset(result.assets[0])
+      const photo = await pickAttachPhoto(source)
+      if (photo) setStagedImage({ uri: photo.uri, mime: photo.mime, width: photo.width, height: photo.height })
     } catch (e) {
-      onError(toErrorMessage(e, 'Could not pick that image. Try again.'))
-    }
-  }
-
-  async function takePhoto() {
-    onError(null)
-    try {
-      const perm = await ImagePicker.requestCameraPermissionsAsync()
-      if (!perm.granted) {
-        onError('Camera access was denied. Enable it in Settings to take a photo.')
-        return
-      }
-      const result = await ImagePicker.launchCameraAsync({
-        mediaTypes: ['images'],
-        quality: 0.9,
-      })
-      if (result.canceled || result.assets.length === 0) return
-      await stageAsset(result.assets[0])
-    } catch (e) {
-      onError(toErrorMessage(e, 'Could not take that photo. Try again.'))
+      onError(toErrorMessage(e, pickFailedMessage(source)))
     }
   }
 
   function handlePickImage() {
     onMenuOpenChange?.(false)
     onError(null)
-    Alert.alert('Add photo', 'Take a photo or choose from your library.', [
-      { text: 'Choose from library', onPress: () => void pickFromLibrary() },
-      { text: 'Take photo', onPress: () => void takePhoto() },
-      { text: 'Cancel', style: 'cancel' },
-    ])
+    askPhotoSource((source) => void pickPhoto(source))
   }
 
   const canSend = (draft.trim().length > 0 || stagedImage !== null) && !pending && !uploading
