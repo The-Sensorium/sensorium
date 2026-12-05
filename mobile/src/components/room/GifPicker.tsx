@@ -82,7 +82,7 @@ export function GifPicker({
         backgroundColor: t.surfaceLowest,
         borderWidth: 1,
         borderColor: t.outlineVariant,
-        borderRadius: radii.xl,
+        borderRadius: radii.md,
         padding: 8,
         // Grows with an explicit grid so search field + grid + footer all
         // fit. Without clipping, grid rows taller than the cap paint over the
