@@ -437,6 +437,7 @@ export function CommentComposer({
             </Pressable>
           </CollapsibleChrome>
         </View>
+        <CollapsibleChrome shown={isEditing || !gifOpen} width={44} gap={8} trailing>
         <Pressable
           disabled={isEditing ? !canSave : sendDisabled}
           accessibilityRole="button"
@@ -461,6 +462,7 @@ export function CommentComposer({
             <PaperPlaneTiltIcon size={20} color={t.onPrimary} />
           )}
         </Pressable>
+        </CollapsibleChrome>
       </View>
       {error ? (
         <Text accessibilityRole="alert" style={{ marginTop: 4, fontSize: 12, color: t.error }}>

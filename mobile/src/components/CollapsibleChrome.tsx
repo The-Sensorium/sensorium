@@ -9,11 +9,17 @@ export function CollapsibleChrome({
   shown,
   width,
   height = 44,
+  gap = 4,
+  trailing = false,
   children,
 }: {
   shown: boolean
   width: number
   height?: number
+  /** The parent row's gap, cancelled while collapsed. */
+  gap?: number
+  /** Last item in its row: the gap sits before it, so cancel on the left. */
+  trailing?: boolean
   children: ReactNode
 }) {
   const progress = useSharedValue(shown ? 1 : 0)
@@ -26,7 +32,9 @@ export function CollapsibleChrome({
     // Cancel the parent row's gap when collapsed so no dead space remains.
     // (No `accessible` prop: accessible={true} would group the inner buttons
     // into one iOS accessible element and hide their individual labels.)
-    marginRight: (progress.value - 1) * 4,
+    ...(trailing
+      ? { marginLeft: (progress.value - 1) * gap }
+      : { marginRight: (progress.value - 1) * gap }),
   }))
   return (
     <Animated.View
