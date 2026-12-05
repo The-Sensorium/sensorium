@@ -7,14 +7,12 @@ import type { MatchingMode } from '../../lib/modes'
 import { humanizeAreaSlug, localQueueKey, type LocalRadius } from '../onboarding/draft'
 import { RadiusPicker } from '../../components/RadiusPicker'
 import { getCurrentPosition, reverseGeocode } from '../../lib/geo'
-import { requireSupabase } from '../../lib/supabase'
 import { joinQueueErrorMessage, toErrorMessage } from '../../lib/error'
-import { useQueryClient } from '@tanstack/react-query'
-import { useMyQueueStatus, useJoinQueue, useQueueCount, useLocalMatchLine, formatAgePrefs, LOCAL_AGE_MIN, LOCAL_AGE_MAX, OPEN_MIX_AGE_MIN, OPEN_MIX_AGE_MAX } from '../../features/matching'
+import { useMyQueueStatus, useJoinQueue, useLeaveLocalQueue, useSetLocalArea, useQueueCount, useLocalMatchLine, formatAgePrefs, LOCAL_AGE_MIN, LOCAL_AGE_MAX, OPEN_MIX_AGE_MIN, OPEN_MIX_AGE_MAX } from '../../features/matching'
 import { Modal } from '../../components/Modal'
 import { MatchPreferencesSheet } from '../../components/MatchPreferences'
 import { WhatsNextSteps } from '../../components/WhatsNextSteps'
-import { profileKey, useProfile, type Profile } from '../../lib/use-profile'
+import { useProfile } from '../../lib/use-profile'
 
 /** The per-mode queue/join panel shown on a discovery mode page. */
 export function ModePanel({ mode }: { mode: MatchingMode }) {
@@ -305,7 +303,9 @@ function LocalSetupCard({ onDone }: { onDone?: () => void }) {
   const auth = useAuth()
   const status = useMyQueueStatus()
   const profile = useProfile()
-  const queryClient = useQueryClient()
+  const setLocalArea = useSetLocalArea()
+  const joinLocal = useJoinQueue()
+  const leaveLocal = useLeaveLocalQueue()
   const [locating, setLocating] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -367,38 +367,7 @@ function LocalSetupCard({ onDone }: { onDone?: () => void }) {
       const found = await reverseGeocode(coords)
       if (auth.state === 'signedIn') {
         setSaving(true)
-        const supabase = requireSupabase()
-        const inLocalQueue = status.data?.find((r) => r.mode === 'local' && r.joined)
-        if (inLocalQueue) {
-          const { error: leaveErr } = await supabase.rpc('leave_queue', { p_mode: 'local' })
-          if (leaveErr) throw leaveErr
-        }
-        const { error: upErr } = await supabase
-          .from('profiles')
-          .update({
-            local_area: found.slug,
-            local_country_code: found.countryCode,
-          })
-          .eq('id', auth.userId)
-        if (upErr) throw upErr
-        {
-          const uid = auth.userId
-          queryClient.setQueryData(profileKey(uid), (old: Profile | null | undefined) =>
-            old
-              ? {
-                  ...old,
-                  local_area: found.slug,
-                  local_country_code: found.countryCode,
-                }
-              : old,
-          )
-          await Promise.all([
-            queryClient.invalidateQueries({ queryKey: profileKey(uid) }),
-            queryClient.invalidateQueries({ queryKey: ['my-queues', uid] }),
-            queryClient.invalidateQueries({ queryKey: ['matching-status', uid] }),
-            queryClient.invalidateQueries({ queryKey: ['queue-count'] }),
-          ])
-        }
+        await setLocalArea.mutateAsync({ area: found.slug, countryCode: found.countryCode })
         setPlace(found)
       }
     } catch (err) {
@@ -414,45 +383,15 @@ function LocalSetupCard({ onDone }: { onDone?: () => void }) {
     if (auth.state !== 'signedIn' || next == null) return
     setDialogError(null)
     setJoining(true)
-    const prevRadius = profile.data?.local_radius_km ?? null
     try {
-      const supabase = requireSupabase()
-      // join_queue validates first and re-keys the local queue itself, so no
-      // explicit leave: a failed join keeps the previous queue spot instead
-      // of stranding the user queue-less (e.g. under a mode cooldown).
-      const { error: upErr } = await supabase
-        .from('profiles')
-        .update({ local_radius_km: next })
-        .eq('id', auth.userId)
-      if (upErr) throw upErr
-      const { error: joinErr } = await supabase.rpc('join_queue', {
-        p_mode: 'local',
-        p_radius_km: next,
-      })
-      if (joinErr) throw joinErr
+      // join_queue saves the radius and re-keys the local queue in one
+      // transaction, so a failed join keeps both the previous radius and the
+      // previous queue spot (e.g. under a mode cooldown).
+      await joinLocal.mutateAsync({ mode: 'local', radiusKm: next })
       setRadius(next)
-      {
-        const uid = auth.userId
-        queryClient.setQueryData(profileKey(uid), (old: Profile | null | undefined) =>
-          old ? { ...old, local_radius_km: next } : old,
-        )
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: profileKey(uid) }),
-          queryClient.invalidateQueries({ queryKey: ['my-queues', uid] }),
-          queryClient.invalidateQueries({ queryKey: ['matching-status', uid] }),
-          queryClient.invalidateQueries({ queryKey: ['queue-count'] }),
-        ])
-      }
       setPendingRadius(null)
       onDone?.()
     } catch (err) {
-      // Best-effort restore: the radius flip must not stick when the join failed.
-      try {
-        const supabase = requireSupabase()
-        await supabase.from('profiles').update({ local_radius_km: prevRadius }).eq('id', auth.userId)
-      } catch {
-        // Ignore restore failures; the next locate or join overwrites it.
-      }
       setDialogError(joinQueueErrorMessage(err, 'local'))
     } finally {
       setJoining(false)
@@ -471,27 +410,8 @@ function LocalSetupCard({ onDone }: { onDone?: () => void }) {
     setDialogError(null)
     setLeaving(true)
     try {
-      const supabase = requireSupabase()
-      const { error: leaveErr } = await supabase.rpc('leave_queue', { p_mode: 'local' })
-      if (leaveErr) throw leaveErr
-      const { error: upErr } = await supabase
-        .from('profiles')
-        .update({ local_radius_km: null })
-        .eq('id', auth.userId)
-      if (upErr) throw upErr
+      await leaveLocal.mutateAsync()
       setRadius(null)
-      {
-        const uid = auth.userId
-        queryClient.setQueryData(profileKey(uid), (old: Profile | null | undefined) =>
-          old ? { ...old, local_radius_km: null } : old,
-        )
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: profileKey(uid) }),
-          queryClient.invalidateQueries({ queryKey: ['my-queues', uid] }),
-          queryClient.invalidateQueries({ queryKey: ['matching-status', uid] }),
-          queryClient.invalidateQueries({ queryKey: ['queue-count'] }),
-        ])
-      }
       setPendingLeave(null)
     } catch (err) {
       setDialogError(toErrorMessage(err, 'Couldn’t leave this queue.'))

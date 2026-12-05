@@ -3407,6 +3407,7 @@ export type Database = {
       }
       leave_call: { Args: { p_call_id: string }; Returns: undefined }
       leave_cluster: { Args: { p_cluster_id: string }; Returns: undefined }
+      leave_local_queue: { Args: never; Returns: undefined }
       leave_queue: {
         Args: { p_mode: Database["public"]["Enums"]["matching_mode"] }
         Returns: undefined
@@ -3708,6 +3709,10 @@ export type Database = {
       }
       set_local_age_prefs: {
         Args: { p_max?: number; p_min?: number }
+        Returns: undefined
+      }
+      set_local_area: {
+        Args: { p_area: string; p_country_code?: string }
         Returns: undefined
       }
       set_moderation_case_severity: {
