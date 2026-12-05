@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Image, Pressable, Text, TextInput, View, type TextInputInstance } from 'react-native'
+import { ActivityIndicator, Pressable, Text, TextInput, View, type TextInputInstance } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { ArrowBendUpLeftIcon, CheckIcon, GifIcon, ImageSquareIcon, PaperPlaneTiltIcon, PencilSimpleIcon, XIcon } from 'phosphor-react-native'
 import { Avatar } from './Avatar'
 import { CollapsibleChrome } from './CollapsibleChrome'
 import { GifPicker } from './room/GifPicker'
+import { AttachmentPreview } from './room/AttachmentPreview'
 import { MentionSuggestions, type MentionOption } from './room/MentionSuggestions'
 import {
   useCreateComment,
@@ -26,14 +27,8 @@ import { errorHaptic, successHaptic } from '../lib/haptics'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { resolveParentCommentId, type ReplyTarget } from './comment-helpers'
-import { validateAttachImage } from '../lib/attach-image'
-
-interface PickedImage {
-  uri: string
-  mime: string
-  width: number
-  height: number
-}
+import { canCrop, validateAttachImage, type AttachImage } from '../lib/attach-image'
+import { requestCrop } from '../lib/crop-session'
 
 export function CommentComposer({
   clusterId,
@@ -62,7 +57,7 @@ export function CommentComposer({
 }) {
   const t = useTheme()
   const [draft, setDraft] = useState('')
-  const [image, setImage] = useState<PickedImage | null>(null)
+  const [image, setImage] = useState<AttachImage | null>(null)
   const [gif, setGif] = useState<Gif | null>(null)
   const [gifOpen, setGifOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -199,8 +194,24 @@ export function CommentComposer({
       setError(invalid)
       return
     }
+    const picked = { uri: asset.uri, mime, width: asset.width ?? 0, height: asset.height ?? 0 }
+    // A picked photo goes straight to the crop screen. Done with no changes
+    // keeps the original; Cancel drops the pick.
+    const final = canCrop(picked) ? await requestCrop(picked) : picked
+    if (!final) return
     setGif(null)
-    setImage({ uri: asset.uri, mime, width: asset.width ?? 0, height: asset.height ?? 0 })
+    setImage(final)
+  }
+
+  async function handleCrop() {
+    if (!image) return
+    setError(null)
+    try {
+      const cropped = await requestCrop(image)
+      if (cropped) setImage(cropped)
+    } catch (e) {
+      setError(toErrorMessage(e, 'Could not crop that image. Try again.'))
+    }
   }
 
   async function handleComment() {
@@ -309,20 +320,19 @@ export function CommentComposer({
           </Pressable>
         </View>
       ) : null}
-      {!isEditing && (image || gif) ? (
+      {!isEditing && image ? (
+        // The same preview the chat composer stages, dimmed while it uploads.
+        <AttachmentPreview
+          image={image}
+          uploading={create.isPending}
+          onRemove={() => setImage(null)}
+          onCrop={canCrop(image) ? () => void handleCrop() : undefined}
+        />
+      ) : !isEditing && gif ? (
         <View style={{ marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-          {image?.uri ? (
-            <Image source={{ uri: image.uri }} style={{ width: 48, height: 48, borderRadius: radii.md }} />
-          ) : null}
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.surfaceContainer, borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 6 }}>
-            {image ? (
-              <ImageSquareIcon size={14} color={t.onSurfaceVariant} />
-            ) : (
-              <GifIcon size={14} color={t.onSurfaceVariant} />
-            )}
-            <Text style={{ fontSize: 12, color: t.onSurfaceVariant }}>
-              {image ? 'Image attached' : gif?.title || 'GIF'}
-            </Text>
+            <GifIcon size={14} color={t.onSurfaceVariant} />
+            <Text style={{ fontSize: 12, color: t.onSurfaceVariant }}>{gif.title || 'GIF'}</Text>
           </View>
           <Pressable
             accessibilityLabel="Remove media"

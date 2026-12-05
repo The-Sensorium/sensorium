@@ -104,8 +104,7 @@
           "android": {
             "enableMinifyInReleaseBuilds": true,
             "enableShrinkResourcesInReleaseBuilds": true,
-            "extraProguardRules": "-dontwarn livekit.org.jni_zero.**\n-dontwarn com.yalantis.ucrop**\n-keep class com.yalantis.ucrop** { *; }\n-keep interface com.yalantis.ucrop** { *; }",
-            "extraMavenRepos": ["https://jitpack.io"]
+            "extraProguardRules": "-dontwarn livekit.org.jni_zero.**"
           }
         }
       ]

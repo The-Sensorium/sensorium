@@ -23,7 +23,7 @@ import { errorHaptic, successHaptic } from '../lib/haptics'
 import { radii, spacing } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { canCrop, validateAttachImage } from '../lib/attach-image'
-import { cropAttachImage, isCropAvailable } from '../lib/crop-image'
+import { requestCrop } from '../lib/crop-session'
 
 export interface PickedPostImage {
   uri: string
@@ -92,22 +92,22 @@ export function PostComposer({
       setError(invalid)
       return
     }
+    const name = asset.fileName ?? 'image'
+    const picked = { uri: asset.uri, mime, width: asset.width ?? 0, height: asset.height ?? 0 }
+    // A picked photo goes straight to the crop screen. Done with no changes
+    // keeps the original; Cancel drops the pick.
+    const final = canCrop(picked) ? await requestCrop(picked) : picked
+    if (!final) return
     setGif(null)
     setGifOpen(false)
-    setImage({
-      uri: asset.uri,
-      mime,
-      width: asset.width ?? 0,
-      height: asset.height ?? 0,
-      name: asset.fileName ?? 'image',
-    })
+    setImage({ ...final, name })
   }
 
   async function handleCrop() {
     if (!image) return
     setError(null)
     try {
-      const cropped = await cropAttachImage(image, { toolbar: t.background, widget: t.onSurface, accent: t.primary })
+      const cropped = await requestCrop(image)
       if (cropped) setImage({ ...cropped, name: image.name })
     } catch (e) {
       setError(toErrorMessage(e, 'Could not crop that image. Try again.'))
@@ -275,7 +275,7 @@ export function PostComposer({
                 <XIcon size={18} color="#fff" weight="bold" />
               </Pressable>
               )}
-              {!editing && image && isCropAvailable() && canCrop(image) ? (
+              {!editing && image && canCrop(image) ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Crop image"

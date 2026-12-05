@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canCrop, toFileUri, validateAttachImage } from './attach-image'
+import { canCrop, validateAttachImage } from './attach-image'
 
 const MB = 1024 * 1024
 
@@ -33,12 +33,5 @@ describe('canCrop', () => {
   it('skips GIFs and images without dimensions', () => {
     expect(canCrop({ ...photo, mime: 'image/gif' })).toBe(false)
     expect(canCrop({ ...photo, width: 0 })).toBe(false)
-  })
-})
-
-describe('toFileUri', () => {
-  it('prefixes bare iOS paths and keeps URIs as they are', () => {
-    expect(toFileUri('/tmp/x.jpg')).toBe('file:///tmp/x.jpg')
-    expect(toFileUri('file:///data/x.jpg')).toBe('file:///data/x.jpg')
   })
 })

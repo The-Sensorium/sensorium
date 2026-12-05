@@ -21,7 +21,7 @@ import { useClusterOnAccent, useClusterAccentText } from '../../lib/cluster-them
 import { GifPicker } from './GifPicker'
 import { AttachmentPreview } from './AttachmentPreview'
 import { canCrop, validateAttachImage, type AttachImage } from '../../lib/attach-image'
-import { cropAttachImage, isCropAvailable } from '../../lib/crop-image'
+import { requestCrop } from '../../lib/crop-session'
 
 export type PickedImage = AttachImage
 
@@ -279,21 +279,29 @@ export function Composer({
     }
   }
 
-  function stageAsset(asset: ImagePicker.ImagePickerAsset) {
+  // A picked photo goes straight to the crop screen, as in other chat apps.
+  // Done with no changes keeps the original; Cancel drops the pick.
+  async function stageAsset(asset: ImagePicker.ImagePickerAsset) {
     const mime = asset.mimeType ?? 'image/jpeg'
     const invalid = validateAttachImage(mime, asset.fileSize)
     if (invalid) {
       onError(invalid)
       return
     }
-    setStagedImage({ uri: asset.uri, mime, width: asset.width ?? 0, height: asset.height ?? 0 })
+    const picked = { uri: asset.uri, mime, width: asset.width ?? 0, height: asset.height ?? 0 }
+    if (!canCrop(picked)) {
+      setStagedImage(picked)
+      return
+    }
+    const cropped = await requestCrop(picked)
+    if (cropped) setStagedImage(cropped)
   }
 
   async function cropStaged() {
     if (!stagedImage) return
     onError(null)
     try {
-      const cropped = await cropAttachImage(stagedImage, { toolbar: t.background, widget: t.onSurface, accent: t.primary })
+      const cropped = await requestCrop(stagedImage)
       if (cropped) setStagedImage(cropped)
     } catch (e) {
       onError(toErrorMessage(e, 'Could not crop that image. Try again.'))
@@ -313,7 +321,7 @@ export function Composer({
         quality: 0.9,
       })
       if (result.canceled || result.assets.length === 0) return
-      stageAsset(result.assets[0])
+      await stageAsset(result.assets[0])
     } catch (e) {
       onError(toErrorMessage(e, 'Could not pick that image. Try again.'))
     }
@@ -332,7 +340,7 @@ export function Composer({
         quality: 0.9,
       })
       if (result.canceled || result.assets.length === 0) return
-      stageAsset(result.assets[0])
+      await stageAsset(result.assets[0])
     } catch (e) {
       onError(toErrorMessage(e, 'Could not take that photo. Try again.'))
     }
@@ -431,7 +439,7 @@ export function Composer({
           image={stagedImage}
           uploading={false}
           onRemove={() => setStagedImage(null)}
-          onCrop={isCropAvailable() && canCrop(stagedImage) ? () => void cropStaged() : undefined}
+          onCrop={canCrop(stagedImage) ? () => void cropStaged() : undefined}
         />
       ) : null}
       {editing ? null : gifPickerOpen ? (

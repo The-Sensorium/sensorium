@@ -24,14 +24,9 @@ export function validateAttachImage(mime: string, fileSize?: number | null): str
 }
 
 /**
- * Cropping flattens a GIF to one frame, and the cropper needs the source size
- * as its target, so only still images with known dimensions offer it.
+ * Cropping flattens a GIF to one frame, and the crop screen needs the photo's
+ * size to fit it on screen, so only still images with known dimensions offer it.
  */
 export function canCrop(image: AttachImage): boolean {
   return image.mime !== 'image/gif' && image.width > 0 && image.height > 0
-}
-
-/** The cropper returns a bare path on iOS and a file:// URI on Android. */
-export function toFileUri(path: string): string {
-  return path.startsWith('/') ? `file://${path}` : path
 }
