@@ -23,7 +23,7 @@ function short(path) {
 }
 
 planCopy(from('database.types.ts'), to('database.types.ts'))
-for (const f of ['countries.ts', 'constants.ts', 'error.ts', 'utils.ts', 'query-retry.ts', 'timezones.ts', 'links.ts', 'profile-missing.ts', 'audio-format.ts', 'audio-waveform.ts', 'mode-availability.ts']) {
+for (const f of ['countries.ts', 'constants.ts', 'error.ts', 'utils.ts', 'query-retry.ts', 'timezones.ts', 'links.ts', 'room-timeline.ts', 'profile-missing.ts', 'audio-format.ts', 'audio-waveform.ts', 'mode-availability.ts']) {
   planCopy(from(f), to(f))
 }
 // NOTE: mobile/src/features/voice-notes.ts is a mobile-maintained fork: the

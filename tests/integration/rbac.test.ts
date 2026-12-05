@@ -972,3 +972,24 @@ describe('account restrictions against direct calls', () => {
     expect(rounds!.length).toBeGreaterThan(0)
   })
 })
+
+describe('role grants follow their account', () => {
+  it('deleting a staff account outside the app removes its grants', async () => {
+    const mod = await moderator('rb-cascade-mod')
+
+    const { error } = await admin.auth.admin.deleteUser(mod.id)
+    expect(error).toBeNull()
+
+    const { count: owned } = await admin
+      .from('user_roles')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', mod.id)
+    expect(owned).toBe(0)
+
+    const { count: orphaned } = await admin
+      .from('user_roles')
+      .select('id', { count: 'exact', head: true })
+      .is('user_id', null)
+    expect(orphaned).toBe(0)
+  })
+})

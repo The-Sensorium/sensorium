@@ -11,7 +11,9 @@ import { VoiceBubble } from './VoiceBubble'
 import { MentionText } from './MentionText'
 import type { Message, Reaction } from '../../features/cluster'
 import type { MentionMember } from '../../features/mentions'
-import { radii } from '../../lib/theme-tokens'
+import { mentionsUser } from './mention-highlight'
+import { useAuth } from '../../auth-context'
+import { radii, withAlpha } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
 import { lightHaptic } from '../../lib/haptics'
 
@@ -58,6 +60,8 @@ export const MessageItem = memo(function MessageItem({
   onReply?(message: Message): void
 }) {
   const t = useTheme()
+  const auth = useAuth()
+  const viewerId = auth.state === 'signedIn' ? auth.userId : null
   const translateX = useSharedValue(0)
   const bubbleShift = useAnimatedStyle(() => ({
     transform: [{ translateX: translateX.value }],
@@ -111,6 +115,10 @@ export const MessageItem = memo(function MessageItem({
   const hasAudio = Boolean(message.audio_url)
   const hasMedia = Boolean(message.image_url) || Boolean(gifUrl) || hasAudio
   const toneMine = mine && !hasMedia
+  // Incoming messages that name the viewer get an accent-tinted bubble, the
+  // message-level highlight chat apps use for "you were mentioned".
+  const mentionsMe = !mine && mentionsUser(message.content, members, viewerId)
+  const bubbleColor = toneMine ? t.chatOutgoing : mentionsMe ? withAlpha(t.primary, 0.16) : t.surfaceContainer
   // The quote jumps to the original message, but only when there is a real,
   // visible parent to land on (deleted, muted-hidden, and unfetched parents
   // render fallback text and stay inert).
@@ -220,7 +228,7 @@ export const MessageItem = memo(function MessageItem({
             onLongPress={toggleMenu}
             delayLongPress={350}
             style={{
-              backgroundColor: toneMine ? t.chatOutgoing : t.surfaceContainer,
+              backgroundColor: bubbleColor,
               borderRadius: 16,
               borderBottomRightRadius: mine ? 4 : 16,
               borderBottomLeftRadius: mine ? 16 : 4,
@@ -309,14 +317,14 @@ export const MessageItem = memo(function MessageItem({
                 )}
                 {message.content?.trim() ? (
                   <View style={{ marginTop: 6 }}>
-                    <MentionText content={message.content} members={members} mine={toneMine} />
+                    <MentionText content={message.content} members={members} clusterId={clusterId} mine={toneMine} />
                   </View>
                 ) : null}
               </>
             ) : gifUrl ? (
               <MessageGif src={gifUrl} onLongPress={toggleMenu} />
             ) : (
-              <MentionText content={message.content ?? ''} members={members} mine={mine} />
+              <MentionText content={message.content ?? ''} members={members} clusterId={clusterId} mine={mine} />
             )}
             {message.edited_at ? (
               <Text style={{ fontSize: 12, color: toneMine ? t.onPrimary : t.onSurfaceVariant }}> (edited)</Text>

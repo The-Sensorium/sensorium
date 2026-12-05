@@ -433,7 +433,7 @@ function SignalDetailScreenContent() {
                         · {dateTimeFormatter.format(new Date(r.created_at))}
                       </Text>
                     </View>
-                    <MentionText content={r.content} members={allMentionMembers} />
+                    <MentionText content={r.content} members={allMentionMembers} clusterId={clusterId} />
                   </View>
                 </View>
               </View>

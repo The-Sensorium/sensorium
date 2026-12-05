@@ -65,7 +65,6 @@ function MeetupsScreenContent() {
 
   const active = useMemo(() => (meetups.data ?? []).find((m) => ACTIVE_STATUSES.includes(m.status)) ?? null, [meetups.data])
   const latest = (meetups.data ?? [])[0] ?? null
-  const lastDone = useMemo(() => (meetups.data ?? []).find((m) => m.status === 'completed') ?? null, [meetups.data])
 
   return (
     <Screen refreshing={pull.refreshing} onRefresh={pull.onRefresh}>
@@ -99,13 +98,6 @@ function MeetupsScreenContent() {
               </Text>
               <Text style={{ marginTop: 4, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant, textAlign: 'center' }}>
                 Fewer than {MEETUP_QUORUM} people voted in time. Propose a new time below.
-              </Text>
-            </Card>
-          ) : lastDone ? (
-            <Card>
-              <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>You met this week</Text>
-              <Text style={{ marginTop: 4, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
-                Thanks for joining your Cluster Meetup.
               </Text>
             </Card>
           ) : null}
@@ -261,10 +253,16 @@ function MeetupDetail({
     return (
       <View style={{ gap: 16 }}>
         <Card>
-          <Text style={{ fontSize: 18, lineHeight: 26, fontWeight: '600', color: t.onSurface, textAlign: 'center' }}>You met this week</Text>
-          <Text style={{ marginTop: 4, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant, textAlign: 'center' }}>
-            {pluralize(detail.checked_in_count, 'member', 'members')} joined your Cluster Meetup.
-          </Text>
+          {detail.checked_in_count > 0 ? (
+            <>
+              <Text style={{ fontSize: 18, lineHeight: 26, fontWeight: '600', color: t.onSurface, textAlign: 'center' }}>You met this week</Text>
+              <Text style={{ marginTop: 4, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant, textAlign: 'center' }}>
+                {pluralize(detail.checked_in_count, 'member', 'members')} joined your Cluster Meetup.
+              </Text>
+            </>
+          ) : (
+            <Text style={{ fontSize: 18, lineHeight: 26, fontWeight: '600', color: t.onSurface, textAlign: 'center' }}>This meetup has ended</Text>
+          )}
           <View style={{ marginTop: 12 }}>
             <PrimaryButton title="Propose a time for next week" onPress={() => router.push({ pathname: '/cluster/[clusterId]/meetups/new', params: { clusterId } })} />
           </View>
@@ -289,13 +287,19 @@ function MeetupDetail({
             <View style={{ alignItems: 'center' }}>
               <CalendarDotsIcon size={30} color={t.primary} />
             </View>
-            <Text style={{ marginTop: 10, fontSize: 18, lineHeight: 26, fontWeight: '600', color: t.onSurface, textAlign: 'center' }}>You met this week</Text>
-            <Text style={{ marginTop: 4, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant, textAlign: 'center' }}>
-              {pluralize(detail.checked_in_count, 'member', 'members')} joined your Cluster Meetup.
-            </Text>
-            <Text style={{ marginTop: 4, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant, textAlign: 'center' }}>
-              This meetup has ended.
-            </Text>
+            {detail.checked_in_count > 0 ? (
+              <>
+                <Text style={{ marginTop: 10, fontSize: 18, lineHeight: 26, fontWeight: '600', color: t.onSurface, textAlign: 'center' }}>You met this week</Text>
+                <Text style={{ marginTop: 4, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant, textAlign: 'center' }}>
+                  {pluralize(detail.checked_in_count, 'member', 'members')} joined your Cluster Meetup.
+                </Text>
+                <Text style={{ marginTop: 4, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant, textAlign: 'center' }}>
+                  This meetup has ended.
+                </Text>
+              </>
+            ) : (
+              <Text style={{ marginTop: 10, fontSize: 18, lineHeight: 26, fontWeight: '600', color: t.onSurface, textAlign: 'center' }}>This meetup has ended</Text>
+            )}
           </Card>
         </View>
       )

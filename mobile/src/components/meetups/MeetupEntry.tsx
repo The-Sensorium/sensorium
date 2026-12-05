@@ -5,6 +5,7 @@ import { router } from 'expo-router'
 import { CalendarDotsIcon, XIcon } from 'phosphor-react-native'
 import { useAuth } from '../../auth-context'
 import { useClusterMeetups, useMeetupState } from '../../features/meetups'
+import { useMyMembership } from '../../features/introductions'
 import { MEETUP_ENABLED, formatSlotCompact24, hasEnded, metThisWeek } from '../../lib/meetup'
 import { radii } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
@@ -34,7 +35,13 @@ export function MeetupEntry({ clusterId, callLive = false }: { clusterId: string
   const rows = MEETUP_ENABLED ? (meetups.data ?? []) : []
   const voting = rows.find((m) => m.status === 'voting') ?? null
   const voteState = useMeetupState(voting ? voting.id : null)
-  const key = userId ? dismissalKey(userId, clusterId) : null
+  const membership = useMyMembership(MEETUP_ENABLED ? clusterId || null : null)
+  // Until the viewer finishes their own introductions the room shows the intro
+  // checklist instead of meetup prompts. Unknown membership holds the prompt
+  // back; a failed lookup falls back to showing it.
+  const introPending =
+    membership.isLoading || (membership.data != null && !membership.data.intro_completed_at)
+  const key =userId ? dismissalKey(userId, clusterId) : null
   const [dismissedId, setDismissedId] = useState<string | null>(() => (key ? dismissedCache.get(key) ?? null : null))
   // Render nothing until the dismissal is resolved. Otherwise the banner
   // flashes on entry while AsyncStorage is still reading, then vanishes.
@@ -93,6 +100,9 @@ export function MeetupEntry({ clusterId, callLive = false }: { clusterId: string
   // before the expiry cron completes the row. A lingering call hides the
   // banner already via callLive.
   if (active && hasEnded(active.ends_at)) return null
+  // Propose and vote ask something of the viewer; a planned, confirmed, or
+  // live meetup still shows so nobody misses one.
+  if (introPending && (!active || active.status === 'voting')) return null
 
   // The list carries no per-user vote info. While the vote state is still
   // loading the banner stays neutral ("View") so voters never see a stale

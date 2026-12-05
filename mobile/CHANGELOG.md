@@ -16,13 +16,25 @@ release) for the release ritual.
 - Cluster calls now ring you wherever you are in the app. If the app is closed or in the background, you get a push notification. Tap Join to enter the call.
 - You can now block a member from their profile, from the member menu, or right after reporting them. Blocking hides your content from each other in every shared cluster, without removing anyone from the cluster. Blocks live under Settings, Safety, and you can unblock at any time.
 - Home now shows the queues you are waiting in, with how many of 8 have joined so far. Tap one to open that matching mode. If you have joined a queue but are not in a cluster yet, Home shows your queue instead of the getting started steps.
+- Photos you pick for chat, a post, or a comment now open in a crop screen first. Drag the corners or edges to crop freely, drag inside the frame to move it, snap it to Original, Square, 4:3, or 16:9, or rotate the photo. Tap Done to keep it as is, and the crop button on the attached photo crops it again.
+- Posts and comments can now attach a photo taken with the camera, not just one from your library, the same as chat.
+
+### Changed
+
+- A photo attached in chat or to a comment now shows as a large preview above the message box. While it sends, it stays there dimmed with a spinner.
+- Mentions in chat, comments, and Signal replies are now bold accent text without an underline, and tapping a member mention opens their profile. Chat messages that mention you get a tinted bubble so they stand out.
+- The room only asks you to propose or vote on a Cluster Meetup after you finish your introductions. A confirmed or live meetup still shows, so you never miss one.
+- On Propose times, the day and time boxes are now white in light mode and black in dark mode, so they stand out from the option card.
+- The Amber chat theme is gone from Appearance. Clusters that used it now show the Default theme.
 
 ### Fixed
 
+- Photos larger than 5 MB can now be sent in chat, posts, and comments. They are resized before upload, so only GIFs still have the 5 MB limit.
 - On some Android phones, the phone's back button left the app instead of going back to the previous tab or screen.
 - Signal cards, on the Signals list and inside a signal, now stand apart from the page: white in light mode and near-black in dark mode.
 - On Android, the strips behind the status bar and the gesture bar now match the app background instead of showing a white band in light mode.
 - Notification times like "just now" no longer wrap onto two lines or get cut off.
+- The Meetups page no longer says "You met this week" when no meetup took place. A meetup that ended with nobody joining now just reads as ended.
 - Scrolling a cluster chat is smoother after loading earlier messages several times.
 - The report form now opens as a sheet from the bottom, with reasons shown as compact chips. The details box and Submit button stay just above the keyboard while you type, and the sheet moves smoothly as the keyboard opens and closes. Reports now need a short description of what happened.
 - The Delete account confirmation now opens as the same bottom sheet, so the confirmation box and button stay above the keyboard.

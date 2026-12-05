@@ -29,13 +29,13 @@ beforeEach(() => {
 })
 
 describe('cluster-appearance', () => {
-  it('exposes exactly the five supported themes', () => {
-    expect([...CLUSTER_APPEARANCE_IDS]).toEqual(['default', 'lavender', 'sage', 'ocean', 'amber'])
+  it('exposes exactly the four supported themes', () => {
+    expect([...CLUSTER_APPEARANCE_IDS]).toEqual(['default', 'lavender', 'sage', 'ocean'])
   })
 
   it('validates stored appearance ids', () => {
     expect(isClusterAppearanceId('lavender')).toBe(true)
-    expect(isClusterAppearanceId('amber')).toBe(true)
+    expect(isClusterAppearanceId('amber')).toBe(false)
     expect(isClusterAppearanceId('rose')).toBe(false)
     expect(isClusterAppearanceId('gold')).toBe(false)
     expect(isClusterAppearanceId(null)).toBe(false)
@@ -102,13 +102,8 @@ describe('cluster-appearance', () => {
       composerSurface: '#17141C',
       border: '#574C7B',
     })
-    expect(resolveClusterPalette('amber', 'dark', base).accent).toBe('#F2B84B')
-    expect(resolveClusterPalette('amber', 'dark', base)).toMatchObject({ border: '#765826' })
     expect(resolveClusterPalette('ocean', 'dark', base)).toMatchObject({ border: '#366164' })
     expect(resolveClusterPalette('sage', 'dark', base)).toMatchObject({ border: '#42624D' })
-    expect(resolveClusterPalette('amber', 'dark', base).onAccent).toBe('#14100A')
-    expect(resolveClusterPalette('amber', 'light', base)).toMatchObject({ sent: '#8A5200', accent: '#8A5200', onAccent: '#ffffff' })
-    expect(resolveClusterPalette('amber', 'dark', base)).toMatchObject({ sent: '#9A6206' })
     expect(resolveClusterPalette('ocean', 'light', base)).toMatchObject({ sent: '#2F767B', accent: '#216367', onAccent: '#ffffff' })
     expect(resolveClusterPalette('ocean', 'dark', base)).toMatchObject({ sent: '#2A7B81', onAccent: '#0E1415' })
   })
@@ -127,12 +122,6 @@ describe('cluster-appearance', () => {
       composerSurface: '#F0F8F8',
       border: '#8BB4B6',
     })
-    expect(resolveClusterPalette('amber', 'light', base)).toMatchObject({
-      background: '#FFFBF3',
-      surface: '#FBF0DE',
-      composerSurface: '#F8E8CC',
-      border: '#C69F61',
-    })
   })
 
   it('persists per user and cluster and falls back to Default', async () => {
@@ -150,11 +139,6 @@ describe('cluster-appearance', () => {
   it('falls back to Default for corrupt stored values', async () => {
     store.set(clusterAppearanceKey('user-1', 'cluster-a'), 'gold')
     expect(await getClusterAppearance('user-1', 'cluster-a')).toBe('default')
-  })
-
-  it('carries stored Rose selections forward as Amber', async () => {
-    store.set(clusterAppearanceKey('user-1', 'cluster-a'), 'rose')
-    expect(await getClusterAppearance('user-1', 'cluster-a')).toBe('amber')
   })
 
   it('keeps the row layout at the platform default text size', () => {
