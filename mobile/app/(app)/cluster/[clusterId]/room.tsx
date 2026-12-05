@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ActivityIndicator,
-  AppState,
   BackHandler,
   FlatList,
   Keyboard,
@@ -20,19 +19,15 @@ import { useSharedValue, withTiming } from 'react-native-reanimated'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
 import * as Clipboard from 'expo-clipboard'
-import { useQueryClient } from '@tanstack/react-query'
-import { ArrowDownIcon, ArrowLeftIcon, CaretRightIcon, PhoneIcon, UsersIcon } from 'phosphor-react-native'
+import { ArrowDownIcon } from 'phosphor-react-native'
 import { useAuth } from '../../../../src/auth-context'
 import { useClusterMembers } from '../../../../src/features/matching'
 import type { MentionMember } from '../../../../src/features/mentions'
-import { Avatar } from '../../../../src/components/Avatar'
 import {
-  CHAT_PAGE_SIZE,
   useClusterMessages,
   useClusterReactions,
   useDeleteMessage,
   useEditMessage,
-  useLoadEarlierMessages,
   useMessageReads,
   useReplyTargets,
   useSendMessage,
@@ -43,16 +38,8 @@ import {
   type Reaction,
 } from '../../../../src/features/cluster'
 import { useCluster } from '../../../../src/features/introductions'
-import { useClusterSignals, useSignalReplies, useRaiseSignal, type Signal } from '../../../../src/features/signals'
-import { useClusterVotes, type Vote } from '../../../../src/features/votes'
-import {
-  useActiveCall,
-  useCallParticipants,
-  useJoinCall,
-  useLeaveCall,
-  useStartCall,
-} from '../../../../src/features/cluster-calls'
-import { useMarkClusterRead } from '../../../../src/features/notifications'
+import { useClusterSignals, useSignalReplies, useRaiseSignal } from '../../../../src/features/signals'
+import { useClusterVotes } from '../../../../src/features/votes'
 import { clearClusterPushNotifications } from '../../../../src/lib/push'
 import { getSuppressedPushCluster, setSuppressedPushCluster } from '../../../../src/lib/push-suppress'
 import { isMutedAuthor, mutedIds, toggleRevealedId, useMyMutes } from '../../../../src/features/moderation'
@@ -73,10 +60,18 @@ import { MessageInfoModal } from '../../../../src/components/room/MessageInfoMod
 import { notSeenByMembers, seenByMembers } from '../../../../src/components/room/seen-by'
 import { RaiseSignalModal } from '../../../../src/components/room/RaiseSignalModal'
 import { SignalRow, VoteRow } from '../../../../src/components/room/TimelineRows'
+import { RoomHeader } from '../../../../src/components/room/RoomHeader'
+import { CallBanner } from '../../../../src/components/room/CallBanner'
+import { MemberStrip } from '../../../../src/components/room/MemberStrip'
+import { buildRoomRows } from '../../../../src/components/room/room-rows'
+import { useFollowArrivals, useRoomScroll } from '../../../../src/components/room/use-room-scroll'
+import { useRoomHistory } from '../../../../src/components/room/use-room-history'
+import { useRoomMarkRead } from '../../../../src/components/room/use-room-mark-read'
+import { useRoomCall } from '../../../../src/components/room/use-room-call'
+import { buildTimeline } from '../../../../src/lib/room-timeline'
 import { openReport } from '../../../../src/lib/report-navigation'
 import { ConfirmDialog } from '../../../../src/components/ConfirmDialog'
 import { CreatedPendingGate } from '../../../../src/components/created/CreatedPendingGate'
-import { ClusterMenu } from '../../../../src/components/ClusterMenu'
 import { ClusterThemeProvider, useProvidedAppearanceId, useClusterComposerSurface, useClusterOnAccent, useClusterAccentText } from '../../../../src/lib/cluster-theme'
 import { radii } from '../../../../src/lib/theme-tokens'
 import { useTheme } from '../../../../src/lib/use-theme'
@@ -84,43 +79,9 @@ import { useTheme } from '../../../../src/lib/use-theme'
 // Shared empty list so rows without reactions keep a stable prop.
 const NO_REACTIONS: Reaction[] = []
 
-type TimelineItem =
-  | { kind: 'message'; data: Message }
-  | { kind: 'signal'; data: Signal }
-  | { kind: 'vote'; data: Vote }
-
-function dayKey(iso: string) {
-  return iso.slice(0, 10)
-}
-
-// Consecutive messages from the same author share one avatar/name header
-// only when they are close together in time. Without a window, messages
-// hours apart would visually merge into one group. 30 minutes suits slow
-// cluster rooms, where a reply 20 minutes later is still the same
-// conversational turn.
-const GROUP_WINDOW_MS = 30 * 60 * 1000
-
-// Errors set only by the reply/deep-link jump flow. A successful jump clears
-// these so a stale jump failure does not stick, but never wipes unrelated
-// banner errors (reactions, edits, sends). The constants are shared between
-// the setters and the set so a copy edit cannot silently break the clearing.
-const JUMP_TOO_OLD = 'Could not find that message. It may be very old.'
-const JUMP_UNAVAILABLE = 'That message is no longer available.'
-const JUMP_LOADING = 'That message is still loading. Try again in a moment.'
-const JUMP_ERRORS = new Set([JUMP_TOO_OLD, JUMP_UNAVAILABLE, JUMP_LOADING])
-
 // Chat chrome metrics. CHAT_MARGIN is the visual gap around the sticky composer.
 const CHAT_MARGIN = 8
 const CHAT_INPUT_NATIVE_ID = 'cluster-chat-input'
-
-// Member strip metrics. Avatars are fixed-size, so the strip measures its
-// row at runtime and fits whole avatars dynamically instead of a fixed cap.
-const STRIP_AVATAR = 24
-const STRIP_GAP = 8
-// Breathing room for the self avatar's 2px ring. The ring is drawn with a
-// negative margin so it stays layout neutral; the inset keeps the row's clip
-// boundary from shaving the ring's outer edge.
-const STRIP_INSET = 2
 
 export default function RoomScreen() {
   const { clusterId = '' } = useLocalSearchParams<{ clusterId: string }>()
@@ -145,7 +106,6 @@ function RoomScreenContent() {
   const [gifPickerOpen, setGifPickerOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
   const [composerInputHeight, setComposerInputHeight] = useState(0)
-  const [stripWidth, setStripWidth] = useState(0)
   const composerBaselineRef = useRef<number | null>(null)
   const handlePickerOpenChange = useCallback((open: boolean) => {
     setGifPickerOpen(open)
@@ -247,10 +207,7 @@ function RoomScreenContent() {
   )
   const cluster = useCluster(authedClusterId)
   const messages = useClusterMessages(authedClusterId)
-  const loadedMessageIds = useMemo(() => (messages.data ?? []).map((m) => m.id), [messages.data])
   const reactions = useClusterReactions(authedClusterId)
-  const loadEarlier = useLoadEarlierMessages(authedClusterId)
-  const queryClient = useQueryClient()
   const signals = useClusterSignals(authedClusterId)
   const signalReplies = useSignalReplies(authedClusterId, null)
   const votes = useClusterVotes(authedClusterId)
@@ -261,40 +218,14 @@ function RoomScreenContent() {
   const editMessage = useEditMessage(clusterId || null)
   const deleteMessage = useDeleteMessage(clusterId || null)
   const raise = useRaiseSignal(clusterId || null)
-  const markRead = useMarkClusterRead()
   const myMutes = useMyMutes(authedClusterId !== null)
   const mutedSet = useMemo(() => mutedIds(myMutes.data), [myMutes.data])
   const [revealed, setRevealed] = useState<Set<string>>(new Set())
   function toggleReveal(id: string) {
     setRevealed((prev) => toggleRevealedId(prev, id))
   }
-  const roomClusterId = authedClusterId
-  const activeCall = useActiveCall(roomClusterId)
-  const callParticipants = useCallParticipants(activeCall.data?.id ?? null)
-  const startCall = useStartCall(roomClusterId)
-  const joinCall = useJoinCall(roomClusterId)
-  const leaveCall = useLeaveCall(roomClusterId)
-  const joinedCall = (callParticipants.data ?? []).some((p) => p.user_id === userId)
-  const callPending = startCall.isPending || joinCall.isPending || leaveCall.isPending
-  // Start stays hidden while a leave is in flight (shared mutation state from
-  // the call screen's hang-up): starting in that window races the pending
-  // leave and start_call hands back the not-yet-ended old call.
-  const callActive = Boolean(activeCall.data) || leaveCall.isPending
-  // While the live-call query revalidates, its data may describe a call that
-  // just ended (e.g. right after hanging up). Acting on it pushes a dead
-  // route that bounces straight back, so the banner buttons lock until fresh.
-  const callRefreshing = activeCall.isFetching
 
   const memberCount = (members.data ?? []).length
-  // Single-row strip that fits itself: show only whole avatars that fit the
-  // measured row width, with a +N chip for the rest. A fixed cap wastes
-  // space on wide screens yet still wraps on narrow ones under display zoom.
-  const memberList = members.data ?? []
-  const stripFit = stripWidth > 0 ? Math.floor((stripWidth - STRIP_INSET * 2 + STRIP_GAP) / (STRIP_AVATAR + STRIP_GAP)) : 8
-  const stripHasOverflow = stripFit < memberList.length
-  const stripVisibleCount = stripHasOverflow ? Math.max(0, stripFit - 1) : memberList.length
-  const stripVisible = memberList.slice(0, stripVisibleCount)
-  const stripRemainder = memberList.length - stripVisibleCount
 
   const [error, setError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -305,35 +236,11 @@ function RoomScreenContent() {
   const [replyTo, setReplyTo] = useState<Message | null>(null)
   const [signalOpen, setSignalOpen] = useState(false)
   const [signalPrompt, setSignalPrompt] = useState('')
-  const [pinned, setPinned] = useState(true)
-  const [focused, setFocused] = useState(false)
-  const [newCount, setNewCount] = useState(0)
-  const [hasMore, setHasMore] = useState(false)
-  const exhaustedRef = useRef(false)
-  const prevOldestIdRef = useRef<string | null>(null)
-  const pinnedRef = useRef(true)
-  const lastLenRef = useRef<number | null>(null)
-  const listRef = useRef<FlatList<{ key: string; item: TimelineItem; showDay: boolean; showAuthor: boolean }> | null>(null)
-  const [jumpHighlightId, setJumpHighlightId] = useState<string | null>(null)
-  const [pendingJumpId, setPendingJumpId] = useState<string | null>(null)
-  const jumpInFlight = useRef(false)
-  const jumpRetryCount = useRef(0)
-  const jumpTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const jumpRetryTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  // Exact text of a jump-flow failure that is not one of the fixed strings
-  // above (a network error while paging back). Lets a later successful jump
-  // clear exactly that banner without touching unrelated errors, even when
-  // the text collides with a manual "Load earlier" failure.
-  const jumpFailureRef = useRef<string | null>(null)
+
+  const scroll = useRoomScroll(clusterId)
+  const call = useRoomCall(clusterId, authedClusterId, userId, setError)
 
   useEffect(() => {
-    lastLenRef.current = null
-    pinnedRef.current = true
-    setPinned(true)
-    setNewCount(0)
-    exhaustedRef.current = false
-    setHasMore(false)
-    prevOldestIdRef.current = null
     setReplyTo(null)
     // Same-route param change reuses the instance, so drop transient UI that
     // would otherwise leak from the previous cluster.
@@ -346,22 +253,10 @@ function RoomScreenContent() {
     setSignalOpen(false)
     setSignalPrompt('')
     setRevealed(new Set())
-    setJumpHighlightId(null)
-    setPendingJumpId(null)
-    jumpInFlight.current = false
-    jumpFailureRef.current = null
     setGifPickerOpen(false)
     setMenuOpen(false)
     composerBaselineRef.current = null
     extraContentPadding.value = 0
-    if (jumpTimer.current) {
-      clearTimeout(jumpTimer.current)
-      jumpTimer.current = null
-    }
-    if (jumpRetryTimer.current) {
-      clearTimeout(jumpRetryTimer.current)
-      jumpRetryTimer.current = null
-    }
   }, [clusterId, extraContentPadding])
 
   const memberMap = useMemo(() => {
@@ -392,6 +287,32 @@ function RoomScreenContent() {
     for (const [id, m] of replyTargets.data ?? []) map.set(id, m)
     return map
   }, [loadedById, replyTargets.data])
+
+  const timeline = useMemo(
+    () => buildTimeline(messages.data ?? [], signals.data ?? [], votes.data ?? []),
+    [messages.data, signals.data, votes.data],
+  )
+  const rows = useMemo(() => buildRoomRows(timeline, mutedSet), [timeline, mutedSet])
+
+  const history = useRoomHistory({
+    clusterId,
+    authedClusterId,
+    messages,
+    rows,
+    replyById,
+    deepLinkMessageId,
+    scroll,
+    setError,
+  })
+  useFollowArrivals(scroll, messages.data, userId)
+  useRoomMarkRead({
+    clusterId,
+    signedIn: authed,
+    pinned: scroll.pinned,
+    pinnedRef: scroll.pinnedRef,
+    messages: messages.data,
+    onBackground: closeComposerPanels,
+  })
 
   function replyPreview(
     target:
@@ -445,7 +366,7 @@ function RoomScreenContent() {
     void handleToggleReaction(messageId, emoji)
   })
   const replyToMessage = useStableCallback((m: Message) => startReply(m))
-  const jumpToReplyParent = useStableCallback((parentId: string) => handleJumpToReply(parentId))
+  const jumpToReplyParent = useStableCallback((parentId: string) => history.jumpToReply(parentId))
 
   async function handleCopyMessage() {
     if (!menuCopyText) return
@@ -459,100 +380,6 @@ function RoomScreenContent() {
       errorHaptic()
       setError(toErrorMessage(e, 'Could not copy that message.'))
     }
-  }
-
-  const clearJumpError = useCallback(() => {
-    const failure = jumpFailureRef.current
-    jumpFailureRef.current = null
-    setError((prev) =>
-      prev !== null && (JUMP_ERRORS.has(prev) || prev === failure) ? null : prev,
-    )
-  }, [])
-
-  function flashJumpHighlight(messageId: string) {
-    setJumpHighlightId(messageId)
-    if (jumpTimer.current) clearTimeout(jumpTimer.current)
-    jumpTimer.current = setTimeout(() => {
-      jumpTimer.current = null
-      setJumpHighlightId(null)
-    }, 1600)
-  }
-
-  function scrollToRowIndex(index: number, messageId: string) {
-    // A stale scrollToIndexFailed retry must not hijack a newer jump.
-    if (jumpRetryTimer.current) {
-      clearTimeout(jumpRetryTimer.current)
-      jumpRetryTimer.current = null
-    }
-    // A jump leaves the bottom: the new-message pill and the read marker
-    // follow the user's actual position from here via onScroll.
-    pinnedRef.current = false
-    setPinned(false)
-    jumpRetryCount.current = 0
-    listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.5 })
-    flashJumpHighlight(messageId)
-  }
-
-  async function pageBackToParent(parentId: string, key: ['cluster-messages', string]) {
-    // The parent is older than the loaded window. Page backwards (bounded)
-    // until it renders; the pendingJumpId effect below scrolls once it does.
-    try {
-      for (let i = 0; i < 5; i++) {
-        const msgs = queryClient.getQueryData<Message[]>(key) ?? []
-        if (msgs.some((m) => m.id === parentId && !m.deleted_at)) return
-        // Baseline before the fetch: prefer the tracked ref so a live message
-        // arriving mid-fetch still counts as new (added excludes live rows).
-        const before =
-          lastLenRef.current ?? queryClient.getQueryData<Message[]>(key)?.length ?? 0
-        const result = await loadEarlier.mutateAsync()
-        lastLenRef.current = before + result.added
-        if (!result.hasMore) {
-          exhaustedRef.current = true
-          setHasMore(false)
-          break
-        }
-        if (result.added === 0) break
-      }
-      // A realtime arrival may have delivered the target while the last page
-      // was in flight (the pending effect already scrolled to it). Re-check
-      // before failing so success is never clobbered by a stale error.
-      const latest = queryClient.getQueryData<Message[]>(key) ?? []
-      if (latest.some((m) => m.id === parentId && !m.deleted_at)) return
-      setPendingJumpId((cur) => (cur === parentId ? null : cur))
-      setError(JUMP_TOO_OLD)
-    } catch (e) {
-      setPendingJumpId((cur) => (cur === parentId ? null : cur))
-      const message = toErrorMessage(e, 'Could not load earlier messages.')
-      jumpFailureRef.current = message
-      setError(message)
-    } finally {
-      jumpInFlight.current = false
-    }
-  }
-
-  function handleJumpToReply(parentId: string) {
-    if (jumpInFlight.current) return
-    const index = rows.findIndex((r) => r.key === parentId)
-    if (index !== -1) {
-      clearJumpError()
-      scrollToRowIndex(index, parentId)
-      return
-    }
-    // Outside the loaded window: only page back for a parent we know exists
-    // (a rendered preview). Anything else is deleted or unavailable.
-    if (loadEarlier.isPending) {
-      setError(JUMP_LOADING)
-      return
-    }
-    const known = replyById.get(parentId)
-    if (!known || known.deleted_at || !clusterId) {
-      setError(JUMP_UNAVAILABLE)
-      return
-    }
-    jumpInFlight.current = true
-    clearJumpError()
-    setPendingJumpId(parentId)
-    void pageBackToParent(parentId, ['cluster-messages', clusterId])
   }
 
   const replyParentInfo = (() => {
@@ -645,213 +472,11 @@ function RoomScreenContent() {
     if (infoFor && !infoMessage) setInfoFor(null)
   }, [menuFor, menuMessage, infoFor, infoMessage])
 
-  const timeline = useMemo<TimelineItem[]>(() => {
-    const items: TimelineItem[] = [
-      ...(messages.data ?? [])
-        .filter((m) => !m.deleted_at)
-        .map((m) => ({ kind: 'message' as const, data: m })),
-      ...(signals.data ?? [])
-        .filter((s) => s.status !== 'resolved')
-        .map((s) => ({ kind: 'signal' as const, data: s })),
-      ...(votes.data ?? [])
-        .filter((v) => v.status === 'open' && v.type !== 'select_candidate')
-        .map((v) => ({ kind: 'vote' as const, data: v })),
-    ]
-    return items.sort((a, b) => a.data.created_at.localeCompare(b.data.created_at))
-  }, [messages.data, signals.data, votes.data])
-
-  const rows = useMemo(
-    () =>
-      timeline
-        .map((item, i) => {
-          const prev = i === 0 ? undefined : timeline[i - 1]
-          const showDay = i === 0 || !prev || dayKey(prev.data.created_at) !== dayKey(item.data.created_at)
-          const showAuthor = (() => {
-            if (!prev) return true
-            if (showDay) return true
-            if (prev.kind !== 'message' || item.kind !== 'message') return true
-            if (prev.data.author_id !== item.data.author_id) return true
-            // Any muted author renders a placeholder or a hide banner, both
-            // of which break visual continuity, so a muted message always
-            // starts a fresh group (revealed or not).
-            if (isMutedAuthor(mutedSet, prev.data.author_id) || isMutedAuthor(mutedSet, item.data.author_id)) return true
-            const gap = new Date(item.data.created_at).getTime() - new Date(prev.data.created_at).getTime()
-            if (gap < 0 || gap > GROUP_WINDOW_MS) return true
-            return false
-          })()
-          return {
-            key: item.kind === 'message' ? item.data.id : `${item.kind}-${item.data.id}`,
-            item,
-            showDay,
-            showAuthor,
-          }
-        })
-        .reverse(),
-    [timeline, mutedSet],
-  )
-
-  // Ref mirror so the notification deep-link effect can page back without
-  // listing the per-render function in its deps (the consume-once ref guards
-  // re-runs).
-  const pageBackRef = useRef(pageBackToParent)
-  pageBackRef.current = pageBackToParent
-
-  // A jump whose parent paged in afterwards: scroll once it renders.
-  useEffect(() => {
-    if (!pendingJumpId) return
-    const index = rows.findIndex((r) => r.key === pendingJumpId)
-    if (index === -1) return
-    setPendingJumpId(null)
-    jumpInFlight.current = false
-    clearJumpError()
-    scrollToRowIndex(index, pendingJumpId)
-  }, [rows, pendingJumpId, clearJumpError])
-
-  // Notification deep link (?message=): same scroll plus highlight as a reply
-  // jump, for any message. The param is consumed (cleared) on every run, so
-  // each new value fires exactly once even when the screen is reused across
-  // taps, and re-tapping the same notification works too.
-  // The isFetching wait matters for push taps onto a warm cache: the room
-  // remounts with stale rows while the latest page refetches, and a target
-  // newer than that window (e.g. the just-sent GIF) would otherwise page
-  // backwards and fail with "very old". Holding the param until the refetch
-  // settles lets the normal scroll path below land on it.
-  useEffect(() => {
-    if (typeof deepLinkMessageId !== 'string' || !deepLinkMessageId || !clusterId || messages.isLoading || messages.isFetching) return
-    router.setParams({ message: undefined })
-    if (jumpInFlight.current) return
-    // Known but deleted: no point paging back for it. A muted-hidden target
-    // renders its placeholder in the row, so the normal scroll path below
-    // lands on it.
-    const known = replyById.get(deepLinkMessageId)
-    if (known && known.deleted_at) {
-      setError(JUMP_UNAVAILABLE)
-      return
-    }
-    const index = rows.findIndex((r) => r.key === deepLinkMessageId)
-    if (index !== -1) {
-      clearJumpError()
-      scrollToRowIndex(index, deepLinkMessageId)
-      return
-    }
-    if (loadEarlier.isPending) {
-      setError(JUMP_LOADING)
-      return
-    }
-    jumpInFlight.current = true
-    clearJumpError()
-    setPendingJumpId(deepLinkMessageId)
-    void pageBackRef.current(deepLinkMessageId, ['cluster-messages', clusterId])
-  }, [deepLinkMessageId, clusterId, messages.isLoading, messages.isFetching, rows, loadEarlier.isPending, replyById, clearJumpError])
-
-  useEffect(() => {
-    const list = messages.data
-    if (!list || list.length === 0) return
-    const len = list.length
-    const prev = lastLenRef.current
-    lastLenRef.current = len
-    if (prev === null) return
-    if (len > prev) {
-      if (pinnedRef.current) {
-        listRef.current?.scrollToOffset({ offset: 0, animated: true })
-      } else {
-        // Own sends are not arrivals. A batch can mix both, so count only the
-        // messages written by other members.
-        const incoming = list.slice(prev).filter((m) => m.author_id !== userId).length
-        if (incoming > 0) setNewCount((c) => c + incoming)
-      }
-    }
-  }, [messages.data, userId])
-
-  useEffect(() => {
-    if (exhaustedRef.current) return
-    if ((messages.data?.length ?? 0) >= CHAT_PAGE_SIZE) setHasMore(true)
-  }, [messages.data])
-
-  useEffect(() => {
-    const oldestId = loadedMessageIds[0] ?? null
-    if (!oldestId) return
-    if (prevOldestIdRef.current === oldestId) return
-    prevOldestIdRef.current = oldestId
-    void queryClient.invalidateQueries({ queryKey: ['cluster-reactions', clusterId] })
-  }, [loadedMessageIds, clusterId, queryClient])
-
-  const markReadTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const lastMarkAt = useRef(0)
-  const pendingMarkRef = useRef(false)
-  const markRoomRead = markRead.mutate
-  const clearMarkTimer = useCallback(() => {
-    if (markReadTimer.current) {
-      clearTimeout(markReadTimer.current)
-      markReadTimer.current = null
-    }
-  }, [])
-  const fireMark = useCallback(
-    (id: string) => {
-      lastMarkAt.current = Date.now()
-      pendingMarkRef.current = false
-      markRoomRead(id)
-    },
-    [markRoomRead],
-  )
-  useEffect(() => {
-    if (!focused || !pinned || !clusterId || auth.state !== 'signedIn') return
-    if (Date.now() - lastMarkAt.current >= 5_000) {
-      clearMarkTimer()
-      fireMark(clusterId)
-      return
-    }
-    clearMarkTimer()
-    pendingMarkRef.current = true
-    markReadTimer.current = setTimeout(() => {
-      markReadTimer.current = null
-      fireMark(clusterId)
-    }, 5_000)
-    return () => {
-      clearMarkTimer()
-    }
-  }, [focused, pinned, clusterId, messages.data, markRead, auth.state, fireMark, clearMarkTimer])
-
-  // Leaving the screen fires a pending trailing mark instead of dropping it:
-  // pinned means the new messages were on screen, so they count as read.
-  // Scrolled-up readers keep their unread, which the room clears on return.
-  const flushPendingMark = useCallback(() => {
-    if (!pendingMarkRef.current || !pinnedRef.current || !clusterId || auth.state !== 'signedIn') return
-    clearMarkTimer()
-    fireMark(clusterId)
-  }, [clusterId, auth.state, fireMark, clearMarkTimer])
-
-  // Flush the read marker when backgrounded while pinned (never when
-  // scrolled up reading history). The foreground catch-up lives in
-  // useClusterChannel, which pulls the missed window for the cluster.
-  useEffect(() => {
-    if (!focused || !clusterId) return
-    const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'background') {
-        closeComposerPanels()
-        if (!pinned || auth.state !== 'signedIn') return
-        clearMarkTimer()
-        fireMark(clusterId)
-      }
-    })
-    return () => sub.remove()
-  }, [focused, pinned, clusterId, auth.state, fireMark, clearMarkTimer, closeComposerPanels])
-
-  useFocusEffect(
-    useCallback(() => {
-      setFocused(true)
-      return () => {
-        flushPendingMark()
-        setFocused(false)
-      }
-    }, [flushPendingMark]),
-  )
-
   async function persistSend(content: string) {
     if (!clusterId) return
     await send.mutateAsync({ clusterId, content, replyToId: replyTo?.id ?? undefined })
     setReplyTo(null)
-    listRef.current?.scrollToOffset({ offset: 0, animated: true })
+    scroll.scrollToNewest()
   }
 
   async function persistSendImage(image: PickedImage, caption: string | null) {
@@ -860,7 +485,7 @@ function RoomScreenContent() {
     try {
       await send.mutateAsync({ clusterId, content: caption, imageUrl: path, replyToId: replyTo?.id ?? undefined })
       setReplyTo(null)
-      listRef.current?.scrollToOffset({ offset: 0, animated: true })
+      scroll.scrollToNewest()
     } catch (e) {
       await deleteChatImage(path).catch(() => {})
       throw e
@@ -871,7 +496,7 @@ function RoomScreenContent() {
     if (!clusterId) return
     await send.mutateAsync({ clusterId, content: `gif:${gif.url}`, replyToId: replyTo?.id ?? undefined })
     setReplyTo(null)
-    listRef.current?.scrollToOffset({ offset: 0, animated: true })
+    scroll.scrollToNewest()
   }
 
   async function persistSendVoice(recording: VoiceRecording) {
@@ -887,7 +512,7 @@ function RoomScreenContent() {
       replyToId: replyTo?.id ?? undefined,
     })
     setReplyTo(null)
-    listRef.current?.scrollToOffset({ offset: 0, animated: true })
+    scroll.scrollToNewest()
   }
 
   async function handleToggleReaction(messageId: string, emoji: string) {
@@ -950,23 +575,6 @@ function RoomScreenContent() {
     }
   }
 
-  async function handleLoadEarlier() {
-    setError(null)
-    // Same baseline rule as pageBackToParent: history pages do not count as
-    // new, but a live arrival during the fetch must still bump the pill.
-    const before = lastLenRef.current ?? messages.data?.length ?? 0
-    try {
-      const result = await loadEarlier.mutateAsync()
-      lastLenRef.current = before + result.added
-      if (!result.hasMore) {
-        exhaustedRef.current = true
-        setHasMore(false)
-      }
-    } catch (e) {
-      setError(toErrorMessage(e, 'Could not load earlier messages.'))
-    }
-  }
-
   async function handleRaise() {
     const prompt = signalPrompt.trim()
     if (!prompt) return
@@ -982,55 +590,6 @@ function RoomScreenContent() {
     }
   }
 
-  function openCall(callId: string) {
-    router.push({ pathname: '/cluster/[clusterId]/call', params: { clusterId, callId } })
-  }
-
-  async function handleStartCall() {
-    if (!clusterId) return
-    if (leaveCall.isPending) return
-    setError(null)
-    try {
-      const callId = await startCall.mutateAsync()
-      successHaptic()
-      // Starters choose devices on the PreJoin sheet like everyone else.
-      openCall(callId)
-    } catch (e) {
-      errorHaptic()
-      setError(toErrorMessage(e, 'Could not start the call. Try again.'))
-    }
-  }
-
-  async function handleJoinCall(callId: string) {
-    setError(null)
-    try {
-      await joinCall.mutateAsync(callId)
-      successHaptic()
-      openCall(callId)
-    } catch (e) {
-      errorHaptic()
-      setError(toErrorMessage(e, 'Could not join the call. Try again.'))
-    }
-  }
-
-  async function handleLeaveCall(callId: string) {
-    setError(null)
-    try {
-      await leaveCall.mutateAsync(callId)
-      successHaptic()
-    } catch (e) {
-      errorHaptic()
-      setError(toErrorMessage(e, 'Could not leave the call. Try again.'))
-    }
-  }
-
-  function scrollToLatest() {
-    listRef.current?.scrollToOffset({ offset: 0, animated: true })
-    pinnedRef.current = true
-    setPinned(true)
-    setNewCount(0)
-  }
-
   // Clusters open at formation: every active member enters the room directly.
   // Introductions are an optional in-cluster checklist and never gate access.
   // Only a successful null means "not available" (RLS-filtered): a plain
@@ -1043,14 +602,6 @@ function RoomScreenContent() {
       }
     }, [clusterMissing]),
   )
-
-  if (!cluster.data && (cluster.isLoading || messages.isLoading)) {
-    return (
-      <SafeAreaView style={{ flex: 1, backgroundColor: t.background, alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color={t.primary} />
-      </SafeAreaView>
-    )
-  }
 
   if (!cluster.data) {
     return (
@@ -1070,35 +621,7 @@ function RoomScreenContent() {
   ) {
     return (
       <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.background }}>
-        <View style={{ position: 'relative', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back to home"
-            onPress={() => {
-              router.dismissTo('/home')
-            }}
-            hitSlop={8}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, justifyContent: 'center', paddingRight: 8 }}
-          >
-            <ArrowLeftIcon size={18} color={accentText} weight="bold" />
-            <Text style={{ fontSize: 15, fontWeight: '600', color: accentText }}>
-              Home
-            </Text>
-          </Pressable>
-          <View style={{ flex: 1 }} />
-          <View
-            pointerEvents="none"
-            style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 88 }}
-          >
-            <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '600', color: t.onSurface, textAlign: 'center' }} numberOfLines={1} maxFontSizeMultiplier={1.4} accessibilityRole="header">
-              {cluster.data.name}
-            </Text>
-            <Text style={{ fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant, textAlign: 'center' }}>
-              Created cluster
-            </Text>
-          </View>
-          <ClusterMenu clusterId={clusterId} active="room" />
-        </View>
+        <RoomHeader clusterId={clusterId} name={cluster.data.name} subtitle="Created cluster" accentText={accentText} />
         <CreatedPendingGate clusterId={clusterId} confirmedCount={memberCount} loading={members.isPending} />
       </SafeAreaView>
     )
@@ -1107,220 +630,23 @@ function RoomScreenContent() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: roomBg }}>
       <View style={{ flex: 1 }}>
-        <View style={{ position: 'relative', flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingVertical: 12 }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Back to home"
-            onPress={() => {
-              // Deterministic parent, not history: the room always exits to
-              // Home even when it was opened from settings, signals, or a
-              // push tap.
-              router.dismissTo('/home')
-            }}
-            hitSlop={8}
-            style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 48, justifyContent: 'center', paddingRight: 8 }}
-          >
-            <ArrowLeftIcon size={18} color={accentText} weight="bold" />
-            <Text style={{ fontSize: 15, fontWeight: '600', color: accentText }}>
-              Home
-            </Text>
-          </Pressable>
-          <View style={{ flex: 1 }} />
-          <View
-            pointerEvents="none"
-            style={{ position: 'absolute', top: 0, bottom: 0, start: 0, end: 0, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 88 }}
-          >
-            <Text style={{ fontSize: 17, lineHeight: 22, fontWeight: '600', color: t.onSurface, textAlign: 'center' }} numberOfLines={1} maxFontSizeMultiplier={1.4} accessibilityRole="header">
-              {cluster.data.name}
-            </Text>
-            <Text style={{ fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant, textAlign: 'center' }}>
-              {memberCount} members
-            </Text>
-          </View>
-          <ClusterMenu clusterId={clusterId} active="room" />
-        </View>
+        <RoomHeader clusterId={clusterId} name={cluster.data.name} subtitle={`${memberCount} members`} accentText={accentText} />
 
         <View style={{ paddingHorizontal: 16 }}>
           <IntroChecklistBanner key={clusterId} clusterId={clusterId} />
         </View>
 
         <View style={{ paddingHorizontal: 16 }}>
-          <MeetupEntry key={`meetup-${clusterId}`} clusterId={clusterId} callLive={Boolean(activeCall.data)} />
+          <MeetupEntry key={`meetup-${clusterId}`} clusterId={clusterId} callLive={Boolean(call.call)} />
         </View>
 
-        {activeCall.data && (
-          <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-            <View
-              accessibilityLabel="Cluster call"
-              style={{
-                backgroundColor: t.surfaceContainer,
-                borderWidth: 1,
-                borderColor: t.primary,
-                borderRadius: radii.xl,
-                paddingHorizontal: 16,
-                paddingVertical: 12,
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 12,
-              }}
-            >
-              <View
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 18,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: t.primary,
-                }}
-              >
-                <PhoneIcon size={16} color={onAccent} weight="bold" />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }} numberOfLines={1}>
-                  {joinedCall
-                    ? 'You are in this call'
-                    : activeCall.data.status === 'ringing'
-                      ? `${memberMap.get(activeCall.data.initiated_by)?.display_name ?? 'A member'} started a call`
-                      : 'A call is live'}
-                </Text>
-                <Text style={{ fontSize: 12, color: t.onSurfaceVariant }}>
-                  {(callParticipants.data ?? []).length} in the call
-                </Text>
-              </View>
-              <Pressable
-                accessibilityLabel={joinedCall ? 'Return to call' : 'Join call'}
-                onPress={() =>
-                  joinedCall
-                    ? openCall(activeCall.data!.id)
-                    : void handleJoinCall(activeCall.data!.id)
-                }
-                disabled={callPending || callRefreshing}
-                style={{
-                  backgroundColor: t.primary,
-                  borderRadius: radii.pill,
-                  paddingHorizontal: 20,
-                  paddingVertical: 12,
-                  minHeight: 48,
-                  justifyContent: 'center',
-                  opacity: callPending || callRefreshing ? 0.6 : 1,
-                }}
-              >
-                <Text style={{ fontSize: 14, fontWeight: '600', color: onAccent }}>
-                  {joinedCall ? 'Open' : 'Join'}
-                </Text>
-              </Pressable>
-              {joinedCall ? (
-                <Pressable
-                  accessibilityLabel="Leave call"
-                  onPress={() => void handleLeaveCall(activeCall.data!.id)}
-                  disabled={leaveCall.isPending || callRefreshing}
-                  style={{
-                    paddingHorizontal: 12,
-                    paddingVertical: 12,
-                    minHeight: 48,
-                    justifyContent: 'center',
-                    opacity: leaveCall.isPending || callRefreshing ? 0.6 : 1,
-                  }}
-                >
-                  <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurfaceVariant }}>
-                    Leave
-                  </Text>
-                </Pressable>
-              ) : null}
-            </View>
-          </View>
-        )}
+        <CallBanner
+          call={call}
+          initiatorName={(call.call && memberMap.get(call.call.initiated_by)?.display_name) ?? 'A member'}
+          onAccent={onAccent}
+        />
 
-        <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`View all members, ${memberCount} members`}
-            onPress={() => router.push({ pathname: '/cluster/[clusterId]/members', params: { clusterId } })}
-            style={{
-              backgroundColor: t.surface,
-              borderWidth: 1,
-              borderColor: t.outlineVariant,
-              borderRadius: radii.xl,
-              paddingHorizontal: 16,
-              paddingVertical: 12,
-            }}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-              <View
-                style={{
-                  flex: 1,
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: STRIP_GAP,
-                  overflow: 'hidden',
-                  paddingVertical: STRIP_INSET,
-                  marginVertical: -STRIP_INSET,
-                  paddingHorizontal: STRIP_INSET,
-                }}
-                onLayout={(e) => {
-                  const w = e.nativeEvent.layout.width
-                  setStripWidth((prev) => (prev === w ? prev : w))
-                }}
-              >
-                {stripVisible.map((m) => {
-                  const isMe = m.id === userId
-                  const face = <Avatar name={m.display_name} src={m.avatar_url} thumbSrc={m.avatar_thumb_url ?? m.avatar_url} size={STRIP_AVATAR} />
-                  // Own avatar gets a primary ring, mirroring web's
-                  // `ring-2 ring-primary`. The -2 margin keeps the ring
-                  // layout-neutral so the strip doesn't reshuffle.
-                  return (
-                    <View key={m.id}>
-                      {isMe ? (
-                          <View
-                            style={{
-                              borderWidth: 2,
-                              borderColor: t.primary,
-                              borderRadius: 14,
-                              margin: -2,
-                            }}
-                          >
-                          {face}
-                        </View>
-                      ) : (
-                        face
-                      )}
-                    </View>
-                  )
-                })}
-                {stripRemainder > 0 ? (
-                  <View
-                    accessibilityLabel={`${stripRemainder} more members`}
-                    style={{
-                      width: STRIP_AVATAR,
-                      height: STRIP_AVATAR,
-                      borderRadius: STRIP_AVATAR / 2,
-                      backgroundColor: t.surfaceContainer,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Text
-                      style={{ fontSize: 10, fontWeight: '700', color: t.onSurfaceVariant }}
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      minimumFontScale={0.7}
-                    >
-                      +{stripRemainder}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                <UsersIcon size={14} color={t.onSurfaceVariant} />
-                <Text style={{ fontSize: 12, color: t.onSurfaceVariant }}>
-                  {memberCount}
-                </Text>
-                <CaretRightIcon size={14} color={t.onSurfaceVariant} />
-              </View>
-            </View>
-          </Pressable>
-        </View>
+        <MemberStrip clusterId={clusterId} members={members.data ?? []} userId={userId} />
 
         <KeyboardGestureArea
           interpolator="ios"
@@ -1341,7 +667,7 @@ function RoomScreenContent() {
             </View>
           ) : (
             <FlatList
-              ref={listRef}
+              ref={scroll.listRef}
               data={rows}
               keyExtractor={(r) => r.key}
               inverted
@@ -1359,35 +685,18 @@ function RoomScreenContent() {
               onScrollBeginDrag={() => {
                 if (panelsOpen) closeComposerPanels()
               }}
-              onScrollToIndexFailed={(info) => {
-                // Variable-height rows without getItemLayout: land near the
-                // target so it renders, then retry the exact jump once.
-                listRef.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: true })
-                if (jumpRetryCount.current < 1) {
-                  jumpRetryCount.current += 1
-                  if (jumpRetryTimer.current) clearTimeout(jumpRetryTimer.current)
-                  jumpRetryTimer.current = setTimeout(() => {
-                    jumpRetryTimer.current = null
-                    listRef.current?.scrollToIndex({ index: info.index, animated: true, viewPosition: 0.5 })
-                  }, 350)
-                }
-              }}
-              onScroll={(e) => {
-                const nearBottom = e.nativeEvent.contentOffset.y < 96
-                pinnedRef.current = nearBottom
-                setPinned(nearBottom)
-                if (nearBottom) setNewCount(0)
-              }}
+              onScrollToIndexFailed={history.onScrollToIndexFailed}
+              onScroll={scroll.onScroll}
               scrollEventThrottle={100}
               onEndReached={() => {
-                if (hasMore && !loadEarlier.isPending) void handleLoadEarlier()
+                if (history.hasMore && !history.loadingEarlier) history.loadEarlier()
               }}
               onEndReachedThreshold={0.2}
               ListFooterComponent={
-                hasMore ? (
+                history.hasMore ? (
                   <Pressable
-                    onPress={() => void handleLoadEarlier()}
-                    disabled={loadEarlier.isPending}
+                    onPress={history.loadEarlier}
+                    disabled={history.loadingEarlier}
                     style={{
                       alignSelf: 'center',
                       borderWidth: 1,
@@ -1399,11 +708,11 @@ function RoomScreenContent() {
                       minHeight: 48,
                       justifyContent: 'center',
                       marginVertical: 8,
-                      opacity: loadEarlier.isPending ? 0.6 : 1,
+                      opacity: history.loadingEarlier ? 0.6 : 1,
                     }}
                   >
                     <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>
-                      {loadEarlier.isPending ? 'Loading earlier messages…' : 'Load earlier messages'}
+                      {history.loadingEarlier ? 'Loading earlier messages…' : 'Load earlier messages'}
                     </Text>
                   </Pressable>
                 ) : undefined
@@ -1465,7 +774,7 @@ function RoomScreenContent() {
                     <MutedPlaceholder
                       name={memberMap.get(m.author_id)?.display_name ?? 'Member'}
                       onToggle={() => toggleReveal(m.id)}
-                      highlighted={jumpHighlightId === m.id}
+                      highlighted={history.jumpHighlightId === m.id}
                     />
                   )
                 }
@@ -1487,7 +796,7 @@ function RoomScreenContent() {
                     members={parseMembers}
                     showDay={showDay}
                     showAuthor={showAuthor}
-                    highlighted={jumpHighlightId === m.id}
+                    highlighted={history.jumpHighlightId === m.id}
                     replyAuthorName={quote?.authorName}
                     replyPreview={quote?.preview}
                     onPressReplyParent={jumpToReplyParent}
@@ -1500,10 +809,10 @@ function RoomScreenContent() {
               }}
             />
           )}
-          {!pinned && newCount > 0 ? (
+          {!scroll.pinned && scroll.newCount > 0 ? (
             <Pressable
-              accessibilityLabel={`Jump to ${newCount} new messages`}
-              onPress={scrollToLatest}
+              accessibilityLabel={`Jump to ${scroll.newCount} new messages`}
+              onPress={scroll.scrollToLatest}
               hitSlop={4}
               style={{
                 position: 'absolute',
@@ -1521,7 +830,7 @@ function RoomScreenContent() {
             >
               <ArrowDownIcon size={16} color={onAccent} weight="bold" />
               <Text style={{ fontSize: 14, fontWeight: '600', color: onAccent }}>
-                {newCount} new message{newCount === 1 ? '' : 's'}
+                {scroll.newCount} new message{scroll.newCount === 1 ? '' : 's'}
               </Text>
             </Pressable>
           ) : null}
@@ -1563,8 +872,8 @@ function RoomScreenContent() {
             onSendGif={persistSendGif}
             onSendVoice={persistSendVoice}
             onOpenSignal={() => setSignalOpen(true)}
-            onStartCall={() => void handleStartCall()}
-            callActive={callActive}
+            onStartCall={() => void call.start()}
+            callActive={call.active}
             onCancelReply={() => setReplyTo(null)}
             onCancelEdit={() => setEditingId(null)}
           />

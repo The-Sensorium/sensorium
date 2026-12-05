@@ -192,8 +192,8 @@ the input assumptions).
 
 Generated from web:
 
-- `src/lib/`: `database.types.ts`, `availability.ts`, `countries.ts`, `constants.ts`, `error.ts`, `utils.ts`, `query-retry.ts`, `modes.ts` (icon import adapted), `geo.ts` (geolocation adapted to `expo-location`)
-- `src/features/`: `matching.ts`, `discovery.ts`, `introductions.ts`, `votes.ts`, `signals.ts`, `moderation.ts`, `mentions.ts`, `access.ts`, `appeals.ts`, `notifications.ts`, `gifs.ts`, `cluster.ts`, `posts.ts`, `meetups.ts`. Image-upload calls in `cluster.ts` / `posts.ts` are rewritten to use React Native upload helpers.
+- `src/lib/`: `database.types.ts`, `countries.ts`, `constants.ts`, `error.ts`, `utils.ts`, `query-retry.ts`, `timezones.ts`, `links.ts`, `room-timeline.ts`, `profile-missing.ts`, `audio-format.ts`, `audio-waveform.ts`, `mode-availability.ts`, `modes.ts` (icon import adapted), `geo.ts` (geolocation adapted to `expo-location`)
+- `src/features/`: `matching.ts`, `discovery.ts`, `introductions.ts`, `votes.ts`, `signals.ts`, `moderation.ts`, `mentions.ts`, `access.ts`, `appeals.ts`, `created-clusters.ts`, `meetups.ts`, `notifications.ts`, `gifs.ts`, `cluster.ts`, `posts.ts`. Image-upload calls in `cluster.ts` / `posts.ts` are rewritten to use React Native upload helpers.
 
 Everything else is hand-written for mobile. Notable exceptions to keep an eye on:
 
