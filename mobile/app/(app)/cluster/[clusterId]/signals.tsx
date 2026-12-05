@@ -261,7 +261,7 @@ function SignalCard({
             · {dateTimeFormatter.format(new Date(signal.created_at))}
           </Text>
           <View style={{ marginLeft: 'auto', backgroundColor: t.surfaceContainer, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 2, flexShrink: 0 }}>
-            <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: t[meta.colorKey] }}>{meta.label}</Text>
+            <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: t.primary }}>{meta.label}</Text>
           </View>
         </View>
         <Text style={{ marginTop: 6, fontSize: 16, lineHeight: 24, color: t.onSurface }} numberOfLines={compact ? 2 : undefined}>

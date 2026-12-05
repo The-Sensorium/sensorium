@@ -18,6 +18,7 @@ import { radii } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
 import { useClusterOnAccent, useClusterAccentText } from '../../lib/cluster-theme'
 import { GifPicker } from './GifPicker'
+import { GifBadge } from '../GifBadge'
 import { AttachmentPreview } from './AttachmentPreview'
 import { canCrop, type AttachImage } from '../../lib/attach-image'
 import { requestCrop } from '../../lib/crop-session'
@@ -563,22 +564,11 @@ export function Composer({
               hitSlop={8}
               style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
             >
-              <View
-                style={{
-                  borderWidth: 1.5,
-                  borderColor: gifPickerOpen ? accentText : t.onSurfaceVariant,
-                  borderRadius: 6,
-                  paddingHorizontal: 5,
-                  paddingVertical: 3,
-                }}
-              >
-                <Text style={{ fontSize: 12, fontWeight: '800', color: gifPickerOpen ? accentText : t.onSurfaceVariant }}>
-                  GIF
-                </Text>
-              </View>
+              <GifBadge color={gifPickerOpen ? accentText : t.onSurfaceVariant} />
             </Pressable>
           </CollapsibleChrome>
         </View>
+        <CollapsibleChrome shown={Boolean(editing) || !gifPickerOpen} width={44} gap={8} trailing>
         <Pressable
           accessibilityLabel={editing ? 'Save edit' : 'Send message'}
           accessibilityRole="button"
@@ -604,6 +594,7 @@ export function Composer({
             <PaperPlaneTiltIcon size={20} color={onAccent} />
           )}
         </Pressable>
+        </CollapsibleChrome>
       </View>
       ) : null}
     </View>

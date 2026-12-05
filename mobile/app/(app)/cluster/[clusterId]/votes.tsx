@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
-import { ArrowRightIcon, HourglassIcon, TagIcon, ThumbsDownIcon, ThumbsUpIcon, UsersIcon } from 'phosphor-react-native'
+import { ArrowRightIcon, HourglassIcon, TagIcon, UsersIcon } from 'phosphor-react-native'
 import { useAuth } from '../../../../src/auth-context'
 import { useClusterMembers } from '../../../../src/features/matching'
 import { useCluster } from '../../../../src/features/introductions'
@@ -21,13 +21,12 @@ import { Modal } from '../../../../src/components/Modal'
 import { Avatar } from '../../../../src/components/Avatar'
 import { CountdownTimer } from '../../../../src/components/CountdownTimer'
 import { ClusterSectionHeader } from '../../../../src/components/ClusterMenu'
-import { ClusterThemeProvider, useClusterOnAccent } from '../../../../src/lib/cluster-theme'
+import { ClusterThemeProvider, useClusterOnAccent, useProvidedAppearanceId } from '../../../../src/lib/cluster-theme'
 import { mutateWithRetry } from '../../../../src/lib/mutate-retry'
 import { toErrorMessage } from '../../../../src/lib/error'
-import { radii, withAlpha } from '../../../../src/lib/theme-tokens'
+import { radii, shadowShape, withAlpha } from '../../../../src/lib/theme-tokens'
 import { useTheme } from '../../../../src/lib/use-theme'
-import { useResolvedScheme } from '../../../../src/lib/theme-choice'
-import { STATUS_PALETTE } from '../../../../src/lib/status-palette'
+import { pastVoteSummary } from '../../../../src/lib/vote-summary'
 import { Card, ErrorText, LoadingView, PrimaryButton, Screen } from '../../../../src/components/ui'
 import { CreatedPendingGate } from '../../../../src/components/created/CreatedPendingGate'
 import { usePullToRefresh } from '../../../../src/lib/use-pull-to-refresh'
@@ -52,6 +51,7 @@ export default function VotesScreen() {
 
 function VotesScreenContent() {
   const t = useTheme()
+  const themed = useProvidedAppearanceId() !== 'default'
   const { clusterId = '' } = useLocalSearchParams<{ clusterId: string }>()
   useClusterBack({ pathname: '/cluster/[clusterId]/room', params: { clusterId } })
   const auth = useAuth()
@@ -291,14 +291,17 @@ function VotesScreenContent() {
           <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface, marginTop: 20, marginBottom: 12 }}>
             Past votes
           </Text>
-          {closedVotes.map((vote) => (
-            <PastVoteCard
-              key={vote.id}
-              vote={vote}
-              memberById={memberById}
-              castCount={castCountByVote.get(vote.id) ?? 0}
-            />
-          ))}
+          <View style={{ backgroundColor: themed ? t.surfaceContainer : t.surfaceCard, borderRadius: radii.xl, padding: 16, marginBottom: 16 }}>
+            {closedVotes.map((vote, i) => (
+              <PastVoteRow
+                key={vote.id}
+                vote={vote}
+                memberById={memberById}
+                castCount={castCountByVote.get(vote.id) ?? 0}
+                first={i === 0}
+              />
+            ))}
+          </View>
         </>
       ) : null}
       </>
@@ -526,63 +529,72 @@ function ActiveVoteCard({
   )
 }
 
-function PastVoteCard({
+function PastVoteRow({
   vote,
   memberById,
   castCount,
+  first,
 }: {
   vote: VoteRow
   memberById: Map<string, MemberCard>
   castCount: number
+  first: boolean
 }) {
   const t = useTheme()
-  const scheme = useResolvedScheme()
-  const yesColor = STATUS_PALETTE.green[scheme]
-  const result = parseVoteResult(vote.result)
-  const passed = result?.outcome === 'passed'
+  const themed = useProvidedAppearanceId() !== 'default'
+  const chip = themed ? t.surface : t.surfacePost
   const target = vote.target_member_id ? memberById.get(vote.target_member_id) : null
+  const { title, status, outcome, yes, no, cast, tally } = pastVoteSummary(vote, parseVoteResult(vote.result), {
+    castCount,
+    targetName: target?.display_name ?? null,
+  })
+  const started = new Date(vote.created_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+  const Icon = vote.type === 'replace_member' ? UsersIcon : TagIcon
+  const statusColor = t.primary
 
   return (
-    <Card>
-      <View style={{ marginBottom: 12 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, color: t.onSurfaceVariant }}>
-              {VOTE_TYPE_LABEL[vote.type as GovernableVoteType]}
-            </Text>
-            <Text style={{ marginTop: 2, fontSize: 16, fontWeight: '600', color: t.onSurface }}>
-              {vote.type === 'replace_member' ? (
-                <>Replace {target ? target.display_name : 'a member'}</>
-              ) : (
-                <>Rename cluster to “{vote.name_suggestion}”</>
-              )}
-            </Text>
+    <View
+      accessible
+      accessibilityLabel={`${VOTE_TYPE_LABEL[vote.type as GovernableVoteType]}: ${title}. ${status}, ${yes} yes, ${no} no, ${cast} cast.`}
+      style={{
+        flexDirection: 'row',
+        gap: 12,
+        marginTop: first ? 0 : 14,
+        paddingTop: first ? 0 : 14,
+        borderTopWidth: first ? 0 : 1,
+        borderTopColor: t.outlineVariant,
+      }}
+    >
+      <View
+        style={{ width: 36, height: 36, borderRadius: radii.md, backgroundColor: chip, borderWidth: themed ? 1 : 0, borderColor: t.outlineVariant, alignItems: 'center', justifyContent: 'center' }}
+      >
+        <Icon size={18} color={t.onSurfaceVariant} />
+      </View>
+      <View style={{ flex: 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Text style={{ flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '600', color: t.onSurface }} numberOfLines={1}>
+            {title}
+          </Text>
+          <View style={{ backgroundColor: chip, borderWidth: themed ? 1 : 0, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 3, ...shadowShape, shadowColor: t.shadowColor }}>
+            <Text style={{ fontSize: 12, fontWeight: '600', color: statusColor }}>{status}</Text>
           </View>
-          <Text style={{ fontSize: 12, fontWeight: '600', color: passed ? t.primary : t.error }}>
-            {passed ? 'Passed' : 'Failed'}
+        </View>
+        <Text style={{ marginTop: 2, fontSize: 13, lineHeight: 18, color: t.onSurfaceVariant }} numberOfLines={1}>
+          {`${outcome} · started ${started}`}
+        </Text>
+        <View style={{ marginTop: 10, flexDirection: 'row', height: 6, borderRadius: radii.pill, overflow: 'hidden', backgroundColor: chip, gap: yes > 0 && no > 0 ? 2 : 0 }}>
+          {yes > 0 ? <View style={{ flex: yes, backgroundColor: t.primary }} /> : null}
+          {no > 0 ? <View style={{ flex: no, backgroundColor: withAlpha(t.onSurfaceVariant, 0.35) }} /> : null}
+        </View>
+        <View style={{ marginTop: 6, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+          <Text style={{ fontSize: 12, fontWeight: '500', color: t.onSurfaceVariant }}>
+            <Text style={{ color: t.onSurface }}>{yes}</Text> yes  ·  <Text style={{ color: t.onSurface }}>{no}</Text> no
+          </Text>
+          <Text style={{ marginLeft: 'auto', fontSize: 12, color: t.onSurfaceVariant }}>
+            {tally}
           </Text>
         </View>
-
-        <Text style={{ marginTop: 12, fontSize: 14, color: t.onSurfaceVariant }}>
-          {vote.type === 'replace_member' && passed && 'A replacement round has started.'}
-          {vote.type === 'replace_member' && !passed && 'The member stays.'}
-          {vote.type === 'change_name' && passed &&
-            `Cluster renamed to “${result?.name ?? vote.name_suggestion}”.`}
-          {vote.type === 'change_name' && !passed && 'The cluster keeps its name.'}
-        </Text>
-
-        <View style={{ marginTop: 8, flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <ThumbsUpIcon size={14} color={yesColor} weight="bold" />
-            <Text style={{ fontSize: 12, fontWeight: '500', color: yesColor }}>{result?.yes ?? 0} yes</Text>
-          </View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-            <ThumbsDownIcon size={14} color={t.error} weight="bold" />
-            <Text style={{ fontSize: 12, fontWeight: '500', color: t.error }}>{result?.no ?? 0} no</Text>
-          </View>
-          <Text style={{ fontSize: 12, fontWeight: '500', color: t.onSurfaceVariant }}>{result?.cast ?? castCount}/{result?.quorum ?? '-'} cast</Text>
-        </View>
       </View>
-    </Card>
+    </View>
   )
 }

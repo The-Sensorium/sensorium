@@ -4,8 +4,9 @@ import { Image } from 'expo-image'
 import { router, usePreventRemove } from 'expo-router'
 import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { CropIcon, GifIcon, ImageSquareIcon, XIcon } from 'phosphor-react-native'
+import { CropIcon, ImageSquareIcon, XIcon } from 'phosphor-react-native'
 import { GifPicker } from './room/GifPicker'
+import { GifBadge } from './GifBadge'
 import { ConfirmDialog } from './ConfirmDialog'
 import {
   useCreatePost,
@@ -349,7 +350,7 @@ export function PostComposer({
             accessibilityLabel={gifOpen ? 'Close GIF picker' : 'Add a GIF'}
             active={Boolean(gif) || gifOpen}
             disabled={pending}
-            icon={(color) => <GifIcon size={24} color={color} />}
+            icon={(color) => <GifBadge color={color} />}
             onPress={() => {
               if (!gifOpen) Keyboard.dismiss()
               setGifOpen((o) => !o)
@@ -389,7 +390,7 @@ export function PostComposer({
   )
 }
 
-/** Icon-only toolbar control: the GIF icon is itself the letters "GIF", so a
+/** Icon-only toolbar control: the GIF badge is itself the letters "GIF", so a
  * text label beside it would read twice. */
 function ToolbarButton({
   accessibilityLabel,

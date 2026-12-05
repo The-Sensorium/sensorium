@@ -1,16 +1,99 @@
+import type { ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
-import { Link } from 'expo-router'
-import { CaretRightIcon, MegaphoneIcon, ScalesIcon } from 'phosphor-react-native'
+import { Link, type Href } from 'expo-router'
+import { CaretRightIcon, MegaphoneIcon, ScalesIcon, type Icon } from 'phosphor-react-native'
 import { DayDivider } from './DayDivider'
 import { dateTimeFormatter } from './format'
 import { Avatar } from '../Avatar'
 import { CountdownTimer } from '../CountdownTimer'
 import type { Signal } from '../../features/signals'
 import type { Vote } from '../../features/votes'
-import { radii } from '../../lib/theme-tokens'
+import { radii, withAlpha } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
 import { useClusterAccentText } from '../../lib/cluster-theme'
 import { SIGNAL_STATUS_META } from '../../lib/signal-status'
+import { replyCountLabel } from '../../lib/vote-summary'
+
+type Person = { display_name: string; avatar_url: string | null; avatar_thumb_url?: string | null }
+
+function TimelineEventCard({
+  href,
+  icon: KindIcon,
+  kind,
+  status,
+  title,
+  author,
+  isMine,
+  createdAt,
+  meta,
+  accessibilityHint,
+}: {
+  href: Href
+  icon: Icon
+  kind: string
+  status: string
+  title: string
+  author: Person | undefined
+  isMine: boolean
+  createdAt: string
+  meta: ReactNode
+  accessibilityHint: string
+}) {
+  const t = useTheme()
+  const accent = useClusterAccentText() ?? t.primary
+  const name = author?.display_name ?? 'Member'
+  return (
+    <Link href={href} asChild>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityHint={accessibilityHint}
+        style={{
+          marginVertical: 6,
+          backgroundColor: t.surfaceContainer,
+          borderWidth: 1,
+          borderColor: t.outlineVariant,
+          borderRadius: radii.lg,
+          paddingHorizontal: 14,
+          paddingVertical: 12,
+        }}
+      >
+        {({ pressed }) => (
+        <View style={{ opacity: pressed ? 0.6 : 1 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <View
+            style={{ width: 24, height: 24, borderRadius: radii.pill, backgroundColor: withAlpha(accent, 0.16), alignItems: 'center', justifyContent: 'center' }}
+          >
+            <KindIcon size={13} color={accent} weight="bold" />
+          </View>
+          <Text style={{ flex: 1, fontSize: 12, fontWeight: '600', letterSpacing: 0.8, textTransform: 'uppercase', color: t.onSurfaceVariant }}>
+            {kind}
+          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={{ width: 6, height: 6, borderRadius: radii.pill, backgroundColor: accent }} />
+            <Text style={{ fontSize: 12, fontWeight: '600', color: accent }}>{status}</Text>
+          </View>
+        </View>
+
+        <Text style={{ marginTop: 8, fontSize: 16, lineHeight: 22, fontWeight: '600', color: t.onSurface }} numberOfLines={3}>
+          {title}
+        </Text>
+
+        <View style={{ marginTop: 10, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <Avatar name={name} src={author?.avatar_url ?? null} thumbSrc={author?.avatar_thumb_url ?? author?.avatar_url ?? null} size={20} />
+          <Text style={{ flex: 1, fontSize: 12, color: t.onSurfaceVariant }} numberOfLines={1}>
+            {isMine ? 'You' : name} · {dateTimeFormatter.format(new Date(createdAt))}
+          </Text>
+          <Text style={{ fontSize: 12, fontWeight: '500', color: t.onSurfaceVariant }} numberOfLines={1}>
+            {meta}
+          </Text>
+          <CaretRightIcon size={14} color={t.onSurfaceVariant} />
+        </View>
+        </View>
+        )}
+      </Pressable>
+    </Link>
+  )
+}
 
 export function SignalRow({
   signal,
@@ -21,67 +104,29 @@ export function SignalRow({
   showDay,
 }: {
   signal: Signal
-  author: { display_name: string; avatar_url: string | null; avatar_thumb_url?: string | null } | undefined
+  author: Person | undefined
   isMine: boolean
   replyCount: number
   clusterId: string
   showDay: boolean
 }) {
-  const t = useTheme()
-  const accentText = useClusterAccentText() ?? t.primary
-  const statusColor = SIGNAL_STATUS_META[signal.status].colorKey === 'primary' ? accentText : t[SIGNAL_STATUS_META[signal.status].colorKey]
+  const meta = SIGNAL_STATUS_META[signal.status]
+  const replies = replyCountLabel(replyCount)
   return (
     <View>
       {showDay ? <DayDivider iso={signal.created_at} /> : null}
-      <Link
+      <TimelineEventCard
         href={{ pathname: '/cluster/[clusterId]/signals/[signalId]', params: { clusterId, signalId: signal.id } }}
-        asChild
-      >
-      <Pressable
-        style={{
-          marginVertical: 4,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
-          backgroundColor: t.surfaceContainer,
-          borderRadius: radii.md,
-          paddingHorizontal: 12,
-          paddingVertical: 10,
-        }}
-      >
-        <View>
-          {author?.avatar_url ? (
-            <Avatar name={author?.display_name ?? 'Member'} src={author.avatar_url} thumbSrc={author.avatar_thumb_url ?? author.avatar_url} size={24} />
-          ) : (
-            <View
-              style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <MegaphoneIcon size={14} color={t.tertiary} weight="bold" />
-            </View>
-          )}
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }} numberOfLines={2}>
-            {signal.prompt}
-          </Text>
-          <Text style={{ marginTop: 4, fontSize: 12, color: t.onSurfaceVariant }} numberOfLines={1}>
-            {author?.display_name ?? 'Member'}
-            {isMine ? ' (you)' : ''} · {dateTimeFormatter.format(new Date(signal.created_at))}
-          </Text>
-          <Text style={{ marginTop: 2, fontSize: 12, color: t.onSurfaceVariant }}>
-            {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
-          </Text>
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <View style={{ backgroundColor: t.surface, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
-              <Text style={{ fontSize: 12, fontWeight: '500', color: statusColor }}>
-              {SIGNAL_STATUS_META[signal.status].label}
-            </Text>
-          </View>
-          <CaretRightIcon size={16} color={t.onSurfaceVariant} />
-        </View>
-      </Pressable>
-      </Link>
+        icon={MegaphoneIcon}
+        kind="Signal"
+        status={meta.label}
+        title={signal.prompt}
+        author={author}
+        isMine={isMine}
+        createdAt={signal.created_at}
+        meta={replies}
+        accessibilityHint="Opens the Signal"
+      />
     </View>
   )
 }
@@ -95,16 +140,15 @@ export function VoteRow({
   showDay,
 }: {
   vote: Vote
-  initiator: { display_name: string; avatar_url: string | null } | undefined
+  initiator: Person | undefined
   target: { display_name: string; avatar_url: string | null } | undefined
   isMine: boolean
   clusterId: string
   showDay: boolean
 }) {
-  const t = useTheme()
   const title =
     vote.type === 'change_name'
-      ? `Rename to "${vote.name_suggestion ?? '?'}"`
+      ? `Rename to “${vote.name_suggestion ?? '?'}”`
       : vote.type === 'replace_member'
         ? `Replace ${target?.display_name ?? 'a member'}`
         : 'Choose a new member'
@@ -112,51 +156,18 @@ export function VoteRow({
   return (
     <View>
       {showDay ? <DayDivider iso={vote.created_at} /> : null}
-      <Link
+      <TimelineEventCard
         href={{ pathname: '/cluster/[clusterId]/votes', params: { clusterId } }}
-        asChild
-      >
-      <Pressable
-        style={{
-          marginVertical: 4,
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 10,
-          backgroundColor: t.surfaceContainer,
-          borderRadius: radii.md,
-          paddingHorizontal: 12,
-          paddingVertical: 10,
-        }}
-      >
-        <View
-          style={{ width: 24, height: 24, borderRadius: 12, backgroundColor: t.surface, alignItems: 'center', justifyContent: 'center' }}
-        >
-          <ScalesIcon size={14} color={t.primary} weight="bold" />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }} numberOfLines={2}>
-            {title}
-          </Text>
-          <Text style={{ marginTop: 4, fontSize: 12, color: t.onSurfaceVariant }} numberOfLines={1}>
-            {initiator?.display_name ?? 'Member'}
-            {isMine ? ' (you)' : ''} · {dateTimeFormatter.format(new Date(vote.created_at))}
-          </Text>
-          {isOpen ? (
-            <Text style={{ marginTop: 2, fontSize: 12, color: t.onSurfaceVariant }}>
-              Ends in <CountdownTimer deadline={vote.closes_at} />
-            </Text>
-          ) : null}
-        </View>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <View style={{ backgroundColor: t.surface, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 4 }}>
-            <Text style={{ fontSize: 12, fontWeight: '500', color: isOpen ? t.primary : t.onSurfaceVariant }}>
-              {isOpen ? 'Open' : 'Closed'}
-            </Text>
-          </View>
-          <CaretRightIcon size={16} color={t.onSurfaceVariant} />
-        </View>
-      </Pressable>
-      </Link>
+        icon={ScalesIcon}
+        kind="Community vote"
+        status={isOpen ? 'Open' : 'Closed'}
+        title={title}
+        author={initiator}
+        isMine={isMine}
+        createdAt={vote.created_at}
+        meta={isOpen ? <>Ends in <CountdownTimer deadline={vote.closes_at} /></> : 'See results'}
+        accessibilityHint="Opens Governance"
+      />
     </View>
   )
 }

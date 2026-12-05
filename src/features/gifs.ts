@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, type InfiniteData } from '@tanstack/react-query'
 
 const KLIPY_APP_KEY = import.meta.env.VITE_KLIPY_APP_KEY as string | undefined
 const KLIPY_ENDPOINT =
@@ -68,33 +68,86 @@ export function parseKlipyResults(payload: unknown): Gif[] {
     .filter((g): g is Gif => g !== null)
 }
 
-async function fetchKlipy(kind: 'search' | 'trending', query: string): Promise<Gif[]> {
+/** Whether KLIPY has a page after this payload (`data.has_next`). */
+export function parseKlipyHasNext(payload: unknown): boolean {
+  if (!payload || typeof payload !== 'object') return false
+  const root = (payload as { data?: unknown }).data
+  if (!root || typeof root !== 'object' || Array.isArray(root)) return false
+  return (root as { has_next?: unknown }).has_next === true
+}
+
+export const GIF_PAGE_SIZE = 24
+/** Paging stops here (144 GIFs). Pickers render every loaded tile, and a
+ * stale infinite query refetches each loaded page in turn, so both stay
+ * bounded. */
+export const MAX_GIF_PAGES = 6
+
+export interface GifPage {
+  gifs: Gif[]
+  page: number
+  hasNext: boolean
+}
+
+/** Flatten loaded pages into one list. Trending can shift between page
+ * requests, so a GIF may come back twice; keep its first position. */
+export function flattenGifPages(data: InfiniteData<GifPage, number>): Gif[] {
+  const seen = new Set<string>()
+  const out: Gif[] = []
+  for (const page of data.pages) {
+    for (const gif of page.gifs) {
+      if (seen.has(gif.id)) continue
+      seen.add(gif.id)
+      out.push(gif)
+    }
+  }
+  return out
+}
+
+/** KLIPY pages are 1-based; stop once a page reports no successor or the
+ * cap is reached. */
+export function nextGifPage(last: GifPage): number | undefined {
+  return last.hasNext && last.page < MAX_GIF_PAGES ? last.page + 1 : undefined
+}
+
+async function fetchKlipy(kind: 'search' | 'trending', query: string, page: number): Promise<GifPage> {
   const url = new URL(`${KLIPY_ENDPOINT}/${KLIPY_APP_KEY}/gifs/${kind}`)
-  url.searchParams.set('per_page', '24')
+  url.searchParams.set('per_page', String(GIF_PAGE_SIZE))
+  url.searchParams.set('page', String(page))
   url.searchParams.set('content_filter', 'low')
   if (query) url.searchParams.set('q', query)
   const res = await fetch(url.toString())
   if (!res.ok) throw new Error('GIF search failed')
-  return parseKlipyResults(await res.json())
+  const payload: unknown = await res.json()
+  return { gifs: parseKlipyResults(payload), page, hasNext: parseKlipyHasNext(payload) }
 }
 
-/** Trending GIFs, shown in the picker before the user has typed a query. */
+/** Trending GIFs, shown in the picker before the user has typed a query.
+ * Paged: `data` is every loaded page flattened; `fetchNextPage` loads more. */
 export function useTrendingGifs(enabled = true) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ['gifs', 'trending'],
     enabled: enabled && gifSearchEnabled,
     staleTime: 5 * 60_000,
-    queryFn: () => fetchKlipy('trending', ''),
+    refetchOnWindowFocus: false,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => fetchKlipy('trending', '', pageParam),
+    getNextPageParam: nextGifPage,
+    select: flattenGifPages,
   })
 }
 
-/** Search GIFs; disabled until the query has a real term and a key is set. */
+/** Search GIFs; disabled until the query has a real term and a key is set.
+ * Paged like `useTrendingGifs`. */
 export function useSearchGifs(query: string) {
   const trimmed = query.trim()
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: ['gifs', 'search', trimmed.toLowerCase()],
     enabled: trimmed.length > 0 && gifSearchEnabled,
     staleTime: 5 * 60_000,
-    queryFn: () => fetchKlipy('search', trimmed),
+    refetchOnWindowFocus: false,
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => fetchKlipy('search', trimmed, pageParam),
+    getNextPageParam: nextGifPage,
+    select: flattenGifPages,
   })
 }
