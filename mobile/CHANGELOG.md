@@ -19,6 +19,7 @@ release) for the release ritual.
 
 ### Changed
 
+- Mentions in chat, comments, and Signal replies are now bold accent text without an underline, and tapping a member mention opens their profile. Chat messages that mention you get a tinted bubble so they stand out.
 - The room only asks you to propose or vote on a Cluster Meetup after you finish your introductions. A confirmed or live meetup still shows, so you never miss one.
 - On Propose times, the day and time boxes are now white in light mode and black in dark mode, so they stand out from the option card.
 - The Amber chat theme is gone from Appearance. Clusters that used it now show the Default theme.

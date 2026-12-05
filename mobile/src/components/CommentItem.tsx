@@ -102,7 +102,7 @@ export function CommentItem({
                 {repliedToName ? (
                   <Text style={{ fontWeight: '600', color: t.primary }}>@{repliedToName} </Text>
                 ) : null}
-                <MentionText content={comment.content} members={members} fontSize={14} lineHeight={20} />
+                <MentionText content={comment.content} members={members} clusterId={clusterId} fontSize={14} lineHeight={20} />
               </Text>
             ) : null}
             <PostMedia imageUrl={comment.image_url} gifUrl={comment.gif_url} alt={comment.content ?? 'Comment media'} />
