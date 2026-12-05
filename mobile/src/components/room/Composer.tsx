@@ -568,7 +568,7 @@ export function Composer({
             </Pressable>
           </CollapsibleChrome>
         </View>
-        <CollapsibleChrome shown={editing || !gifPickerOpen} width={44} gap={8} trailing>
+        <CollapsibleChrome shown={Boolean(editing) || !gifPickerOpen} width={44} gap={8} trailing>
         <Pressable
           accessibilityLabel={editing ? 'Save edit' : 'Send message'}
           accessibilityRole="button"
