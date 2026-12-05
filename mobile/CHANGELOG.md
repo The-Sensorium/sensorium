@@ -34,6 +34,8 @@ release) for the release ritual.
 
 ### Fixed
 
+- On Android, the loading placeholders for posts no longer show a pink band and a square inner box while they pulse.
+- Photos that are still loading now show a soft shimmer sweeping across the frame. The old pulse was barely visible.
 - Photos larger than 5 MB can now be sent in chat, posts, and comments. They are resized before upload, so only GIFs still have the 5 MB limit.
 - On some Android phones, the phone's back button left the app instead of going back to the previous tab or screen.
 - Signal cards, on the Signals list and inside a signal, now stand apart from the page: white in light mode and near-black in dark mode.

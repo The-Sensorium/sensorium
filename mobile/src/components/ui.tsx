@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useState, type ReactNode, type RefObject } from 'react'
 import {
   ActivityIndicator,
   type DimensionValue,
@@ -25,9 +25,11 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated'
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { Link, type Href } from 'expo-router'
 import { radii, shadowShape, spacing } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
+import { useResolvedScheme } from '../lib/theme-choice'
 import { useClusterOnAccent, useProvidedAppearanceId } from '../lib/cluster-theme'
 import { lightHaptic } from '../lib/haptics'
 import { BrandMark } from './BrandMark'
@@ -580,20 +582,65 @@ export function SkeletonPulse({ label, children, style }: { label: string; child
   const pulse = useAnimatedStyle(() => ({ opacity: opacity.get() }))
   return (
     <View accessible accessibilityRole="progressbar" accessibilityLabel={label} accessibilityLiveRegion="polite" style={style}>
-      <Animated.View style={[pulse, style ? { flex: 1 } : null]}>{children}</Animated.View>
+      {/* Composited offscreen so the fade applies to the skeleton as a whole:
+          per-child opacity lets Android elevation shadows show through cards. */}
+      <Animated.View needsOffscreenAlphaCompositing renderToHardwareTextureAndroid style={[pulse, style ? { flex: 1 } : null]}>
+        {children}
+      </Animated.View>
     </View>
   )
 }
 
-/** Fills a media frame (position it absolutely over a surfaceHigh frame) and
- * pulses while the image downloads, so the frame reads as loading rather than
- * blank. Unmount it once the image fires onLoad or onError. */
+const SHIMMER_BAND = 0.6
+
+/** Fills a media frame (position it absolutely over the frame) with a soft
+ * band sweeping across, so the frame reads as loading rather than blank. The
+ * band is always a highlight: white on light themes (a dark band reads as a
+ * smear on the warm surface), a faint onSurface glow on dark. Holds still
+ * when the OS asks for reduced motion. Unmount it once the image fires onLoad
+ * or onError. */
 export function ImageLoadingPulse() {
   const t = useTheme()
+  const scheme = useResolvedScheme()
+  const highlight = scheme === 'dark' ? { color: t.onSurface, peak: 0.1 } : { color: t.surfacePost, peak: 0.7 }
+  const reduceMotion = useReducedMotion()
+  const gradientId = useId()
+  const [width, setWidth] = useState(0)
+  const progress = useSharedValue(0)
+  useEffect(() => {
+    if (reduceMotion || width === 0) return
+    progress.set(0)
+    progress.set(withRepeat(withTiming(1, { duration: 1400, easing: Easing.inOut(Easing.quad) }), -1, false))
+    return () => cancelAnimation(progress)
+  }, [reduceMotion, width, progress])
+  const band = width * SHIMMER_BAND
+  const sweep = useAnimatedStyle(() => ({
+    transform: [{ translateX: -band + progress.get() * (width + band) }],
+  }))
   return (
-    <SkeletonPulse label="Loading image" style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 }}>
-      <View style={{ flex: 1, backgroundColor: t.surfaceHighest }} />
-    </SkeletonPulse>
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel="Loading image"
+      accessibilityLiveRegion="polite"
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: t.surfaceHighest }}
+    >
+      {reduceMotion || width === 0 ? null : (
+        <Animated.View style={[{ position: 'absolute', top: 0, bottom: 0, left: 0, width: band }, sweep]}>
+          <Svg width="100%" height="100%">
+            <Defs>
+              <LinearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
+                <Stop offset="0" stopColor={highlight.color} stopOpacity={0} />
+                <Stop offset="0.5" stopColor={highlight.color} stopOpacity={highlight.peak} />
+                <Stop offset="1" stopColor={highlight.color} stopOpacity={0} />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill={`url(#${gradientId})`} />
+          </Svg>
+        </Animated.View>
+      )}
+    </View>
   )
 }
 
