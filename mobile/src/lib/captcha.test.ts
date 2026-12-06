@@ -93,3 +93,47 @@ describe('isSafeExternalUrl', () => {
     expect(isSafeExternalUrl('not a url')).toBe(false)
   })
 })
+
+describe('challengeLoadDecision', () => {
+  const origin = 'https://www.thesensorium.online'
+  const turnstile = 'https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile/if/ov2/av0/rcv/abc'
+
+  it('loads the Turnstile iframe that iOS reports as a non-top-frame request', async () => {
+    const { challengeLoadDecision } = await helpers()
+    expect(challengeLoadDecision({ url: turnstile, isTopFrame: false }, origin)).toBe('load')
+    expect(challengeLoadDecision({ url: 'about:srcdoc', isTopFrame: false }, origin)).toBe('load')
+  })
+
+  it('never lets an about: page replace the challenge page', async () => {
+    const { challengeLoadDecision } = await helpers()
+    expect(challengeLoadDecision({ url: 'about:blank', isTopFrame: true }, origin)).toBe('block')
+  })
+
+  it('sends every request past the WebView whitelist to the decision', async () => {
+    const { CHALLENGE_ORIGIN_WHITELIST } = await helpers()
+    expect(CHALLENGE_ORIGIN_WHITELIST).toEqual(['*'])
+  })
+
+  it('loads only web and about: frames', async () => {
+    const { challengeLoadDecision } = await helpers()
+    expect(challengeLoadDecision({ url: 'sensorium://settings', isTopFrame: false }, origin)).toBe('block')
+    expect(challengeLoadDecision({ url: 'intent://scan/#Intent;scheme=zxing;end', isTopFrame: false }, origin)).toBe('block')
+    expect(challengeLoadDecision({ url: 'tel:123', isTopFrame: false }, origin)).toBe('block')
+    expect(challengeLoadDecision({ url: 'not a url', isTopFrame: false }, origin)).toBe('block')
+  })
+
+  it('keeps top-level navigation pinned to the challenge origin', async () => {
+    const { challengeLoadDecision } = await helpers()
+    expect(challengeLoadDecision({ url: `${origin}/auth/mobile-challenge`, isTopFrame: true }, origin)).toBe('load')
+    expect(challengeLoadDecision({ url: turnstile, isTopFrame: true }, origin)).toBe('open-external')
+    expect(challengeLoadDecision({ url: 'https://www.cloudflare.com/privacypolicy/' }, origin)).toBe('open-external')
+    expect(challengeLoadDecision({ url: 'sensorium://settings', isTopFrame: true }, origin)).toBe('block')
+    expect(challengeLoadDecision({ url: 'intent://scan/#Intent;scheme=zxing;end', isTopFrame: true }, origin)).toBe('block')
+  })
+
+  it('blocks everything without a valid challenge origin', async () => {
+    const { challengeLoadDecision } = await helpers()
+    expect(challengeLoadDecision({ url: turnstile, isTopFrame: false }, null)).toBe('block')
+    expect(challengeLoadDecision({ url: `${origin}/auth/mobile-challenge`, isTopFrame: true }, null)).toBe('block')
+  })
+})

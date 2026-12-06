@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { FlatList, Modal, Pressable, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import { CaretDownIcon } from 'phosphor-react-native'
 import { timeZoneList } from '../lib/timezones'
 import { radii, spacing } from '../lib/theme-tokens'
@@ -56,6 +56,7 @@ export function TimezonePicker({
         <CaretDownIcon size={18} color={t.onSurfaceVariant} />
       </Pressable>
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
+        <SafeAreaProvider>
         <SafeAreaView style={{ flex: 1, backgroundColor: t.background }}>
           <View style={{ padding: spacing.gutter }}>
             <Field label="Search" value={query} onChangeText={setQuery} placeholder="Start typing…" />
@@ -90,6 +91,7 @@ export function TimezonePicker({
             <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.primary }}>Close</Text>
           </Pressable>
         </SafeAreaView>
+        </SafeAreaProvider>
       </Modal>
     </View>
   )

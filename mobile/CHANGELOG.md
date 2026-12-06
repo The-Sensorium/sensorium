@@ -35,6 +35,8 @@ release) for the release ritual.
 
 ### Fixed
 
+- On iPhone, signing in or creating an account with email and password now shows the human verification check. Before, it opened a blank Cloudflare page in Safari and the sign-in never finished.
+- On iPhone, the human verification sheet and the country and time zone pickers no longer slide under the status bar at the top of the screen.
 - On Android, the loading placeholders for posts no longer show a pink band and a square inner box while they pulse.
 - Photos that are still loading now show a soft shimmer sweeping across the frame. The old pulse was barely visible.
 - Photos larger than 5 MB can now be sent in chat, posts, and comments. They are resized before upload, so only GIFs still have the 5 MB limit.
