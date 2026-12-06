@@ -45,3 +45,9 @@ Each entry is the Unsplash image id, reachable at `https://images.unsplash.com/<
 | lisbon | photo-1559597340-f90d0f1db623 |
 | pasta | photo-1447279506476-3faec8071eee |
 | puppy | photo-1614339548353-d8e9e871ad43 |
+
+## Chat history (`chat/<name>_<shape>.jpg`)
+
+Center crops of the post photos above, in portrait, wide, and square shapes, used by
+`npm run seed:chat-history` (`scripts/seed-chat-history.mjs`) so chat images do not all
+share the 4:3 placeholder ratio. Each file is cropped from the post photo of the same name.

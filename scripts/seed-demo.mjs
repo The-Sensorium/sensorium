@@ -15,6 +15,7 @@
 //
 // Usage: npm run seed:demo
 //        npm run seed:showcase (adds store-screenshot content, see seed-showcase.mjs)
+//        npm run seed:chat-history (adds a long Aurora chat, see seed-chat-history.mjs)
 
 import { createClient } from '@supabase/supabase-js'
 import { execSync } from 'node:child_process'
@@ -619,6 +620,17 @@ async function seed() {
         const person = personFor(slot)
         return ensureUser(admin, person.email, person)
       },
+      clusterIdFor: async (name) => {
+        const { data, error } = await admin.from('clusters').select('id').eq('name', name).limit(1).single()
+        if (error) throw error
+        return data.id
+      },
+    })
+  }
+
+  if (process.argv.includes('--chat-history')) {
+    const { seedChatHistory } = await import('./seed-chat-history.mjs')
+    await seedChatHistory(admin, {
       clusterIdFor: async (name) => {
         const { data, error } = await admin.from('clusters').select('id').eq('name', name).limit(1).single()
         if (error) throw error
