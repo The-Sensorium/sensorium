@@ -11,6 +11,7 @@
       "supportsTablet": false,
       "bundleIdentifier": "online.thesensorium.app",
       "buildNumber": "3",
+      "usesAppleSignIn": true,
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -97,6 +98,7 @@
       ],
       "@react-native-community/datetimepicker",
       "expo-web-browser",
+      "expo-apple-authentication",
       "@livekit/react-native-expo-plugin",
       "@config-plugins/react-native-webrtc",
       "expo-image",

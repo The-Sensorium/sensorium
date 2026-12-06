@@ -13,6 +13,7 @@ release) for the release ritual.
 
 ### Added
 
+- On iPhone, you can now sign in or create an account with Sign in with Apple. If Apple shares your name, onboarding fills in your display name for you. Sensorium needs an email address, so an Apple Account that doesn't share one (some accounts created with a phone number) is asked to continue with Google or email instead. Deleting an account that uses Sign in with Apple asks you to confirm with Apple once, which disconnects Sensorium from your Apple ID.
 - Cluster calls now ring you wherever you are in the app. If the app is closed or in the background, you get a push notification. Tap Join to enter the call.
 - You can now block a member from their profile, from the member menu, or right after reporting them. Blocking hides your content from each other in every shared cluster, without removing anyone from the cluster. Blocks live under Settings, Safety, and you can unblock at any time.
 - Home now shows the queues you are waiting in, with how many of 8 have joined so far. Tap one to open that matching mode. If you have joined a queue but are not in a cluster yet, Home shows your queue instead of the getting started steps.
