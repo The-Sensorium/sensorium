@@ -8,6 +8,7 @@ import { useCaptchaChallenge } from '../../src/lib/use-captcha-challenge'
 import { captchaBypassAllowed } from '../../src/lib/captcha'
 import { CaptchaSheet } from '../../src/components/captcha-sheet'
 import { signInWithGoogle } from '../../src/lib/google-auth'
+import { AppleSignInButton } from '../../src/components/AppleSignInButton'
 import { AuthLink, AuthShell, ErrorText, Field, GoogleButton, MutedCenter, OrDivider, PasswordField, PrimaryButton } from '../../src/components/ui'
 
 export default function LoginScreen() {
@@ -16,6 +17,7 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [googleBusy, setGoogleBusy] = useState(false)
+  const [appleBusy, setAppleBusy] = useState(false)
   const captcha = useCaptchaChallenge()
   const auth = useAuth()
 
@@ -82,7 +84,12 @@ export default function LoginScreen() {
     }
   }
 
-  const busy = submitting || googleBusy
+  function onAppleBusy(next: boolean) {
+    if (next) setError(null)
+    setAppleBusy(next)
+  }
+
+  const busy = submitting || googleBusy || appleBusy
 
   return (
     <AuthShell title="Welcome back" subtitle="Sign in to your clusters.">
@@ -120,6 +127,7 @@ export default function LoginScreen() {
         />
       ) : null}
       <OrDivider />
+      <AppleSignInButton disabled={busy} onBusyChange={onAppleBusy} onSignedIn={goHome} onError={setError} />
       <GoogleButton onPress={onGoogle} loading={googleBusy} disabled={busy} />
       <View style={{ marginTop: 24 }}>
         <MutedCenter>

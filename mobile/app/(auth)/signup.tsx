@@ -10,6 +10,7 @@ import { CaptchaSheet } from '../../src/components/captcha-sheet'
 import { setSignupEmail } from '../../src/lib/auth-storage'
 import { authRedirect } from '../../src/lib/deep-links'
 import { signInWithGoogle } from '../../src/lib/google-auth'
+import { AppleSignInButton } from '../../src/components/AppleSignInButton'
 import { AuthLink, AuthShell, ErrorText, Field, GoogleButton, MutedCenter, OrDivider, PasswordField, PrimaryButton } from '../../src/components/ui'
 
 export default function SignupScreen() {
@@ -19,6 +20,7 @@ export default function SignupScreen() {
   const [error, setError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
   const [googleBusy, setGoogleBusy] = useState(false)
+  const [appleBusy, setAppleBusy] = useState(false)
   const captcha = useCaptchaChallenge()
 
   async function doSubmit(captchaToken: string | null) {
@@ -88,7 +90,12 @@ export default function SignupScreen() {
     }
   }
 
-  const busy = submitting || googleBusy
+  function onAppleBusy(next: boolean) {
+    if (next) setError(null)
+    setAppleBusy(next)
+  }
+
+  const busy = submitting || googleBusy || appleBusy
 
   return (
     <AuthShell
@@ -134,6 +141,7 @@ export default function SignupScreen() {
         />
       ) : null}
       <OrDivider />
+      <AppleSignInButton disabled={busy} onBusyChange={onAppleBusy} onSignedIn={goHome} onError={setError} />
       <GoogleButton onPress={onGoogle} loading={googleBusy} disabled={busy} />
       <View style={{ marginTop: 24 }}>
         <MutedCenter>

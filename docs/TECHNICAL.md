@@ -29,7 +29,7 @@ For a quick start and the front-door overview, see the [README](../README.md).
 | Auth | Supabase Auth (email/password + Google OAuth) |
 | Storage | Supabase Storage (private buckets) |
 | Realtime | Supabase Realtime |
-| Edge Functions | Deno: `send-emails` (Resend), `send-push` (Expo), `create-call-token` (LiveKit) |
+| Edge Functions | Deno: `send-emails` (Resend), `send-push` (Expo), `create-call-token` (LiveKit), `revoke-apple-token` (Sign in with Apple revoke on account deletion) |
 | Calls | LiveKit (audio/video rooms per cluster) |
 | Scheduled jobs | pg_cron over database functions |
 | CLI | Supabase CLI (local stack via Docker) |
@@ -61,7 +61,7 @@ sensorium/
 ├─ supabase/
 │  ├─ config.toml         # local Supabase stack configuration
 │  ├─ migrations/         # order-dependent SQL: schema, RLS, functions, cron
-│  └─ functions/          # Edge Functions (send-emails, send-push, create-call-token + shared)
+│  └─ functions/          # Edge Functions (send-emails, send-push, create-call-token, revoke-apple-token + shared)
 ├─ src/
 │  ├─ app/                # router, providers, guards, auth + session-role context, layouts (AppShell, PublicLayout, ClusterLayout, ModeratorLayout, AdminLayout)
 │  ├─ pages/              # route page components
@@ -325,6 +325,7 @@ Server-side secrets live only in the Edge Function environments and the matching
 | `LIVEKIT_URL` | edge fn env | `create-call-token` + returned to the client as the room URL |
 | `LIVEKIT_API_KEY` | edge fn env | `create-call-token` signing |
 | `LIVEKIT_API_SECRET` | edge fn env | `create-call-token` signing |
+| `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, `APPLE_CLIENT_ID` | edge fn env, set by hand with `supabase secrets set` | `revoke-apple-token`: Sign in with Apple key (.p8 contents), its Key ID, the Apple Team ID, and the app bundle ID `online.thesensorium.app` |
 
 The email workflow also seeds `email_settings.app_url` (cron CTA links) per environment (`https://preview.thesensorium.online` on staging, `https://www.thesensorium.online` on production).
 
@@ -356,7 +357,7 @@ Six workflows validate and deploy:
 
 - **`ci.yml`** (web CI): runs on push and pull requests to `main` and `develop`, and on push to `feature/**`, `fix/**`, and `docs/**`. It skips changes that only touch markdown or `docs/**`. When it runs, it runs lint, unit tests with the v8 coverage gate, the production build (artifact uploaded), applies migrations to a throwaway local Supabase stack, runs the integration suite, and runs the blocking Playwright E2E suite.
 - **`mobile.yml`** (mobile CI): runs when `mobile/**` changes; lints, typechecks, runs `expo-doctor`, and does a production `expo export` for Android.
-- **`migrate-staging.yml`**: applies pending migrations to the **staging** Supabase project on merge/push to `develop`, then deploys `send-emails` + `send-push` + `create-call-token` and sets their secrets, points the DB crons at the staging Edge Functions, and seeds `email_settings.app_url`.
+- **`migrate-staging.yml`**: applies pending migrations to the **staging** Supabase project on merge/push to `develop`, then deploys `send-emails` + `send-push` + `create-call-token` + `revoke-apple-token` and sets their secrets (except the Apple ones, set by hand), points the DB crons at the staging Edge Functions, and seeds `email_settings.app_url`.
 - **`migrate-production.yml`**: applies the same migrations to the **production** Supabase project on merge/push to `main`, and does the same edge-function/secret/cron wiring for production.
 - **`eas-build.yml`** (manual): builds the mobile app through EAS for a chosen profile/platform; requires the `EXPO_TOKEN` secret.
 - **`android-apk-build.yml`** (manual): builds an installable release APK in CI and uploads it as an artifact; reads `EXPO_PUBLIC_*` values per environment from repository variables and restores `google-services.json` from a secret.

@@ -18,6 +18,7 @@ import {
   type OnboardingDraft,
 } from '../../src/lib/onboarding-draft'
 import { defaultTimeZone } from '../../src/lib/timezones'
+import { getSignupDisplayName } from '../../src/lib/signup-name'
 import { radii } from '../../src/lib/theme-tokens'
 import { useTheme } from '../../src/lib/use-theme'
 import { PrimaryButton, SecondaryButton } from '../../src/components/ui'
@@ -83,6 +84,19 @@ export default function OnboardingScreen() {
     if (auth.state !== 'signedIn') goLogin()
     else if (completed) goHome()
   }, [auth.state, completed])
+
+  // Sign in with Apple shares the name only once; apple-auth saves it as
+  // full_name so the user is not asked for a name Apple already gave.
+  useEffect(() => {
+    let active = true
+    void getSignupDisplayName().then((name) => {
+      if (!active || !name) return
+      setDraft((d) => (d.displayName ? d : { ...d, displayName: name }))
+    })
+    return () => {
+      active = false
+    }
+  }, [])
 
   if (auth.state !== 'signedIn' || profile.isPending || completed) {
     return (

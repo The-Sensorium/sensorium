@@ -22,7 +22,7 @@ and the Android APK CI workflows.
 | Routing | `expo-router` (file-based, typed routes) |
 | Server state | TanStack Query 5 + Supabase Realtime |
 | Backend | Supabase (Postgres, Auth, Storage, Realtime) - shared with web |
-| Auth | Supabase Auth: email/password and Google OAuth (via `expo-web-browser` + a deep-link callback) |
+| Auth | Supabase Auth: email/password, Google OAuth (via `expo-web-browser` + a deep-link callback), and native Sign in with Apple on iOS (`expo-apple-authentication` + `signInWithIdToken`, in `src/lib/apple-auth.ts`). Deleting an Apple account first revokes it through the `revoke-apple-token` Edge Function |
 | Calls | LiveKit (`@livekit/react-native` + `@livekit/react-native-webrtc`); WebRTC globals registered in `src/lib/livekit.ts`; tokens minted by the `create-call-token` Edge Function |
 | Push | `expo-notifications` → Expo Push → FCM on Android |
 | GIFs | KLIPY (`EXPO_PUBLIC_KLIPY_*`) |

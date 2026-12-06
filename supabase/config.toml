@@ -332,9 +332,13 @@ max_frequency = "5s"
 # Use an external OAuth provider. The full list of providers are: `apple`, `azure`, `bitbucket`,
 # `discord`, `facebook`, `github`, `gitlab`, `google`, `keycloak`, `linkedin_oidc`, `notion`, `twitch`,
 # `twitter`, `x`, `slack`, `spotify`, `workos`, `zoom`.
+# Native Sign in with Apple only needs the allowed token audiences, no secret.
+# host.exp.Exponent is the audience Apple uses for tokens issued inside Expo
+# Go, so local testing from Expo Go works; hosted projects list only the
+# bundle ID.
 [auth.external.apple]
-enabled = false
-client_id = ""
+enabled = true
+client_id = "online.thesensorium.app,host.exp.Exponent"
 # DO NOT commit your OAuth provider secret to git. Use environment variable substitution instead:
 secret = "env(SUPABASE_AUTH_EXTERNAL_APPLE_SECRET)"
 # Overrides the default auth callback URL derived from auth.external_url.
@@ -418,6 +422,13 @@ verify_jwt = true
 # membership; the object list comes from the caller's own token, never the
 # client. Secrets live in the function env on the server.
 [functions.delete-account-storage]
+verify_jwt = true
+
+# Called by the mobile app with the caller's Supabase JWT before deleting an
+# account that signed in with Apple. Exchanges a fresh authorization code and
+# revokes it with Apple. Secrets (APPLE_TEAM_ID, APPLE_KEY_ID,
+# APPLE_PRIVATE_KEY, APPLE_CLIENT_ID) live in the function env on the server.
+[functions.revoke-apple-token]
 verify_jwt = true
 
 # [edge_runtime.secrets]
