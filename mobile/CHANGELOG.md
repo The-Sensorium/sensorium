@@ -13,6 +13,7 @@ release) for the release ritual.
 
 ### Added
 
+- On iPhone, you can now sign in or create an account with Sign in with Apple. If Apple shares your name, onboarding fills in your display name for you. Sensorium needs an email address, so an Apple Account that doesn't share one (some accounts created with a phone number) is asked to continue with Google or email instead. Deleting an account that uses Sign in with Apple asks you to confirm with Apple once, which disconnects Sensorium from your Apple ID.
 - Cluster calls now ring you wherever you are in the app. If the app is closed or in the background, you get a push notification. Tap Join to enter the call.
 - You can now block a member from their profile, from the member menu, or right after reporting them. Blocking hides your content from each other in every shared cluster, without removing anyone from the cluster. Blocks live under Settings, Safety, and you can unblock at any time.
 - Home now shows the queues you are waiting in, with how many of 8 have joined so far. Tap one to open that matching mode. If you have joined a queue but are not in a cluster yet, Home shows your queue instead of the getting started steps.
@@ -21,6 +22,8 @@ release) for the release ritual.
 
 ### Changed
 
+- If you haven't picked a theme, the app now uses the light theme instead of following your phone's dark mode. You can still pick System or Dark under Settings, Appearance, and a theme you already chose stays as it is.
+- On iPhone, the app icon now looks the same in light and dark mode, matching the Android icon. Before, dark mode showed an older orange version.
 - A photo attached in chat or to a comment now shows as a large preview above the message box. While it sends, it stays there dimmed with a spinner.
 - Mentions in chat, comments, and Signal replies are now bold accent text without an underline, and tapping a member mention opens their profile. Chat messages that mention you get a tinted bubble so they stand out.
 - The room only asks you to propose or vote on a Cluster Meetup after you finish your introductions. A confirmed or live meetup still shows, so you never miss one.
@@ -34,6 +37,8 @@ release) for the release ritual.
 
 ### Fixed
 
+- On iPhone, signing in or creating an account with email and password now shows the human verification check. Before, it opened a blank Cloudflare page in Safari and the sign-in never finished.
+- On iPhone, the human verification sheet and the country and time zone pickers no longer slide under the status bar at the top of the screen.
 - On Android, the loading placeholders for posts no longer show a pink band and a square inner box while they pulse.
 - Photos that are still loading now show a soft shimmer sweeping across the frame. The old pulse was barely visible.
 - Photos larger than 5 MB can now be sent in chat, posts, and comments. They are resized before upload, so only GIFs still have the 5 MB limit.
@@ -43,6 +48,7 @@ release) for the release ritual.
 - Notification times like "just now" no longer wrap onto two lines or get cut off.
 - The Meetups page no longer says "You met this week" when no meetup took place. A meetup that ended with nobody joining now just reads as ended.
 - Scrolling a cluster chat is smoother after loading earlier messages several times.
+- Scrolling back and forth through a long cluster chat no longer jumps around photos and GIFs. Each one keeps its size instead of briefly resizing as it scrolls back into view. Photos in a room left open for a while no longer flash back to loading, download again, or turn into "Image unavailable" after a brief connection drop.
 - The report form now opens as a sheet from the bottom, with reasons shown as compact chips. The details box and Submit button stay just above the keyboard while you type, and the sheet moves smoothly as the keyboard opens and closes. Reports now need a short description of what happened.
 - The Delete account confirmation now opens as the same bottom sheet, so the confirmation box and button stay above the keyboard.
 - The Open Mix description no longer mentions location, since location-based matching is not available yet.

@@ -66,5 +66,5 @@ Why: the beta APK declares more than it uses (`AndroidManifest.xml:2-8`).
 
 - `expo-updates`: not needed for App Distribution full-APK beta. Revisit at Play launch.
 - Production AAB + shrink/minify: needed for Play, not for APK beta.
-- iOS usage strings (`NSPhotoLibraryUsageDescription`, `NSLocationWhenInUseUsageDescription`): required before any iOS submission, not for Android beta.
+- iOS usage strings (`NSPhotoLibraryUsageDescription`, `NSLocationWhenInUseUsageDescription`): done. The location string is when-in-use only and stays in place while Local Radius is hidden, because `expo-location` is still linked; nothing requests location until the mode is re-enabled. iPad is off (`supportsTablet: false`) and `usesNonExemptEncryption: false` skips the export compliance prompt.
 - Verified App Links (`associatedDomains`, `assetlinks.json`): custom `sensorium://` scheme is fine for beta OAuth; do before production.

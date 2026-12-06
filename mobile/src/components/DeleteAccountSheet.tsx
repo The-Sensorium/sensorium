@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ScrollView, Text, TextInput } from 'react-native'
 import { router } from 'expo-router'
 import { useDeleteAccount } from '../features/moderation'
+import { revokeAppleBeforeDelete } from '../lib/apple-auth'
 import { errorHaptic, successHaptic } from '../lib/haptics'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
@@ -14,12 +15,20 @@ export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
   const t = useTheme()
   const [confirm, setConfirm] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [revoking, setRevoking] = useState(false)
   const deleteAccount = useDeleteAccount()
   const armed = confirm.trim() === 'DELETE'
+  const pending = revoking || deleteAccount.isPending
 
   async function handleDelete() {
-    if (!armed) return
+    if (!armed || pending) return
     setError(null)
+    setRevoking(true)
+    const apple = await revokeAppleBeforeDelete().finally(() => setRevoking(false))
+    if (apple === 'cancelled') {
+      setError('Confirm with Apple to delete your account.')
+      return
+    }
     try {
       const { unregisterPushToken } = await import('../lib/push')
       await unregisterPushToken().catch(() => {})
@@ -35,7 +44,7 @@ export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
   }
 
   return (
-    <FormSheet title="Delete account?" onClose={onClose} closeDisabled={deleteAccount.isPending}>
+    <FormSheet title="Delete account?" onClose={onClose} closeDisabled={pending}>
       <ScrollView style={{ flexShrink: 1 }} contentContainerStyle={{ paddingHorizontal: 20, paddingTop: 4, paddingBottom: 4 }}>
         <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
           This permanently deletes your profile, messages, signals and memberships. This cannot be undone.
@@ -53,7 +62,7 @@ export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
           placeholderTextColor={t.onSurfaceVariant}
           autoCapitalize="characters"
           autoCorrect={false}
-          editable={!deleteAccount.isPending}
+          editable={!pending}
           style={{
             backgroundColor: t.surfaceContainer,
             borderWidth: 1,
@@ -73,7 +82,7 @@ export function DeleteAccountSheet({ onClose }: { onClose: () => void }) {
         <PrimaryButton
           title="Delete my account"
           loadingTitle="Deleting..."
-          loading={deleteAccount.isPending}
+          loading={pending}
           disabled={!armed}
           tone="error"
           onPress={() => void handleDelete()}

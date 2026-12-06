@@ -7,7 +7,6 @@ body:
     attributes:
       value: |
         Sensorium is a small, carefully scoped project. Before proposing a feature, please:
-        - Read the [PRD](https://github.com/The-Sensorium/sensorium/blob/develop/docs/PRD.md) to understand what the product is.
         - Check the [existing issues](https://github.com/The-Sensorium/sensorium/issues) for a duplicate or a related discussion.
         - Read the [contributing guide](https://github.com/The-Sensorium/sensorium/blob/develop/CONTRIBUTING.md).
   - type: textarea

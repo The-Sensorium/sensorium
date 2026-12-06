@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Modal, Pressable, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import * as Linking from 'expo-linking'
 import {
   WebView,
   type WebViewMessageEvent,
+  type WebViewProps,
 } from 'react-native-webview'
 import { useTheme } from '../lib/use-theme'
-import { isAllowedChallengeNavigation, isSafeExternalUrl, parseChallengeToken } from '../lib/captcha'
+import { CHALLENGE_ORIGIN_WHITELIST, challengeLoadDecision, parseChallengeToken } from '../lib/captcha'
 import { radii, spacing } from '../lib/theme-tokens'
 
 type WebViewHandle = { clearCache: (includeDiskFiles: boolean) => void }
+type ShouldStartLoadRequest = Parameters<NonNullable<WebViewProps['onShouldStartLoadWithRequest']>>[0]
 
 export function CaptchaSheet({
   challengeUrl,
@@ -59,11 +61,10 @@ export function CaptchaSheet({
     }
   }
 
-  function shouldStartLoad(event: { url: string }): boolean {
-    if (allowedOrigin && isAllowedChallengeNavigation(event.url, allowedOrigin)) return true
-    if (!allowedOrigin) return false
-    if (isSafeExternalUrl(event.url)) void Linking.openURL(event.url).catch(() => {})
-    return false
+  function shouldStartLoad(event: ShouldStartLoadRequest): boolean {
+    const decision = challengeLoadDecision(event, allowedOrigin)
+    if (decision === 'open-external') void Linking.openURL(event.url).catch(() => {})
+    return decision === 'load'
   }
 
   function retry() {
@@ -74,6 +75,7 @@ export function CaptchaSheet({
 
   return (
     <Modal visible animationType="slide" onRequestClose={onClose}>
+      <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: t.background }}>
       <View style={{ flex: 1, backgroundColor: t.background }}>
         <View
@@ -106,6 +108,7 @@ export function CaptchaSheet({
             }}
             source={{ uri: challengeUrl }}
             onMessage={handleMessage}
+            originWhitelist={CHALLENGE_ORIGIN_WHITELIST}
             onShouldStartLoadWithRequest={shouldStartLoad}
             // Turnstile risk assessment needs DOM storage and third-party cookies.
             domStorageEnabled
@@ -165,6 +168,7 @@ export function CaptchaSheet({
         </View>
       </View>
       </SafeAreaView>
+      </SafeAreaProvider>
     </Modal>
   )
 }

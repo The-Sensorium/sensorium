@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { FlatList, Modal, Pressable, Text, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { CalendarDotsIcon } from 'phosphor-react-native'
 import { COUNTRIES, countryName } from '../../lib/countries'
@@ -49,6 +49,7 @@ function CountryField({ value, onChange }: { value: string; onChange: (code: str
         </Text>
       </Pressable>
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
+        <SafeAreaProvider>
         <SafeAreaView style={{ flex: 1, backgroundColor: t.background }}>
           <View style={{ padding: spacing.gutter }}>
             <Field label="Search" value={query} onChangeText={setQuery} placeholder="Start typing…" />
@@ -79,6 +80,7 @@ function CountryField({ value, onChange }: { value: string; onChange: (code: str
             <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.primary }}>Close</Text>
           </Pressable>
         </SafeAreaView>
+        </SafeAreaProvider>
       </Modal>
     </View>
   )

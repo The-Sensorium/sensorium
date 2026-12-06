@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
-import { Image as RNImage, Pressable, StyleSheet, Text, View } from 'react-native'
-import { Image } from 'expo-image'
+import { useState } from 'react'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Image, type ImageLoadEventData } from 'expo-image'
 import { useChatImageUrl } from '../../features/cluster'
 import { ImageLoadingPulse } from '../ui'
+import { chatImageSizes, type NaturalSize } from '../../lib/image-size-cache'
 import { radii } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
 import { ZoomableImage } from '../ZoomableImage'
@@ -10,26 +11,6 @@ import { ZoomableImage } from '../ZoomableImage'
 /** Longest chat image edge: portraits are height-capped instead of
  * full-bleed so one photo cannot push the conversation off screen. */
 const MAX_CHAT_IMAGE_HEIGHT = 320
-
-function useNaturalSize(uri: string | undefined) {
-  const [size, setSize] = useState<{ width: number; height: number } | null>(null)
-  useEffect(() => {
-    setSize(null)
-    if (!uri) return
-    let live = true
-    RNImage.getSize(
-      uri,
-      (width, height) => {
-        if (live && width > 0 && height > 0) setSize({ width, height })
-      },
-      () => undefined,
-    )
-    return () => {
-      live = false
-    }
-  }, [uri])
-  return size
-}
 
 /** Display box that hugs the image: full-bleed exact fit for
  * landscape/square (height-capped like before), height-capped and centered
@@ -63,7 +44,9 @@ export function MessageImage({
   const t = useTheme()
   const { data: src, isError, isLoading } = useChatImageUrl(path)
 
-  if (isError || (!isLoading && !src)) {
+  // A failed background refresh keeps the previous signed URL as data; keep
+  // showing it rather than collapsing the row to the unavailable box.
+  if (!src && (isError || !isLoading)) {
     return (
       <View
         style={{
@@ -80,23 +63,25 @@ export function MessageImage({
   }
   if (!src) {
     // Signed URL still resolving: the same pulsing frame the image loads in.
-    return <ChatMediaFrame src={null} alt={alt} ratio={4 / 3} />
+    return <ChatMediaFrame sizeKey={path} src={null} alt={alt} ratio={4 / 3} />
   }
-  return <ChatMediaFrame src={src} alt={alt} ratio={4 / 3} onLongPress={onLongPress} />
+  return <ChatMediaFrame sizeKey={path} src={src} alt={alt} ratio={4 / 3} onLongPress={onLongPress} />
 }
 
 export function MessageGif({ src, onLongPress }: { src: string; onLongPress?: () => void }) {
-  return <ChatMediaFrame src={src} alt="GIF" ratio={16 / 9} onLongPress={onLongPress} />
+  return <ChatMediaFrame sizeKey={src} src={src} alt="GIF" ratio={16 / 9} onLongPress={onLongPress} />
 }
 
 /** Chat image box sized to the image, pulsing over a tonal fill until the
  * image loads or fails, so a downloading image never shows as a blank gap. */
 function ChatMediaFrame({
+  sizeKey,
   src,
   alt,
   ratio,
   onLongPress,
 }: {
+  sizeKey: string
   src: string | null
   alt: string
   ratio: number
@@ -104,9 +89,22 @@ function ChatMediaFrame({
 }) {
   const t = useTheme()
   const [open, setOpen] = useState(false)
-  const [settledSrc, setSettledSrc] = useState<string | null>(null)
-  const natural = useNaturalSize(src ?? undefined)
-  const settled = src !== null && settledSrc === src
+  // Keyed by sizeKey, not the URL: a refreshed signed URL is the same image,
+  // so it keeps its measured size and does not fall back to the shimmer.
+  const [measured, setMeasured] = useState<{ key: string; size: NaturalSize } | null>(null)
+  const [settledKey, setSettledKey] = useState<string | null>(null)
+  const natural = measured?.key === sizeKey ? measured.size : chatImageSizes.get(sizeKey)
+  const settled = src !== null && settledKey === sizeKey
+
+  function onLoad(e: ImageLoadEventData) {
+    const { width, height } = e.source
+    if (width > 0 && height > 0) {
+      const size = { width, height }
+      chatImageSizes.set(sizeKey, size)
+      setMeasured({ key: sizeKey, size })
+    }
+    setSettledKey(sizeKey)
+  }
 
   return (
     <>
@@ -129,14 +127,14 @@ function ChatMediaFrame({
           {settled ? null : <ImageLoadingPulse />}
           {src ? (
             <Image
-              source={{ uri: src }}
+              source={{ uri: src, cacheKey: sizeKey }}
               accessibilityLabel={alt}
               style={StyleSheet.absoluteFill}
               contentFit="contain"
               cachePolicy="memory-disk"
               transition={200}
-              onLoad={() => setSettledSrc(src)}
-              onError={() => setSettledSrc(src)}
+              onLoad={onLoad}
+              onError={() => setSettledKey(sizeKey)}
             />
           ) : null}
         </View>
