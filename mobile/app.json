@@ -22,6 +22,10 @@
         "UIBackgroundModes": [
           "audio"
         ]
+      },
+      "icon": {
+        "light": "./assets/icon-light.png",
+        "dark": "./assets/icon-dark.png"
       }
     },
     "android": {

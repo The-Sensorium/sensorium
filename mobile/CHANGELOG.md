@@ -23,7 +23,7 @@ release) for the release ritual.
 ### Changed
 
 - If you haven't picked a theme, the app now uses the light theme instead of following your phone's dark mode. You can still pick System or Dark under Settings, Appearance, and a theme you already chose stays as it is.
-- On iPhone, the app icon now looks the same in light and dark mode, matching the Android icon. Before, dark mode showed an older orange version.
+- On iPhone, the dark mode app icon now uses the blue accent from the app's dark theme. Before, dark mode showed an older orange version.
 - A photo attached in chat or to a comment now shows as a large preview above the message box. While it sends, it stays there dimmed with a spinner.
 - Mentions in chat, comments, and Signal replies are now bold accent text without an underline, and tapping a member mention opens their profile. Chat messages that mention you get a tinted bubble so they stand out.
 - The room only asks you to propose or vote on a Cluster Meetup after you finish your introductions. A confirmed or live meetup still shows, so you never miss one.
