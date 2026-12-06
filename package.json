@@ -17,6 +17,7 @@
     "load:chat": "node scripts/load/chat-burst.mjs",
     "seed:demo": "node scripts/seed-demo.mjs",
     "seed:showcase": "node scripts/seed-demo.mjs --showcase",
+    "seed:chat-history": "node scripts/seed-demo.mjs --chat-history",
     "sync:legal": "node scripts/sync-legal.mjs",
     "preview": "vite preview"
   },

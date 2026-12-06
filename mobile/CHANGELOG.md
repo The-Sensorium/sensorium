@@ -43,6 +43,7 @@ release) for the release ritual.
 - Notification times like "just now" no longer wrap onto two lines or get cut off.
 - The Meetups page no longer says "You met this week" when no meetup took place. A meetup that ended with nobody joining now just reads as ended.
 - Scrolling a cluster chat is smoother after loading earlier messages several times.
+- Scrolling back and forth through a long cluster chat no longer jumps around photos and GIFs. Each one keeps its size instead of briefly resizing as it scrolls back into view. Photos in a room left open for a while no longer flash back to loading, download again, or turn into "Image unavailable" after a brief connection drop.
 - The report form now opens as a sheet from the bottom, with reasons shown as compact chips. The details box and Submit button stay just above the keyboard while you type, and the sheet moves smoothly as the keyboard opens and closes. Reports now need a short description of what happened.
 - The Delete account confirmation now opens as the same bottom sheet, so the confirmation box and button stay above the keyboard.
 - The Open Mix description no longer mentions location, since location-based matching is not available yet.
