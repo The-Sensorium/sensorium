@@ -2,7 +2,7 @@
 
 This document gives a high-level overview of how Sensorium is organized. It is written for new contributors: reading it should take 10-15 minutes and leave you with a mental map you can use before diving into the code.
 
-For the deeper implementation detail (exact libraries, config, schema internals, migration mechanics, and deployment), see [`TECHNICAL.md`](TECHNICAL.md). For what the product is and why, see [`PRD.md`](PRD.md). The recommended reading order is in the [README](../README.md#documentation) and the [docs index](README.md).
+For the deeper implementation detail (exact libraries, config, schema internals, migration mechanics, and deployment), see [`TECHNICAL.md`](TECHNICAL.md). The recommended reading order is in the [README](../README.md#documentation) and the [docs index](README.md).
 
 ## 1. Architecture Overview
 
@@ -182,4 +182,4 @@ These are the principles that shape every part of the codebase. If you're unsure
 - **Single source of truth for business logic**: product behavior lives in one authoritative place, whether that's a feature module or a database function.
 - **Security through Row Level Security**: the database is the enforcement point; the client is never trusted.
 - **Production and staging are always isolated**: separate environments and databases, so staging changes never leak into production.
-- **Documentation is part of the product**: the docs (`PRD.md`, `DESIGN.md`, `TECHNICAL.md`, this file) are kept current as the single source of truth alongside the code.
+- **Documentation is part of the product**: the docs (`DESIGN.md`, `TECHNICAL.md`, this file) are kept current as the single source of truth alongside the code.

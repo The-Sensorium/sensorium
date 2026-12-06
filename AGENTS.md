@@ -61,4 +61,4 @@ Env is just `VITE_SUPABASE_URL` + `VITE_SUPABASE_ANON_KEY` (both public). The br
 
 ## Docs are source of truth
 
-`docs/` is canonical and kept current; README and CONTRIBUTING point to it. Read order: `docs/ARCHITECTURE.md` → `docs/PRD.md` → `docs/DESIGN.md` → `docs/TECHNICAL.md`. `docs/archive/` holds design records for shipped features (not required reading). The mobile app is documented in `mobile/README.md`. CI skips markdown/docs-only changes (`paths-ignore` in `.github/workflows/ci.yml`).
+`docs/` is canonical and kept current; README and CONTRIBUTING point to it. Read order: `docs/ARCHITECTURE.md` → `docs/DESIGN.md` → `docs/TECHNICAL.md`. `docs/archive/` holds design records for shipped features (not required reading). The mobile app is documented in `mobile/README.md`. CI skips markdown/docs-only changes (`paths-ignore` in `.github/workflows/ci.yml`).

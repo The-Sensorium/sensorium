@@ -8,7 +8,6 @@ rationale, not as onboarding material.
 lives in the core docs and in the code:
 
 - [`../ARCHITECTURE.md`](../ARCHITECTURE.md) - how the system fits together
-- [`../PRD.md`](../PRD.md) - what the product does now
 - [`../DESIGN.md`](../DESIGN.md) - the visual system and tokens
 - [`../TECHNICAL.md`](../TECHNICAL.md) - the deep technical reference
 - [`../../CONTRIBUTING.md`](../../CONTRIBUTING.md) - how to contribute

@@ -190,10 +190,9 @@ If you find a vulnerability, please open a private issue or reach out before pub
 Read the docs in this order when you are new to the project. Each document states its audience up front; the index at [`docs/README.md`](docs/README.md) shows how they relate.
 
 1. **Start here.** [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) gives the high-level mental model: how the frontend, Supabase, and the database fit together. About 10-15 minutes.
-2. **What the product is.** [`docs/PRD.md`](docs/PRD.md) describes the product requirements, screens, and user flows.
-3. **What it looks like.** [`docs/DESIGN.md`](docs/DESIGN.md) documents the visual design system and design tokens.
-4. **How it is built.** [`docs/TECHNICAL.md`](docs/TECHNICAL.md) is the deeper technical reference: stack, schema, migrations, storage, realtime, and deployment. Read it when you start working in the code.
-5. **How to contribute.** [`CONTRIBUTING.md`](CONTRIBUTING.md) covers the Git workflow, code conventions, and testing requirements.
+2. **What it looks like.** [`docs/DESIGN.md`](docs/DESIGN.md) documents the visual design system and design tokens.
+3. **How it is built.** [`docs/TECHNICAL.md`](docs/TECHNICAL.md) is the deeper technical reference: stack, schema, migrations, storage, realtime, and deployment. Read it when you start working in the code.
+4. **How to contribute.** [`CONTRIBUTING.md`](CONTRIBUTING.md) covers the Git workflow, code conventions, and testing requirements.
 
 For the mobile app specifically, see [`mobile/README.md`](mobile/README.md).
 
