@@ -22,6 +22,7 @@ release) for the release ritual.
 
 ### Changed
 
+- Read receipts are now kept for 90 days. Message info on an older message says so instead of listing who has seen it.
 - If you haven't picked a theme, the app now uses the light theme instead of following your phone's dark mode. You can still pick System or Dark under Settings, Appearance, and a theme you already chose stays as it is.
 - On iPhone, the dark mode app icon now uses the blue accent from the app's dark theme. Before, dark mode showed an older orange version.
 - A photo attached in chat or to a comment now shows as a large preview above the message box. While it sends, it stays there dimmed with a spinner.
