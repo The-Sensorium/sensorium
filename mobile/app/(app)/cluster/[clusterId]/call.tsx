@@ -1,15 +1,19 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router'
 import {
   CALL_TOKEN_RATE_LIMITED,
   CALL_WARNING_SECONDS,
-  useActiveCall,
+  callJoinErrorMessage,
+  isCallGoneError,
   useCall,
   useCallParticipants,
   useCallToken,
+  useJoinCall,
   useLeaveCall,
+  useRetakeCallSeat,
+  useStartCall,
 } from '../../../../src/features/cluster-calls'
 import { useAuth } from '../../../../src/auth-context'
 import { PreJoin, type PreJoinChoices } from '../../../../src/components/room/call/PreJoin'
@@ -41,90 +45,201 @@ function TitleBar() {
   )
 }
 
+function CloseMessage({ message, onClose }: { message: string; onClose: () => void }) {
+  const t = useTheme()
+  return (
+    <>
+      <TitleBar />
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12 }}>
+        <Text style={{ fontSize: 14, color: t.onSurfaceVariant, textAlign: 'center' }}>{message}</Text>
+        <Pressable
+          accessibilityLabel="Close"
+          accessibilityRole="button"
+          onPress={onClose}
+          hitSlop={4}
+          style={{
+            borderWidth: 1,
+            borderColor: t.outlineVariant,
+            borderRadius: radii.pill,
+            paddingHorizontal: 20,
+            paddingVertical: 12,
+            minHeight: 48,
+            justifyContent: 'center',
+          }}
+        >
+          <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>Close</Text>
+        </Pressable>
+      </View>
+    </>
+  )
+}
+
+function Joining() {
+  const t = useTheme()
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+      <ActivityIndicator color={t.primary} />
+      <Text style={{ fontSize: 14, color: t.onSurfaceVariant }}>Joining the call…</Text>
+    </View>
+  )
+}
+
+/**
+ * The call route. `callId` joins that call; without it the screen starts (or
+ * joins) the cluster's call. Keyed by its params so a reused route always
+ * begins at the device choices.
+ */
 export default function CallScreen() {
-  const { clusterId = '' } = useLocalSearchParams<{ clusterId: string }>()
+  const { clusterId = '', callId = '' } = useLocalSearchParams<{ clusterId: string; callId?: string }>()
   return (
     <ClusterThemeProvider clusterId={clusterId || null}>
-      <CallScreenContent />
+      <CallScreenContent key={`${clusterId}:${callId}`} clusterId={clusterId} requestedCallId={callId || null} />
     </ClusterThemeProvider>
   )
 }
 
-function CallScreenContent() {
+type Phase = 'choosing' | 'seated' | 'left'
+
+function CallScreenContent({ clusterId, requestedCallId }: { clusterId: string; requestedCallId: string | null }) {
   const t = useTheme()
-  const { clusterId = '', callId = '' } = useLocalSearchParams<{
-    clusterId: string
-    callId: string
-  }>()
+  const navigation = useNavigation()
   const auth = useAuth()
   const userId = auth.state === 'signedIn' ? auth.userId : null
   const liveKitReady = isLiveKitAvailable()
-  const tokenQuery = useCallToken(callId || null, liveKitReady)
-  const leaveCall = useLeaveCall(clusterId || null)
-  const call = useCall(callId || null)
-  const activeCall = useActiveCall(clusterId || null)
-  const participants = useCallParticipants(callId || null)
-  const leftRef = useRef(false)
-  const focusedRef = useRef(true)
+  const startCall = useStartCall(clusterId || null)
+  const joinCall = useJoinCall(clusterId || null)
+  const { mutateAsync: leave } = useLeaveCall(clusterId || null)
+  const { mutateAsync: retakeSeat } = useRetakeCallSeat(clusterId || null)
+
+  // Device choices come first; the seat is taken (and, for a new call, the
+  // cluster rung) only when the user commits on PreJoin.
+  const [phase, setPhase] = useState<Phase>('choosing')
+  const [seatCallId, setSeatCallId] = useState<string | null>(null)
+  const [choices, setChoices] = useState<PreJoinChoices>({ mic: true, camera: false })
+  const [joinError, setJoinError] = useState<string | null>(null)
+  // While LiveKit reconnects, and until the seat is taken again after it,
+  // a missing seat is expected: the old session's webhook may release it.
+  const [relinking, setRelinking] = useState(false)
+  const callId = seatCallId ?? requestedCallId
+  const call = useCall(callId)
+  const participants = useCallParticipants(seatCallId)
+  const tokenQuery = useCallToken(seatCallId, liveKitReady)
   const rateLimited =
     tokenQuery.error instanceof Error && tokenQuery.error.message === CALL_TOKEN_RATE_LIMITED
 
-  // The call screen is a stack route. back() pops it, so a later Back press
-  // or edge swipe can never resurface this route or its PreJoin for a call
-  // that already ended. Exits are one-shot: without the guard a repeated
-  // trigger (StrictMode double effects, a settling query) would pop an extra
-  // screen.
+  // The seat this screen holds, and whether it was already let go (left, or
+  // taken over by the same account on another device). Refs, because the
+  // removal listener and in-flight joins read them outside render.
+  const seatRef = useRef<string | null>(null)
+  const releasedRef = useRef(false)
+  const removedRef = useRef(false)
+  const handedOffRef = useRef(false)
+
+  const releaseSeat = useCallback(() => {
+    const id = seatRef.current
+    if (!id || releasedRef.current) return
+    releasedRef.current = true
+    void leave(id).catch(() => {})
+  }, [leave])
+
+  // Exits are one-shot so repeated triggers never pop an extra screen.
   const exitedRef = useRef(false)
-  const exitToRoom = useCallback(() => {
+  const exit = useCallback(() => {
     if (exitedRef.current) return
     exitedRef.current = true
     router.back()
   }, [])
+  // A call that was over before we joined lands on the room, wherever this
+  // screen was opened from (a push, the app-wide ring).
+  const exitToRoom = useCallback(() => {
+    if (exitedRef.current) return
+    exitedRef.current = true
+    router.dismissTo({ pathname: '/cluster/[clusterId]/room', params: { clusterId } })
+  }, [clusterId])
 
-  // Calls are audio-first on mobile: the PreJoin sheet starts the camera off
-  // and narrows the join instead of blocking it when permissions are denied.
-  const [joined, setJoined] = useState(false)
-  const [micOn, setMicOn] = useState(true)
-  const [cameraOn, setCameraOn] = useState(false)
-
-  // Single exit path for leaving deliberately: hang-up control, LiveKit
-  // disconnect, and expiry route through here. Leaving does not end the call
-  // for others; the server ends it when the last participant leaves. The
-  // screen only navigates when focused: a disconnect that fires while the
-  // app is backgrounded must release the seat without yanking navigation.
-  // Resetting joined unmounts the LiveKit session immediately (mirroring
-  // web's setInCall(false)): waiting for the roster refetch to unmount would
-  // keep the media connection alive and remote clients would keep a muted,
-  // no-network ghost tile.
-  const finishCall = useCallback(() => {
-    if (leftRef.current) return
-    leftRef.current = true
-    setJoined(false)
-    if (focusedRef.current) exitToRoom()
-    void leaveCall.mutateAsync(callId).catch(() => {})
-  }, [callId, exitToRoom, leaveCall])
-
-  function handleJoinCall(choices: PreJoinChoices) {
-    setMicOn(choices.mic)
-    setCameraOn(choices.camera)
-    setJoined(true)
-  }
-
-  // If the seat disappears under a live session (left from the room banner,
-  // or the call otherwise ended for us), drop local media instead of
-  // publishing into a call we are no longer in. The render gate unmounts the
-  // session silently (correct while not focused); the effect below additionally
-  // exits a focused screen to the room, where the banner Join path heals
-  // membership. Only acts on settled roster data: while a roster refetch is
-  // in flight the previous roster may briefly omit us (e.g. right after
-  // rejoining), which must not tear down the session.
-  const rosterSettled = participants.isSuccess && !participants.isFetching && userId !== null
-  const amParticipant = (participants.data ?? []).some((p) => p.user_id === userId)
-  const seatKept = !rosterSettled || amParticipant
+  // Removing the screen (back, edge swipe, a stack reset) releases the seat.
+  // Blur does not: an overlay or a backgrounded app keeps the call. `removed`
+  // fires after unmount, so the handler touches refs only and, as React
+  // Navigation documents, unsubscribing waits for the next microtask.
   useEffect(() => {
-    if (!joined || seatKept || !focusedRef.current) return
-    exitToRoom()
-  }, [joined, seatKept, exitToRoom])
+    const unsubscribe = navigation.addListener('removed', () => {
+      removedRef.current = true
+      releaseSeat()
+    })
+    return () => queueMicrotask(unsubscribe)
+  }, [navigation, releaseSeat])
+
+  // Ends this screen's part in the call: hang-up, LiveKit disconnect, or a
+  // failed token. Leaving only removes us; the call ends when the last person
+  // leaves. Navigation only happens while focused, so a disconnect in the
+  // background releases the seat without moving the user; the focus effect
+  // below exits once they come back.
+  const finishCall = useCallback(() => {
+    setPhase('left')
+    releaseSeat()
+    if (navigation.isFocused()) exit()
+  }, [releaseSeat, navigation, exit])
+
+  // LiveKit dropped this session because the same account joined on another
+  // device. The seat belongs to that session now, so keep it.
+  const handOff = useCallback(() => {
+    releasedRef.current = true
+    handedOffRef.current = true
+    setPhase('left')
+    if (navigation.isFocused()) exit()
+  }, [navigation, exit])
+
+  // A full reconnect is a new LiveKit session, and the old one's
+  // participant_left may have released the seat in the meantime. Take it
+  // again, bound to the new session, and wait for the roster to show it
+  // before the seat check resumes. Network errors are retried by the
+  // mutation; a seat that cannot be had ends the call for this screen. A
+  // hang-up while the retake was in flight gives the seat straight back,
+  // unless another device took it over.
+  const { refetch: refetchParticipants } = participants
+  const handleReconnected = useCallback(
+    async (sessionSid: string) => {
+      const id = seatRef.current
+      if (!id || releasedRef.current) return
+      try {
+        await retakeSeat({ callId: id, sessionSid })
+      } catch {
+        setRelinking(false)
+        finishCall()
+        return
+      }
+      if (releasedRef.current) {
+        if (!handedOffRef.current) void leave(id).catch(() => {})
+        return
+      }
+      await refetchParticipants()
+      setRelinking(false)
+    },
+    [retakeSeat, leave, refetchParticipants, finishCall],
+  )
+
+  async function handleJoin(next: PreJoinChoices) {
+    setChoices(next)
+    setJoinError(null)
+    try {
+      const id = requestedCallId ? await joinCall.mutateAsync(requestedCallId) : await startCall.mutateAsync()
+      seatRef.current = id
+      releasedRef.current = false
+      // The screen went away while the request was in flight: give the seat back.
+      if (removedRef.current) {
+        releaseSeat()
+        return
+      }
+      setSeatCallId(id)
+      setPhase('seated')
+    } catch (e) {
+      if (requestedCallId && isCallGoneError(e)) {
+        exitToRoom()
+        return
+      }
+      setJoinError(callJoinErrorMessage(e, requestedCallId === null))
+    }
+  }
 
   // Call clock: elapsed for the display, remaining against the server-side limit.
   const [now, setNow] = useState(() => Date.now())
@@ -138,196 +253,104 @@ function CallScreenContent() {
   const remaining = Number.isFinite(expires) ? Math.max(0, Math.floor((expires - now) / 1000)) : 0
   const warning = Number.isFinite(expires) && remaining <= CALL_WARNING_SECONDS
 
-  useEffect(() => {
-    if (Number.isFinite(expires) && remaining <= 0) finishCall()
-  }, [expires, remaining, finishCall])
+  // The server side can end our part too: the call ended for everyone (last
+  // one out, end_call), its time ran out, or our seat was released under a
+  // live session (left from the room banner, removed from the cluster, a ban,
+  // LiveKit reporting us gone). Only settled roster data counts; a refetch in
+  // flight may predate our seat.
+  const seated = phase === 'seated'
+  const callGone = call.isSuccess && (call.data === null || call.data.status === 'ended')
+  const expired = seated && Number.isFinite(expires) && remaining <= 0
+  const rosterSettled = participants.isSuccess && !participants.isFetching && userId !== null
+  const amParticipant = (participants.data ?? []).some((p) => p.user_id === userId)
+  const seatLost = seated && !relinking && rosterSettled && !amParticipant
+  const endedByServer = seated && (callGone || expired || seatLost)
+  const over = phase === 'left' || endedByServer
 
+  // The render gate below drops local media at once; this gives back the
+  // seat (a no-op when the server already released it) and leaves the screen.
   useEffect(() => {
-    if (tokenQuery.isSuccess && !tokenQuery.data) exitToRoom()
-  }, [tokenQuery.isSuccess, tokenQuery.data, exitToRoom])
+    if (!endedByServer) return
+    releaseSeat()
+    if (navigation.isFocused()) exit()
+  }, [endedByServer, releaseSeat, navigation, exit])
 
-  // Navigate out of a malformed route in an effect rather than during render,
-  // so the imperative navigation isn't a render-phase side effect.
-  const missingParams = !callId || !clusterId
+  // The call we were asked to join was over before we took a seat.
+  const goneBeforeJoin = phase === 'choosing' && requestedCallId !== null && callGone
   useEffect(() => {
-    if (missingParams) exitToRoom()
-  }, [missingParams, exitToRoom])
+    if (goneBeforeJoin) exitToRoom()
+  }, [goneBeforeJoin, exitToRoom])
 
-  // Safety net: room.tsx inserts the participant row before navigating here, so
-  // if the screen unmounts without finishCall (back or swipe), release the
-  // seat. Blur alone must not release: an overlay or a backgrounded app keeps
-  // the LiveKit connection and the seat.
-  // Deferred a tick so a Fast Refresh remount doesn't spuriously leave.
-  const mountedRef = useRef(false)
-  const latestRef = useRef({ leaveCall, callId })
-  useEffect(() => {
-    latestRef.current = { leaveCall, callId }
-  }, [leaveCall, callId])
-
-  // A pushed call screen is normally fresh, but a new call id can reuse the
-  // route, so a fresh call (or a return after an explicit hang-up) resets to
-  // PreJoin. A route that survives for an already-ended call (deep link)
-  // still exits straight to the room instead of offering a stale join.
-  // The single-call cache (useCall) is never invalidated, so a cached
-  // ringing/active status cannot be trusted here: liveness is revalidated
-  // with a fresh server read, and only a live call with this id keeps the
-  // screen. Failures keep the screen rather than trapping the user.
-  // Everything here keys off refs so call updates never re-fire this effect
-  // mid-call: re-running would reset the join state while connected.
-  const callStatusRef = useRef(call.data?.status)
-  const activeCallRef = useRef(activeCall)
-  const lastCallIdRef = useRef(callId)
-  useEffect(() => {
-    callStatusRef.current = call.data?.status
-    activeCallRef.current = activeCall
-  })
   useFocusEffect(
     useCallback(() => {
-      let cancelled = false
-      focusedRef.current = true
-      exitedRef.current = false
-      const freshStart = callId !== lastCallIdRef.current || leftRef.current
-      if (freshStart) {
-        // Fresh call on a reused screen, or returning after an explicit
-        // hang-up: reset to PreJoin with audio-first defaults. A fresh start
-        // must never bounce on a liveness refetch: start_call just seated us
-        // and the token/roster flows are the real guards.
-        lastCallIdRef.current = callId
-        leftRef.current = false
-        setMicOn(true)
-        setCameraOn(false)
-        setJoined(false)
-      } else if (callStatusRef.current === 'ended') {
-        exitToRoom()
-        return
-      } else {
-        // Same route revisited (deep link, or a route that survived an ended
-        // call): the single-call cache is never invalidated, so revalidate
-        // liveness against the server and exit only if the cluster no longer
-        // has this call live.
-        void activeCallRef.current.refetch().then((result) => {
-          if (cancelled || !result.isSuccess) return
-          if (!result.data || result.data.id !== latestRef.current.callId) exitToRoom()
-        })
-      }
-      return () => {
-        cancelled = true
-        focusedRef.current = false
-        // Blur keeps the media and seat alive. Release happens on hang-up,
-        // expiry, unmount, or a dead call, never on blur.
-      }
-    }, [callId, exitToRoom]),
+      if (over) exit()
+    }, [over, exit]),
   )
-  useEffect(() => {
-    mountedRef.current = true
-    return () => {
-      mountedRef.current = false
-      setTimeout(() => {
-        if (!mountedRef.current && !leftRef.current) {
-          void latestRef.current.leaveCall.mutateAsync(latestRef.current.callId).catch(() => {})
-        }
-      }, 0)
-    }
-  }, [])
 
-  if (missingParams) return null
+  // Navigate out of a malformed route in an effect rather than during render.
+  const missingParams = !clusterId
+  useEffect(() => {
+    if (missingParams) exit()
+  }, [missingParams, exit])
+
+  if (missingParams || over) return null
 
   if (!liveKitReady) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: t.background }}>
-        <TitleBar />
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12 }}>
-          <Text style={{ fontSize: 14, color: t.onSurfaceVariant, textAlign: 'center' }}>
-            Calls need the Sensorium development build. Expo Go can’t load the native WebRTC module.
-          </Text>
-          <Pressable
-            accessibilityLabel="Close"
-            accessibilityRole="button"
-            onPress={finishCall}
-            hitSlop={4}
-            style={{
-              borderWidth: 1,
-              borderColor: t.outlineVariant,
-              borderRadius: radii.pill,
-              paddingHorizontal: 20,
-              paddingVertical: 12,
-              minHeight: 48,
-              justifyContent: 'center',
-            }}
-          >
-            <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>Close</Text>
-          </Pressable>
-        </View>
+        <CloseMessage
+          message="Calls need the Sensorium development build. Expo Go can’t load the native WebRTC module."
+          onClose={exit}
+        />
       </SafeAreaView>
     )
   }
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: t.background }}>
-      {tokenQuery.isPending ? (
-        <>
-          <TitleBar />
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-            <ActivityIndicator color={t.primary} />
-            <Text style={{ fontSize: 14, color: t.onSurfaceVariant }}>Joining the call…</Text>
-          </View>
-        </>
-      ) : tokenQuery.isError || !tokenQuery.data ? (
-        <>
-          <TitleBar />
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12 }}>
-            <Text style={{ fontSize: 14, color: t.onSurfaceVariant, textAlign: 'center' }}>
-              {rateLimited
-                ? 'Joining too often. Wait a minute and try again.'
-                : 'Could not join the call. It may have ended. Try starting a new one.'}
-            </Text>
-            <Pressable
-              accessibilityLabel="Close"
-              accessibilityRole="button"
-              onPress={finishCall}
-              hitSlop={4}
-              style={{
-                borderWidth: 1,
-                borderColor: t.outlineVariant,
-                borderRadius: radii.pill,
-                paddingHorizontal: 20,
-                paddingVertical: 12,
-                minHeight: 48,
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>Close</Text>
-            </Pressable>
-          </View>
-        </>
-      ) : !joined || !seatKept ? (
+      {phase === 'choosing' ? (
         <>
           <TitleBar />
           <PreJoin
-            initialMicOn={micOn}
-            initialCameraOn={cameraOn}
-            onJoin={handleJoinCall}
-            onCancel={finishCall}
+            initialMicOn={choices.mic}
+            initialCameraOn={choices.camera}
+            onJoin={(next) => void handleJoin(next)}
+            onCancel={exit}
+            pending={startCall.isPending || joinCall.isPending}
+            error={joinError}
           />
         </>
-      ) : (
-        <Suspense
-          fallback={
-            <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-              <ActivityIndicator color={t.primary} />
-              <Text style={{ fontSize: 14, color: t.onSurfaceVariant }}>Joining the call…</Text>
-            </View>
+      ) : tokenQuery.isPending ? (
+        <>
+          <TitleBar />
+          <Joining />
+        </>
+      ) : tokenQuery.isError || !tokenQuery.data ? (
+        <CloseMessage
+          message={
+            rateLimited
+              ? 'Joining too often. Wait a minute and try again.'
+              : 'Could not join the call. It may have ended. Try starting a new one.'
           }
-        >
+          onClose={finishCall}
+        />
+      ) : (
+        <Suspense fallback={<Joining />}>
           <CallSession
             serverUrl={tokenQuery.data.url}
             token={tokenQuery.data.token}
-            micOn={micOn}
-            cameraOn={cameraOn}
+            micOn={choices.mic}
+            cameraOn={choices.camera}
             elapsed={elapsed}
             remaining={remaining}
             warning={warning}
             onDisconnected={finishCall}
+            onReplaced={handOff}
+            onReconnecting={() => setRelinking(true)}
+            onReconnected={(sessionSid) => {
+              setRelinking(true)
+              void handleReconnected(sessionSid)
+            }}
             onHangUp={finishCall}
           />
         </Suspense>

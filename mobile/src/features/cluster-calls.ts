@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { isNetworkError } from '../lib/error'
 import { requireSupabase } from '../lib/supabase'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../lib/database.types'
@@ -135,7 +136,10 @@ export function followIncomingCalls(
   }
 }
 
-/** A single call by id (for the call screen's timer / ended state). */
+/**
+ * A single call by id (for the call screen's timer / ended state). Kept fresh
+ * by the cluster channel's `calls` updates and by the call mutations.
+ */
 export function useCall(callId: string | null) {
   return useQuery({
     queryKey: ['call', callId ?? 'none'],
@@ -171,7 +175,10 @@ export function useCallParticipants(callId: string | null, enabled = true) {
 
 function invalidateCall(queryClient: ReturnType<typeof useQueryClient>, clusterId: string, callId?: string) {
   void queryClient.invalidateQueries({ queryKey: ['active-call', clusterId] })
-  if (callId) void queryClient.invalidateQueries({ queryKey: ['call-participants', callId] })
+  if (callId) {
+    void queryClient.invalidateQueries({ queryKey: ['call-participants', callId] })
+    void queryClient.invalidateQueries({ queryKey: ['call', callId] })
+  }
 }
 
 /** Start a call, or return the live one if the cluster already has it. */
@@ -207,31 +214,70 @@ export function useJoinCall(clusterId: string | null) {
   })
 }
 
-/**
- * Join from a push tap. The token function only admits open participants, so
- * this must succeed before the call screen opens. Failures are ordinary (the
- * call ended while the push sat in the shade) and route back to the room.
- */
-export async function joinCallFromPush(callId: string): Promise<boolean> {
-  try {
-    const supabase = requireSupabase()
-    const { error } = await supabase.rpc('join_call', { p_call_id: callId })
-    return error === null
-  } catch {
-    return false
+/** The call was over before the user could take a seat. */
+export function isCallGoneError(error: unknown): boolean {
+  const message = errorText(error)
+  return message.includes('call_ended') || message.includes('call_not_found')
+}
+
+/** Copy for a failed start or join on the call screen. */
+export function callJoinErrorMessage(error: unknown, starting: boolean): string {
+  const message = errorText(error)
+  if (message.includes('call_full')) return `This call is full (${MAX_CALL_PARTICIPANTS} people).`
+  if (message.includes('rate_limited')) return 'You’re starting calls too often. Wait a bit and try again.'
+  if (message.includes('cluster_archived')) return 'This cluster is archived, so calls are off.'
+  return starting ? 'Could not start the call. Try again.' : 'Could not join the call. Try again.'
+}
+
+function errorText(error: unknown): string {
+  if (error instanceof Error) return error.message.toLowerCase()
+  if (typeof error === 'object' && error !== null && 'message' in error && typeof error.message === 'string') {
+    return error.message.toLowerCase()
   }
+  return typeof error === 'string' ? error.toLowerCase() : ''
+}
+
+function leaveCallKey(clusterId: string | null) {
+  return ['leave-call', clusterId ?? 'none']
+}
+
+/**
+ * Whether any screen is still leaving a call in this cluster. Each useMutation
+ * tracks only its own calls, so this reads the shared mutation cache instead:
+ * a hang-up on the call screen must keep the room's Start and Join locked
+ * until the old call is released, or start_call would hand back the dying call.
+ */
+export function useLeavingCall(clusterId: string | null): boolean {
+  return useIsMutating({ mutationKey: leaveCallKey(clusterId) }) > 0
+}
+
+/**
+ * Takes the seat again after LiveKit reconnects and binds it to the current
+ * LiveKit session (an empty id leaves it unbound). A network error is
+ * retried with the query client's backoff, and the mutation pauses while
+ * offline; any other error means the seat cannot be had.
+ */
+export function useRetakeCallSeat(clusterId: string | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ callId, sessionSid }: { callId: string; sessionSid: string }) => {
+      const supabase = requireSupabase()
+      const { data, error } = await supabase.rpc('retake_call_seat', { p_call_id: callId, p_livekit_sid: sessionSid })
+      if (error) throw error
+      return data as string
+    },
+    retry: (failureCount, error) => failureCount < 3 && isNetworkError(error),
+    onSuccess: (callId) => {
+      if (clusterId) invalidateCall(queryClient, clusterId, callId)
+    },
+  })
 }
 
 /** Leave a call. Only the caller leaves; the call ends when the last person does. */
 export function useLeaveCall(clusterId: string | null) {
   const queryClient = useQueryClient()
   return useMutation({
-    // Shared mutation state across screens: the room must see a leave that the
-    // call screen is still performing so it cannot offer Start/Join until the
-    // previous call is fully dead. Without this, hang-up then an immediate
-    // start races: start_call returns the still-live old call, the call screen
-    // re-validates it as ended, and bounces the user back to the room.
-    mutationKey: ['leave-call', clusterId ?? 'none'],
+    mutationKey: leaveCallKey(clusterId),
     mutationFn: async (callId: string) => {
       const supabase = requireSupabase()
       const { error } = await supabase.rpc('leave_call', { p_call_id: callId })

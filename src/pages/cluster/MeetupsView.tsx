@@ -1,4 +1,4 @@
-import { Suspense, lazy, useMemo, useState } from 'react'
+import { Suspense, lazy, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { CalendarDays, Check, Clock, Loader2, Trash2, Users } from 'lucide-react'
 import { useDocumentTitle } from '../../lib/use-document-title'
@@ -7,7 +7,7 @@ import { rateLimitMessage, toErrorMessage } from '../../lib/error'
 import { MEETUP_ENABLED, MEETUP_JOIN_LEAD_MS, MEETUP_QUORUM, canJoinMeetup, formatSlotDot, formatSlotShortDot, hasEnded, hasStarted, isLive, pluralize } from '../../lib/meetup'
 import { useAuth } from '../../app/auth-context'
 import { useClusterMembers } from '../../features/matching'
-import { useActiveCall, useJoinCall, useStartCall, useLeaveCall } from '../../features/cluster-calls'
+import { useActiveCall, useJoinCall, useRetakeCallSeat, useStartCall, useLeaveCall } from '../../features/cluster-calls'
 import {
   useCancelMeetup,
   useCheckInMeetup,
@@ -136,7 +136,11 @@ function MeetupDetail({
   const startCall = useStartCall(clusterId)
   const joinCall = useJoinCall(clusterId)
   const leaveCall = useLeaveCall(clusterId)
+  const retakeSeat = useRetakeCallSeat(clusterId)
   const activeCall = useActiveCall(clusterId)
+  // The call this view last hung up on, read by a reconnect retake that
+  // settles after the hang-up.
+  const leftCallIdRef = useRef<string | null>(null)
 
   const [selected, setSelected] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -212,6 +216,7 @@ function MeetupDetail({
         // Attendance is best-effort; the call join already succeeded.
       }
       setPreJoin(false)
+      leftCallIdRef.current = null
       setCallId(resolvedId)
       setInCall(true)
     } catch (e) {
@@ -219,12 +224,46 @@ function MeetupDetail({
     }
   }
 
+  // Close the overlay first so the media connection drops at once; LiveKit's
+  // own disconnect for the same call then finds nothing left to do.
   async function handleHangUp(hangUpId: string) {
+    if (!inCall) return
+    leftCallIdRef.current = hangUpId
+    setInCall(false)
+    setCallId(null)
     try {
       await leaveCall.mutateAsync(hangUpId)
-    } finally {
-      setInCall(false)
-      setCallId(null)
+    } catch (e) {
+      setError(toErrorMessage(e, 'Could not leave the call. Try again.'))
+    }
+  }
+
+  // The same account joined from another tab or device: that session keeps the seat.
+  function handleReplaced() {
+    setInCall(false)
+    setCallId(null)
+    setError('You joined this call on another device.')
+  }
+
+  // A full LiveKit reconnect may have released the seat with the old
+  // session: take it again, bound to the new one. A hang-up while the retake
+  // was in flight gives the seat straight back.
+  async function handleReconnected(seatCallId: string, sessionSid: string) {
+    if (leftCallIdRef.current === seatCallId) return
+    try {
+      await retakeSeat.mutateAsync({ callId: seatCallId, sessionSid })
+    } catch (e) {
+      if (leftCallIdRef.current === seatCallId) return
+      await handleHangUp(seatCallId)
+      setError(toErrorMessage(e, 'You lost your place in the call. Join again.'))
+      return
+    }
+    if (leftCallIdRef.current === seatCallId) {
+      try {
+        await leaveCall.mutateAsync(seatCallId)
+      } catch (e) {
+        setError(toErrorMessage(e, 'Could not leave the call. Try again.'))
+      }
     }
   }
 
@@ -534,6 +573,8 @@ function MeetupDetail({
               startedAt={overlayStartedAt}
               expiresAt={overlayExpiresAt}
               onHangUp={() => void handleHangUp(overlayCallId)}
+              onReplaced={handleReplaced}
+              onReconnected={(sessionSid) => void handleReconnected(overlayCallId, sessionSid)}
             />
           )}
         </Suspense>

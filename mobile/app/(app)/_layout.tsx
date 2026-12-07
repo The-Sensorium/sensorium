@@ -5,7 +5,6 @@ import { useAuth } from '../../src/auth-context'
 import { goHome, goLogin } from '../../src/lib/auth-navigation'
 import { useNotificationsChannel, useUnreadCount } from '../../src/features/notifications'
 import { useActiveAccountGate } from '../../src/lib/use-active-account'
-import { joinCallFromPush } from '../../src/features/cluster-calls'
 import { onPushResponse, getLaunchPushData, syncBadgeCount, clearClusterPushNotifications } from '../../src/lib/push'
 import { pushClusterId } from '../../src/lib/push-suppress'
 import { isTabTarget, pushDataToHref, type PushData } from '../../src/lib/notification-routing'
@@ -32,7 +31,7 @@ function sanitizePushData(data: PushData): PushData {
   return out
 }
 
-async function handlePushTap(data: PushData, signedIn: boolean) {
+function handlePushTap(data: PushData, signedIn: boolean) {
   if (!signedIn) {
     goHome()
     return
@@ -40,20 +39,9 @@ async function handlePushTap(data: PushData, signedIn: boolean) {
   const clean = sanitizePushData(data)
   const clusterId = pushClusterId(clean)
   if (clusterId) void clearClusterPushNotifications(clusterId)
-  // A join push must seat the user before the call screen mints its token.
-  // A missed one (the call ended while the push sat in the shade) lands on the
-  // room instead of an error screen.
-  if (clean.kind === 'incoming_call' && clean.callId) {
-    const joined = await joinCallFromPush(clean.callId)
-    if (!joined) {
-      if (clean.clusterId) {
-        router.push({ pathname: '/cluster/[clusterId]/room', params: { clusterId: clean.clusterId } })
-      } else {
-        goHome()
-      }
-      return
-    }
-  }
+  // A call push opens the call screen, which asks for devices and then joins.
+  // A call that ended while the push sat in the shade sends the user on to
+  // the room from there.
   const target = pushDataToHref(clean)
   if (!target) {
     goHome()
@@ -83,7 +71,7 @@ export default function AppStack() {
     let disposed = false
     let unsubscribe: (() => void) | undefined
     void onPushResponse((data) => {
-      void handlePushTap(data as PushData, auth.state === 'signedIn')
+      handlePushTap(data as PushData, auth.state === 'signedIn')
     }).then((fn) => {
       if (disposed) fn()
       else unsubscribe = fn
@@ -92,7 +80,7 @@ export default function AppStack() {
     // listener above; it must be read once at startup. Wait for auth to leave
     // loading so a signed-out tap falls back to home instead of a locked room.
     void getLaunchPushData().then((data) => {
-      if (!disposed && data) void handlePushTap(data as PushData, auth.state === 'signedIn')
+      if (!disposed && data) handlePushTap(data as PushData, auth.state === 'signedIn')
     })
     return () => {
       disposed = true

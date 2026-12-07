@@ -15,6 +15,10 @@ interface PreJoinProps {
   initialCameraOn: boolean
   onJoin(choices: PreJoinChoices): void
   onCancel(): void
+  /** The start or join request is in flight. */
+  pending?: boolean
+  /** Why the last start or join failed. */
+  error?: string | null
 }
 
 /**
@@ -27,7 +31,7 @@ interface PreJoinProps {
  * a calm loader, never the Continue screen, so mounting (or remounting) the
  * sheet cannot flash the Continue content in and out.
  */
-export function PreJoin({ initialMicOn, initialCameraOn, onJoin, onCancel }: PreJoinProps) {
+export function PreJoin({ initialMicOn, initialCameraOn, onJoin, onCancel, pending = false, error = null }: PreJoinProps) {
   const t = useTheme()
   const [cameraPermission, requestCameraPermission] = useCameraPermissions()
   const [micPermission, requestMicPermission] = useMicrophonePermissions()
@@ -198,9 +202,15 @@ export function PreJoin({ initialMicOn, initialCameraOn, onJoin, onCancel }: Pre
           </Text>
         </Pressable>
       )}
+      {error ? (
+        <Text accessibilityLiveRegion="polite" style={{ fontSize: 14, lineHeight: 20, color: t.error, textAlign: 'center' }}>
+          {error}
+        </Text>
+      ) : null}
       <Pressable
         accessibilityLabel="Join call"
         onPress={() => onJoin({ mic: mic && micGranted, camera: camera && camGranted })}
+        disabled={pending}
         style={{
           backgroundColor: t.primary,
           borderRadius: radii.pill,
@@ -209,13 +219,19 @@ export function PreJoin({ initialMicOn, initialCameraOn, onJoin, onCancel }: Pre
           alignItems: 'center',
           justifyContent: 'center',
           marginTop: 8,
+          opacity: pending ? 0.6 : 1,
         }}
       >
-        <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onPrimary }}>Join call</Text>
+        {pending ? (
+          <ActivityIndicator size="small" color={t.onPrimary} />
+        ) : (
+          <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onPrimary }}>Join call</Text>
+        )}
       </Pressable>
       <Pressable
         accessibilityLabel="Cancel"
         onPress={onCancel}
+        disabled={pending}
         hitSlop={8}
         style={{ alignItems: 'center', paddingVertical: 12, minHeight: 48, justifyContent: 'center' }}
       >

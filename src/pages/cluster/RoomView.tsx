@@ -364,7 +364,7 @@ export function RoomView() {
           joined={call.joined}
           pending={call.pending}
           onJoin={() => call.requestJoin(call.call!.id)}
-          onOpen={call.openOverlay}
+          onOpen={() => void call.returnToCall()}
         />
       )}
       <IntroChecklistBanner key={clusterId} clusterId={clusterId} />
@@ -625,6 +625,8 @@ export function RoomView() {
             startedAt={call.call.created_at}
             expiresAt={call.call.expires_at}
             onHangUp={() => void call.hangUp(call.call!.id)}
+            onReplaced={call.replacedElsewhere}
+            onReconnected={(sessionSid) => void call.reclaimSeat(call.call!.id, sessionSid)}
           />
         </Suspense>
       )}

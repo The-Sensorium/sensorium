@@ -5,7 +5,7 @@ import { CalendarDotsIcon, CheckIcon, ClockIcon, TrashIcon, UsersIcon } from 'ph
 import { useAuth } from '../../../../src/auth-context'
 import { useClusterMembers } from '../../../../src/features/matching'
 import { useClusterChannel } from '../../../../src/features/realtime'
-import { useActiveCall, useJoinCall, useStartCall } from '../../../../src/features/cluster-calls'
+import { useActiveCall } from '../../../../src/features/cluster-calls'
 import {
   useCancelMeetup,
   useCheckInMeetup,
@@ -159,8 +159,6 @@ function MeetupDetail({
   const cancel = useCancelMeetup(clusterId, meetup.id)
   const checkIn = useCheckInMeetup(clusterId, meetup.id)
   const rsvp = useRsvpMeetup(clusterId, meetup.id)
-  const startCall = useStartCall(clusterId)
-  const joinCall = useJoinCall(clusterId)
   const activeCall = useActiveCall(clusterId)
 
   const [selected, setSelected] = useState<string | null>(null)
@@ -228,25 +226,21 @@ function MeetupDetail({
     setEditing(true)
   }
 
+  // The call screen asks for devices and then starts or joins the cluster's
+  // call, so no one is rung before the user commits.
   async function handleJoin() {
     setError(null)
     setJoining(true)
     try {
-      const callId = activeCall.data?.id ?? (await mutateWithRetry(() => startCall.mutateAsync()))
-      if (activeCall.data?.id) await mutateWithRetry(() => joinCall.mutateAsync(activeCall.data!.id))
-      try {
-        await checkIn.mutateAsync()
-      } catch {
-        // Attendance is best-effort; the call join already succeeded.
-      }
-      successHaptic()
-      router.push({ pathname: '/cluster/[clusterId]/call', params: { clusterId, callId } })
-    } catch (e) {
-      errorHaptic()
-      setError(toErrorMessage(e, 'Could not join the meetup. Try again.'))
+      await checkIn.mutateAsync()
+    } catch {
+      // Attendance is best-effort; the call is the point.
     } finally {
       setJoining(false)
     }
+    successHaptic()
+    const callId = activeCall.data?.id
+    router.push({ pathname: '/cluster/[clusterId]/call', params: callId ? { clusterId, callId } : { clusterId } })
   }
 
   if (row.status === 'completed') {

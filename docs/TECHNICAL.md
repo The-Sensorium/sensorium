@@ -29,7 +29,7 @@ For a quick start and the front-door overview, see the [README](../README.md).
 | Auth | Supabase Auth (email/password + Google OAuth) |
 | Storage | Supabase Storage (private buckets) |
 | Realtime | Supabase Realtime |
-| Edge Functions | Deno: `send-emails` (Resend), `send-push` (Expo), `create-call-token` (LiveKit), `revoke-apple-token` (Sign in with Apple revoke on account deletion) |
+| Edge Functions | Deno: `send-emails` (Resend), `send-push` (Expo), `create-call-token`, `livekit-webhook`, and `sync-call-rooms` (LiveKit), `revoke-apple-token` (Sign in with Apple revoke on account deletion) |
 | Calls | LiveKit (audio/video rooms per cluster) |
 | Scheduled jobs | pg_cron over database functions |
 | CLI | Supabase CLI (local stack via Docker) |
@@ -61,7 +61,7 @@ sensorium/
 ├─ supabase/
 │  ├─ config.toml         # local Supabase stack configuration
 │  ├─ migrations/         # order-dependent SQL: schema, RLS, functions, cron
-│  └─ functions/          # Edge Functions (send-emails, send-push, create-call-token, revoke-apple-token + shared)
+│  └─ functions/          # Edge Functions (send-emails, send-push, create-call-token, livekit-webhook, sync-call-rooms, revoke-apple-token + shared)
 ├─ src/
 │  ├─ app/                # router, providers, guards, auth + session-role context, layouts (AppShell, PublicLayout, ClusterLayout, ModeratorLayout, AdminLayout)
 │  ├─ pages/              # route page components
@@ -165,10 +165,12 @@ a time.
 
 Calls are audio/video rooms scoped to a cluster, backed by LiveKit, on both the web SPA and the Expo app.
 
-- **Schema (0107-0112)**: a `calls` table (one live call per cluster, `status` `ringing`/`active`/`ended`, `expires_at`) and `call_participants`. `start_call`, `join_call`, `leave_call`, and `end_call` are `security definer` RPCs that enforce active membership and the single-active-call invariant; a duration limit is enforced in `0110`, and leaving/departing a cluster cleans up memberships in `0111`.
+- **Schema (0107-0112)**: a `calls` table (one live call per cluster, `status` `ringing`/`active`/`ended`, `expires_at`) and `call_participants`. `start_call`, `join_call`, `leave_call`, and `end_call` are `security definer` RPCs that enforce active membership and the single-active-call invariant; a duration limit is enforced in `0110`, and leaving/departing a cluster cleans up memberships in `0111`. Since `0231`, `end_call` needs an open seat in the call.
 - **Tokens**: `create-call-token` (Edge Function) verifies membership and mints a short-lived LiveKit token. The client never holds the LiveKit API secret; the secret lives only in the function environment.
 - **Realtime**: `calls` / `call_participants` changes are published so the cluster's "ringing" banner and participant list update live.
-- **App-wide ringing (0212-0213)**: `start_call` writes an ephemeral `incoming_call` notification for every other active member. The push fan-out sends it on the high-importance `calls` channel with `callId`, bypassing the per-cluster push mute. These rows are excluded from `get_my_notifications` / the unread count and deleted when the call ends. Mobile follows `calls` app-wide with `useRingingCall` and shows an `IncomingCallOverlay` (ringtone + Join/Dismiss); a push tap runs `join_call` before opening the call screen. Web still rings only inside the room.
+- **Presence sync (0231)**: seats and LiveKit rooms stay in step in both directions. Inbound, LiveKit's `participant_left` webhook reaches `livekit-webhook` (verified with LiveKit's signed JWT, `verify_jwt = false`), which first asks RoomService (`GetParticipant`) whether the room already holds a newer session for that identity (a reconnect, or the same account on another device) and keeps the seat if so; otherwise it calls the service-role `release_call_seat`. A seat bound to a LiveKit session (`call_participants.livekit_sid`) is released only by that session; an unbound seat only if it was taken before the leaving session joined, so a rejoin keeps its seat (`join_call` clears the binding, because a new session follows). The last seat out ends the call. After LiveKit reports `Reconnected`, web and mobile call `retake_call_seat` with their current participant sid, which takes the seat again (a seat released while the network was down comes back) and binds it, so only that session's departure releases it. The retake retries network errors through TanStack Query's mutation retry and pauses while offline; a refused seat hangs up, and a hang-up while the retake is in flight gives the seat straight back. While the mobile app is reconnecting, a missing seat does not end its call. Returning to a call on web also goes through `join_call`. A closed tab, killed app, or lost network therefore frees its seat within LiveKit's departure timeout instead of holding it for 30 minutes. Outbound, a call that ends (any path, including the time limit and a deleted cluster or account) queues a `close_room` row in `call_room_jobs`, and a released seat queues `remove_participant` (skipped when LiveKit itself reported the leave). `sync-call-rooms` is woken through pg_net like `send-push` (`call_sync_settings`, `SENSORIUM_CALL_SYNC_SECRET`, plus the `call-room-sync` cron as the safety net) and calls LiveKit's RoomService `DeleteRoom` / `RemoveParticipant`. LiveKit refreshes tokens for connected participants, so this, not token expiry, is what enforces the time limit, `end_call`, leaving a cluster, and a ban or suspension (which now releases the account's seats) at the media plane. Removals superseded by a rejoin or a room close finish without a LiveKit call, and since `RemoveParticipant` acts on an identity, the worker first looks the identity up and skips the removal when its current session started after the job was queued.
+- **Join order**: both clients ask for microphone and camera choices before calling `start_call` / `join_call`, so nobody is rung and no seat is taken until the user commits. A session that LiveKit disconnects with `DUPLICATE_IDENTITY` (the same account joined on another tab or device) closes locally without `leave_call`, because the seat belongs to the newer session.
+- **App-wide ringing (0212-0213)**: `start_call` writes an ephemeral `incoming_call` notification for every other active member. The push fan-out sends it on the high-importance `calls` channel with `callId`, bypassing the per-cluster push mute. These rows are excluded from `get_my_notifications` / the unread count and deleted when the call ends. Mobile follows `calls` app-wide with `useRingingCall` and shows an `IncomingCallOverlay` (ringtone + Join/Dismiss); a push tap or Join opens the call screen, which asks for devices and then joins (a call that already ended lands on the room). Web still rings only inside the room.
 - **Clients**: web renders the call UI inside the cluster room (`@livekit/components-react`); mobile has a hand-built call screen (`mobile/app/(app)/cluster/[clusterId]/call.tsx`, `@livekit/react-native`).
 
 ### Cluster meetups
@@ -235,7 +237,7 @@ All schema lives in `supabase/migrations/` and is **order-dependent**. Migration
 - **Safety and self-service (0089-0093)**: queue ordering, per-user `user_mutes`, and the "My Reports" RPCs (`get_my_reports`, with target profiles).
 - **Push (0094, 0097, 0100, 0102-0105, plus 0130, 0137, 0153)**: owner-scoped `push_tokens` (single-owner enforced in `0130`), the `push_outbox` queue and fan-out trigger, per-token delivery, an immediate-wake path (`0137` single-wake), plain-chat message push fan-out (`0153`), and the pump/recovery grants.
 - **Messaging polish (0095-0096, 0098-0099, 0106, plus 0139)**: idempotent message deletion, self-likes on posts and comments, the atomic `toggle_message_reaction` RPC, and child-cluster RPC scoping (`0139`).
-- **Cluster calls (0107-0112, 0212-0213)**: the `calls` / `call_participants` schema, call RPCs, leave/end, the duration limit, membership cleanup, and service-role grants. The later pair adds the ephemeral `incoming_call` notification and app-wide ringing. See the Cluster calls subsection above.
+- **Cluster calls (0107-0112, 0212-0213, 0231)**: the `calls` / `call_participants` schema, call RPCs, leave/end, the duration limit, membership cleanup, and service-role grants. The later pair adds the ephemeral `incoming_call` notification and app-wide ringing; `0231` adds LiveKit presence sync (`release_call_seat`, `retake_call_seat`, `call_participants.livekit_sid`, `call_room_jobs`) and limits `end_call` to people in the call. See the Cluster calls subsection above.
 - **Public table grants (0113)**: the explicit grant surface for public tables.
 - **Consistent unread badge (0114)**: `get_unread_notification_count` is derived from `get_my_notifications`, so the badge always equals the number of unread rows the center shows - one consolidated entry per cluster for chat, and excluding moderation-hidden messages.
 - **Chat volume in the center (0115)**: the consolidated chat entry titles itself "N new messages" when a cluster has more than one unread message (single messages keep "X sent a message").
@@ -323,9 +325,10 @@ Server-side secrets live only in the Edge Function environments and the matching
 | `SENSORIUM_EMAIL_SECRET` | shared, per environment | email DB cron header vs edge fn check |
 | `SENSORIUM_PUSH_SECRET` | shared, per environment | push DB cron header vs edge fn check |
 | `EXPO_ACCESS_TOKEN` | edge fn env | `send-push` → Expo Push (optional but recommended) |
-| `LIVEKIT_URL` | edge fn env | `create-call-token` + returned to the client as the room URL |
-| `LIVEKIT_API_KEY` | edge fn env | `create-call-token` signing |
-| `LIVEKIT_API_SECRET` | edge fn env | `create-call-token` signing |
+| `SENSORIUM_CALL_SYNC_SECRET` | shared, per environment | call sync DB wake header vs `sync-call-rooms` check |
+| `LIVEKIT_URL` | edge fn env | `create-call-token` (returned to the client as the room URL), `livekit-webhook` and `sync-call-rooms` (RoomService) |
+| `LIVEKIT_API_KEY` | edge fn env | `create-call-token` signing, `livekit-webhook` verification, `sync-call-rooms` |
+| `LIVEKIT_API_SECRET` | edge fn env | `create-call-token` signing, `livekit-webhook` verification, `sync-call-rooms` |
 | `APPLE_TEAM_ID`, `APPLE_KEY_ID`, `APPLE_PRIVATE_KEY`, `APPLE_CLIENT_ID` | edge fn env, set by hand with `supabase secrets set` | `revoke-apple-token`: Sign in with Apple key (.p8 contents), its Key ID, the Apple Team ID, and the app bundle ID `online.thesensorium.app` |
 
 The email workflow also seeds `email_settings.app_url` (cron CTA links) per environment (`https://preview.thesensorium.online` on staging, `https://www.thesensorium.online` on production).
@@ -358,7 +361,7 @@ Six workflows validate and deploy:
 
 - **`ci.yml`** (web CI): runs on push and pull requests to `main` and `develop`, and on push to `feature/**`, `fix/**`, and `docs/**`. It skips changes that only touch markdown or `docs/**`. When it runs, it runs lint, unit tests with the v8 coverage gate, the production build (artifact uploaded), applies migrations to a throwaway local Supabase stack, runs the integration suite, and runs the blocking Playwright E2E suite.
 - **`mobile.yml`** (mobile CI): runs when `mobile/**` changes; lints, typechecks, runs `expo-doctor`, and does a production `expo export` for Android.
-- **`migrate-staging.yml`**: applies pending migrations to the **staging** Supabase project on merge/push to `develop`, then deploys `send-emails` + `send-push` + `create-call-token` + `revoke-apple-token` and sets their secrets (except the Apple ones, set by hand), points the DB crons at the staging Edge Functions, and seeds `email_settings.app_url`.
+- **`migrate-staging.yml`**: applies pending migrations to the **staging** Supabase project on merge/push to `develop`, then deploys `send-emails` + `send-push` + `create-call-token` + `revoke-apple-token` + `livekit-webhook` + `sync-call-rooms` and sets their secrets (except the Apple ones, set by hand), points the DB crons and the call sync wake at the staging Edge Functions, and seeds `email_settings.app_url`.
 - **`migrate-production.yml`**: applies the same migrations to the **production** Supabase project on merge/push to `main`, and does the same edge-function/secret/cron wiring for production.
 - **`eas-build.yml`** (manual): builds the mobile app through EAS for a chosen profile/platform; requires the `EXPO_TOKEN` secret.
 - **`android-apk-build.yml`** (manual): builds an installable release APK in CI and uploads it as an artifact; reads `EXPO_PUBLIC_*` values per environment from repository variables and restores `google-services.json` from a secret.
@@ -386,9 +389,12 @@ The migration workflows are environment-aware and expect the following repositor
 | `RESEND_API_KEY` | Resend API key for the `send-emails` edge function |
 | `SENSORIUM_EMAIL_SECRET` | shared secret between the email DB cron and the edge function |
 | `SENSORIUM_PUSH_SECRET` | shared secret between the push DB cron and the edge function |
-| `LIVEKIT_URL` | LiveKit server URL for `create-call-token` |
-| `LIVEKIT_API_KEY` | LiveKit API key for `create-call-token` |
-| `LIVEKIT_API_SECRET` | LiveKit API secret for `create-call-token` |
+| `SENSORIUM_CALL_SYNC_SECRET` | shared secret between the call sync DB wake and `sync-call-rooms` |
+| `LIVEKIT_URL` | LiveKit server URL for `create-call-token`, `livekit-webhook`, and `sync-call-rooms` |
+| `LIVEKIT_API_KEY` | LiveKit API key for the call functions (and the key LiveKit signs webhooks with) |
+| `LIVEKIT_API_SECRET` | LiveKit API secret for the call functions |
+
+The LiveKit project also needs a webhook pointing at `https://<project-ref>.supabase.co/functions/v1/livekit-webhook` (LiveKit Cloud: Settings, Webhooks), signed with the same API key, once per environment.
 
 **Mobile**
 

@@ -225,7 +225,18 @@ describe('cluster calls RLS + RPC', () => {
     expect(ended?.status).toBe('ended')
   })
 
-  it('any member can end the call, join is then rejected, and a fresh call starts after', async () => {
+  it('a member who is not in the call cannot end it', async () => {
+    const { a, b, clusterId } = await wireCluster()
+    const callId = await startCall(a, clusterId)
+
+    const { error } = await b.client.rpc('end_call', { p_call_id: callId })
+    expect(error?.message).toMatch(/not_participant/)
+
+    const { data: row } = await admin.from('calls').select('status').eq('id', callId).single()
+    expect(row?.status).toBe('ringing')
+  })
+
+  it('a participant can end the call, join is then rejected, and a fresh call starts after', async () => {
     const { a, b, clusterId } = await wireCluster()
     const callId = await startCall(a, clusterId)
     await b.client.rpc('join_call', { p_call_id: callId })
@@ -359,5 +370,222 @@ describe('cluster calls RLS + RPC', () => {
 
     const { data: callRow } = await admin.from('calls').select('status').eq('id', callId).single()
     expect(callRow?.status).toBe('ended')
+  })
+
+  describe('LiveKit presence sync', () => {
+    async function jobs(callId: string) {
+      const { data, error } = await admin
+        .from('call_room_jobs')
+        .select('action, user_id, room, status, last_error')
+        .eq('call_id', callId)
+        .order('created_at')
+      expect(error).toBeNull()
+      return data ?? []
+    }
+
+    async function seat(callId: string, userId: string) {
+      const { data } = await admin
+        .from('call_participants')
+        .select('left_at, joined_at')
+        .eq('call_id', callId)
+        .eq('user_id', userId)
+        .single()
+      return data
+    }
+
+    it('release_call_seat releases a seat taken before the LiveKit session started', async () => {
+      const { a, b, clusterId } = await wireCluster()
+      const callId = await startCall(a, clusterId)
+      await b.client.rpc('join_call', { p_call_id: callId })
+
+      const { data, error } = await admin.rpc('release_call_seat', {
+        p_call_id: callId,
+        p_user_id: b.id,
+        p_session_started_at: new Date(Date.now() + 60_000).toISOString(),
+      })
+      expect(error).toBeNull()
+      expect(data).toBe(true)
+      expect((await seat(callId, b.id))?.left_at).toBeTruthy()
+
+      // LiveKit already dropped b, so no removal is queued for b.
+      expect((await jobs(callId)).filter((j) => j.action === 'remove_participant')).toHaveLength(0)
+    })
+
+    it('release_call_seat keeps a seat retaken after that session started', async () => {
+      const { a, clusterId } = await wireCluster()
+      const callId = await startCall(a, clusterId)
+
+      const { data } = await admin.rpc('release_call_seat', {
+        p_call_id: callId,
+        p_user_id: a.id,
+        p_session_started_at: new Date(Date.now() - 60_000).toISOString(),
+      })
+      expect(data).toBe(false)
+      expect((await seat(callId, a.id))?.left_at).toBeNull()
+    })
+
+    it('release_call_seat releases a seat bound to a session only for that session', async () => {
+      const { a, b, clusterId } = await wireCluster()
+      const callId = await startCall(a, clusterId)
+      await b.client.rpc('join_call', { p_call_id: callId })
+      const { error: retakeError } = await b.client.rpc('retake_call_seat', { p_call_id: callId, p_livekit_sid: 'PA_new' })
+      expect(retakeError).toBeNull()
+
+      // The old session's departure, even with a later start time, keeps the seat.
+      const { data: kept } = await admin.rpc('release_call_seat', {
+        p_call_id: callId,
+        p_user_id: b.id,
+        p_session_started_at: new Date(Date.now() + 60_000).toISOString(),
+        p_session_sid: 'PA_old',
+      })
+      expect(kept).toBe(false)
+      expect((await seat(callId, b.id))?.left_at).toBeNull()
+
+      // The bound session's departure releases it, though the seat was retaken after it started.
+      const { data: released } = await admin.rpc('release_call_seat', {
+        p_call_id: callId,
+        p_user_id: b.id,
+        p_session_started_at: new Date(Date.now() - 60_000).toISOString(),
+        p_session_sid: 'PA_new',
+      })
+      expect(released).toBe(true)
+      expect((await seat(callId, b.id))?.left_at).toBeTruthy()
+    })
+
+    it('retake_call_seat takes a released seat again, and join_call unbinds it', async () => {
+      const { a, b, clusterId } = await wireCluster()
+      const callId = await startCall(a, clusterId)
+      await b.client.rpc('join_call', { p_call_id: callId })
+      await admin.rpc('release_call_seat', { p_call_id: callId, p_user_id: b.id, p_session_started_at: null })
+      expect((await seat(callId, b.id))?.left_at).toBeTruthy()
+
+      await b.client.rpc('retake_call_seat', { p_call_id: callId, p_livekit_sid: 'PA_b' })
+      const retaken = await admin
+        .from('call_participants')
+        .select('left_at, livekit_sid')
+        .eq('call_id', callId)
+        .eq('user_id', b.id)
+        .single()
+      expect(retaken.data?.left_at).toBeNull()
+      expect(retaken.data?.livekit_sid).toBe('PA_b')
+
+      await b.client.rpc('join_call', { p_call_id: callId })
+      const rejoined = await admin
+        .from('call_participants')
+        .select('livekit_sid')
+        .eq('call_id', callId)
+        .eq('user_id', b.id)
+        .single()
+      expect(rejoined.data?.livekit_sid).toBeNull()
+    })
+
+    it('retake_call_seat follows join_call rules', async () => {
+      const { a, b, clusterId } = await wireCluster()
+      const callId = await startCall(a, clusterId)
+      await a.client.rpc('end_call', { p_call_id: callId })
+      const { error } = await b.client.rpc('retake_call_seat', { p_call_id: callId, p_livekit_sid: 'PA_b' })
+      expect(error?.message).toContain('call_ended')
+    })
+
+    it('release_call_seat ends the call when the last seat goes and queues a room close', async () => {
+      const { a, clusterId } = await wireCluster()
+      const callId = await startCall(a, clusterId)
+
+      await admin.rpc('release_call_seat', { p_call_id: callId, p_user_id: a.id, p_session_started_at: null })
+
+      const { data: row } = await admin.from('calls').select('status').eq('id', callId).single()
+      expect(row?.status).toBe('ended')
+      const queued = await jobs(callId)
+      expect(queued.map((j) => j.action)).toEqual(['close_room'])
+      expect(queued[0]?.room).toBe(`cluster:${clusterId}:${callId}`)
+    })
+
+    it('release_call_seat is service-role only', async () => {
+      const { a, clusterId } = await wireCluster()
+      const callId = await startCall(a, clusterId)
+      const { error } = await a.client.rpc('release_call_seat', {
+        p_call_id: callId,
+        p_user_id: a.id,
+        p_session_started_at: null,
+      })
+      expect(error).not.toBeNull()
+    })
+
+    it('leave_call queues a participant removal', async () => {
+      const { a, b, clusterId } = await wireCluster()
+      const callId = await startCall(a, clusterId)
+      await b.client.rpc('join_call', { p_call_id: callId })
+      await b.client.rpc('leave_call', { p_call_id: callId })
+
+      const queued = await jobs(callId)
+      expect(queued).toHaveLength(1)
+      expect(queued[0]).toMatchObject({ action: 'remove_participant', user_id: b.id, status: 'queued' })
+    })
+
+    it('claiming skips removals a rejoin or a room close made pointless', async () => {
+      const { a, b, clusterId } = await wireCluster()
+      const callId = await startCall(a, clusterId)
+      await b.client.rpc('join_call', { p_call_id: callId })
+      await b.client.rpc('leave_call', { p_call_id: callId })
+      await b.client.rpc('join_call', { p_call_id: callId })
+
+      const { data: claimed, error } = await admin.rpc('claim_call_room_jobs', { p_limit: 100 })
+      expect(error).toBeNull()
+      expect((claimed ?? []).some((j: { user_id: string | null }) => j.user_id === b.id)).toBe(false)
+      expect((await jobs(callId))[0]).toMatchObject({ status: 'done', last_error: 'superseded' })
+
+      // Everyone leaves: the room close covers the per-person removals.
+      await b.client.rpc('leave_call', { p_call_id: callId })
+      await a.client.rpc('leave_call', { p_call_id: callId })
+      const { data: next } = await admin.rpc('claim_call_room_jobs', { p_limit: 100 })
+      const mine = (next ?? []).filter((j: { room: string }) => j.room.endsWith(callId))
+      expect(mine.map((j: { action: string }) => j.action)).toEqual(['close_room'])
+    })
+
+    it('mark_call_room_job retries a failure and gives up after five', async () => {
+      const { a, clusterId } = await wireCluster()
+      const callId = await startCall(a, clusterId)
+      await a.client.rpc('leave_call', { p_call_id: callId })
+      const { data: row } = await admin
+        .from('call_room_jobs')
+        .select('id')
+        .eq('call_id', callId)
+        .eq('action', 'close_room')
+        .single()
+
+      for (let i = 0; i < 5; i++) {
+        await admin.rpc('mark_call_room_job', { p_id: row!.id, p_status: 'failed', p_error: 'boom' })
+      }
+      const { data: after } = await admin.from('call_room_jobs').select('status, attempts').eq('id', row!.id).single()
+      expect(after).toEqual({ status: 'abandoned', attempts: 5 })
+    })
+
+    it('a suspension releases the account from live calls', async () => {
+      const { a, b, clusterId } = await wireCluster()
+      const callId = await startCall(a, clusterId)
+      await b.client.rpc('join_call', { p_call_id: callId })
+
+      const { error } = await admin.from('account_restrictions').upsert({
+        user_id: b.id,
+        status: 'suspended',
+        expires_at: new Date(Date.now() + 86_400_000).toISOString(),
+        reason: 'integration test',
+      })
+      expect(error).toBeNull()
+
+      expect((await seat(callId, b.id))?.left_at).toBeTruthy()
+      expect((await jobs(callId)).some((j) => j.action === 'remove_participant' && j.user_id === b.id)).toBe(true)
+      const { data: row } = await admin.from('calls').select('status').eq('id', callId).single()
+      expect(row?.status).not.toBe('ended')
+    })
+
+    it('ending a call through the time limit queues a room close', async () => {
+      const { a, clusterId } = await wireCluster()
+      const callId = await startCall(a, clusterId)
+      await expire(callId)
+      await admin.rpc('end_expired_calls')
+
+      expect((await jobs(callId)).map((j) => j.action)).toContain('close_room')
+    })
   })
 })

@@ -182,6 +182,7 @@ export type Database = {
           cluster_id: string
           joined_at: string
           left_at: string | null
+          livekit_sid: string | null
           user_id: string
         }
         Insert: {
@@ -189,6 +190,7 @@ export type Database = {
           cluster_id: string
           joined_at?: string
           left_at?: string | null
+          livekit_sid?: string | null
           user_id: string
         }
         Update: {
@@ -196,6 +198,7 @@ export type Database = {
           cluster_id?: string
           joined_at?: string
           left_at?: string | null
+          livekit_sid?: string | null
           user_id?: string
         }
         Relationships: [
@@ -221,6 +224,69 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      call_room_jobs: {
+        Row: {
+          action: string
+          attempts: number
+          call_id: string
+          created_at: string
+          id: string
+          last_error: string | null
+          room: string
+          status: string
+          updated_at: string
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          attempts?: number
+          call_id: string
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          room: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          attempts?: number
+          call_id?: string
+          created_at?: string
+          id?: string
+          last_error?: string | null
+          room?: string
+          status?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      call_sync_settings: {
+        Row: {
+          edge_url: string | null
+          enabled: boolean
+          id: boolean
+          secret: string | null
+          updated_at: string
+        }
+        Insert: {
+          edge_url?: string | null
+          enabled?: boolean
+          id?: boolean
+          secret?: string | null
+          updated_at?: string
+        }
+        Update: {
+          edge_url?: string | null
+          enabled?: boolean
+          id?: boolean
+          secret?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       calls: {
         Row: {
@@ -1829,16 +1895,19 @@ export type Database = {
         Row: {
           action: string
           created_at: string
+          id: number
           user_id: string
         }
         Insert: {
           action: string
           created_at?: string
+          id?: never
           user_id: string
         }
         Update: {
           action?: string
           created_at?: string
+          id?: never
           user_id?: string
         }
         Relationships: [
@@ -2442,6 +2511,12 @@ export type Database = {
         Args: { p_assignee: string; p_reason: string; p_report_id: string }
         Returns: undefined
       }
+      call_room_name: {
+        Args: { p_call_id: string; p_cluster_id: string }
+        Returns: string
+      }
+      caller_can_moderate: { Args: never; Returns: boolean }
+      caller_is_blocked_with: { Args: { p_other: string }; Returns: boolean }
       can_manage_roles: { Args: { p_user_id?: string }; Returns: boolean }
       can_moderate: { Args: { p_user_id?: string }; Returns: boolean }
       cancel_created_invitation: {
@@ -2465,6 +2540,16 @@ export type Database = {
         Returns: undefined
       }
       claim_appeal: { Args: { p_appeal_id: string }; Returns: undefined }
+      claim_call_room_jobs: {
+        Args: { p_limit?: number }
+        Returns: {
+          action: string
+          created_at: string
+          id: string
+          room: string
+          user_id: string
+        }[]
+      }
       claim_moderation_report: {
         Args: { p_report_id: string }
         Returns: undefined
@@ -3379,6 +3464,7 @@ export type Database = {
         Returns: boolean
       }
       is_active_member: { Args: { p_cluster_id: string }; Returns: boolean }
+      is_allowed_gif_url: { Args: { p_url: string }; Returns: boolean }
       is_blocked: { Args: { a: string; b: string }; Returns: boolean }
       is_mentioned: {
         Args: { p_content: string; p_display_name: string }
@@ -3518,6 +3604,10 @@ export type Database = {
         Returns: boolean
       }
       mark_all_read: { Args: never; Returns: undefined }
+      mark_call_room_job: {
+        Args: { p_error?: string; p_id: string; p_status: string }
+        Returns: undefined
+      }
       mark_cluster_read: { Args: { p_cluster_id: string }; Returns: undefined }
       mark_outbound_email: {
         Args: { p_error?: string; p_id: string; p_status: string }
@@ -3575,6 +3665,7 @@ export type Database = {
       prune_finished_outbox: { Args: never; Returns: undefined }
       prune_old_message_reads: { Args: never; Returns: undefined }
       prune_stale_notifications: { Args: never; Returns: undefined }
+      pump_call_room_jobs: { Args: never; Returns: undefined }
       pump_meetup_reminders: { Args: never; Returns: undefined }
       pump_outbound_emails: { Args: never; Returns: undefined }
       pump_push_notifications: { Args: never; Returns: undefined }
@@ -3600,8 +3691,21 @@ export type Database = {
         Returns: undefined
       }
       release_appeal: { Args: { p_appeal_id: string }; Returns: undefined }
+      release_call_seat: {
+        Args: {
+          p_call_id: string
+          p_session_sid?: string
+          p_session_started_at: string
+          p_user_id: string
+        }
+        Returns: boolean
+      }
       release_moderation_report: {
         Args: { p_report_id: string }
+        Returns: undefined
+      }
+      release_user_call_seats: {
+        Args: { p_cluster_id?: string; p_user_id: string }
         Returns: undefined
       }
       reopen_report_as_reviewing: {
@@ -3664,6 +3768,10 @@ export type Database = {
       restore_post_comment: {
         Args: { p_comment_id: string; p_reason: string; p_report_id?: string }
         Returns: undefined
+      }
+      retake_call_seat: {
+        Args: { p_call_id: string; p_livekit_sid: string }
+        Returns: string
       }
       revoke_platform_role: {
         Args: {
@@ -3780,6 +3888,7 @@ export type Database = {
         Args: { p_choice: string; p_vote_id: string }
         Returns: undefined
       }
+      wake_call_room_worker: { Args: never; Returns: undefined }
       wake_push_worker: { Args: never; Returns: undefined }
     }
     Enums: {

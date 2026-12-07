@@ -14,6 +14,8 @@
 //   LIVEKIT_URL, LIVEKIT_API_KEY, LIVEKIT_API_SECRET
 // Local: `supabase functions serve create-call-token --env-file supabase/functions/.env`
 
+import { base64UrlDecode, signJwt } from '../_shared/livekit.ts'
+
 const TOKEN_TTL_SECONDS = 600
 
 interface CallTokenContext {
@@ -28,29 +30,6 @@ interface CallTokenContext {
   display_name: string | null
 }
 
-function base64UrlEncode(bytes: Uint8Array): string {
-  let binary = ''
-  for (const b of bytes) binary += String.fromCharCode(b)
-  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
-}
-
-function base64UrlDecode(input: string): string {
-  const padded = input.replace(/-/g, '+').replace(/_/g, '/')
-  return atob(padded + '='.repeat((4 - (padded.length % 4)) % 4))
-}
-
-async function signHs256(message: string, secret: string): Promise<string> {
-  const key = await crypto.subtle.importKey(
-    'raw',
-    new TextEncoder().encode(secret),
-    { name: 'HMAC', hash: 'SHA-256' },
-    false,
-    ['sign'],
-  )
-  const sig = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(message))
-  return base64UrlEncode(new Uint8Array(sig))
-}
-
 async function mintLiveKitToken(
   room: string,
   identity: string,
@@ -59,31 +38,27 @@ async function mintLiveKitToken(
   apiSecret: string,
 ): Promise<string> {
   const now = Math.floor(Date.now() / 1000)
-  const header = base64UrlEncode(new TextEncoder().encode(JSON.stringify({ alg: 'HS256', typ: 'JWT' })))
-  const payload = base64UrlEncode(
-    new TextEncoder().encode(
-      JSON.stringify({
-        iss: apiKey,
-        sub: identity,
-        name: name ?? identity,
-        iat: now,
-        nbf: now,
-        exp: now + TOKEN_TTL_SECONDS,
-        video: {
-          roomJoin: true,
-          room,
-          canPublish: true,
-          canSubscribe: true,
-          // No screen sharing in Sensorium calls: LiveKit's ControlBar hides the
-          // screen-share control when the source isn't granted, and this blocks
-          // it at the media plane too.
-          canPublishSources: ['camera', 'microphone'],
-        },
-      }),
-    ),
+  return signJwt(
+    {
+      iss: apiKey,
+      sub: identity,
+      name: name ?? identity,
+      iat: now,
+      nbf: now,
+      exp: now + TOKEN_TTL_SECONDS,
+      video: {
+        roomJoin: true,
+        room,
+        canPublish: true,
+        canSubscribe: true,
+        // No screen sharing in Sensorium calls: LiveKit's ControlBar hides the
+        // screen-share control when the source isn't granted, and this blocks
+        // it at the media plane too.
+        canPublishSources: ['camera', 'microphone'],
+      },
+    },
+    apiSecret,
   )
-  const unsigned = `${header}.${payload}`
-  return `${unsigned}.${await signHs256(unsigned, apiSecret)}`
 }
 
 async function rpc<T>(

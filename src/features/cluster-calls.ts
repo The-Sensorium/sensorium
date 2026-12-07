@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { isNetworkError } from '../lib/error'
 import { requireSupabase } from '../lib/supabase'
 import type { Database } from '../lib/database.types'
 
@@ -92,6 +93,28 @@ export function useJoinCall(clusterId: string | null) {
       if (error) throw error
       return data as string
     },
+    onSuccess: (callId) => {
+      if (clusterId) invalidateCall(queryClient, clusterId, callId)
+    },
+  })
+}
+
+/**
+ * Takes the seat again after LiveKit reconnects and binds it to the current
+ * LiveKit session (an empty id leaves it unbound). A network error is
+ * retried with the query client's backoff, and the mutation pauses while
+ * offline; any other error means the seat cannot be had.
+ */
+export function useRetakeCallSeat(clusterId: string | null) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ callId, sessionSid }: { callId: string; sessionSid: string }) => {
+      const supabase = requireSupabase()
+      const { data, error } = await supabase.rpc('retake_call_seat', { p_call_id: callId, p_livekit_sid: sessionSid })
+      if (error) throw error
+      return data as string
+    },
+    retry: (failureCount, error) => failureCount < 3 && isNetworkError(error),
     onSuccess: (callId) => {
       if (clusterId) invalidateCall(queryClient, clusterId, callId)
     },

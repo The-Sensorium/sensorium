@@ -11,6 +11,18 @@ release) for the release ritual.
 
 ## [Unreleased]
 
+### Changed
+
+- The call screen no longer has a chat. Use the cluster room's chat instead.
+
+### Fixed
+
+- Calls no longer ring the cluster before you choose your microphone and camera. Starting or joining a call, from the room, the ring, or a notification, now shows the device choices first, and backing out there rings no one.
+- Joining a call on a second device no longer drops you from the call. The first device closes its call screen and the second keeps your place.
+- Someone whose app closes, crashes, or loses its connection mid-call now leaves the call within moments instead of showing as in it for up to 30 minutes. A call left with no one in it ends for everyone.
+- Hanging up and starting a new call right away no longer bounces you back to the room.
+- A call that briefly loses its connection keeps your place once it reconnects, instead of closing the call screen.
+
 ## [1.3.0]
 
 ### Added

@@ -431,6 +431,16 @@ verify_jwt = true
 [functions.revoke-apple-token]
 verify_jwt = true
 
+# Called by LiveKit, which signs each request with the LiveKit API secret
+# instead of a Supabase JWT, so the function verifies that signature itself.
+[functions.livekit-webhook]
+verify_jwt = false
+
+# Same pattern as send-push: woken by the database (pg_net + pg_cron) with a
+# shared-secret header, never with a user JWT.
+[functions.sync-call-rooms]
+verify_jwt = false
+
 # [edge_runtime.secrets]
 # secret_key = "env(SECRET_VALUE)"
 
