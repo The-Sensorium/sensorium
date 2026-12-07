@@ -14,7 +14,7 @@ import {
 import { type Gif } from '../../features/gifs'
 import { toErrorMessage } from '../../lib/error'
 import { errorHaptic, lightHaptic } from '../../lib/haptics'
-import { radii } from '../../lib/theme-tokens'
+import { radii, shadowShape } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
 import { useClusterOnAccent, useClusterAccentText } from '../../lib/cluster-theme'
 import { GifPicker } from './GifPicker'
@@ -421,9 +421,15 @@ export function Composer({
           style={{
             alignSelf: 'flex-start',
             backgroundColor: t.surface,
+            // The fill can match the room, so the outline and shadow set the
+            // menu apart (same as ClusterMenu).
+            borderWidth: 1,
+            borderColor: t.outlineVariant,
             borderRadius: radii.xl,
             padding: 4,
             marginBottom: 8,
+            ...shadowShape,
+            shadowColor: t.shadowColor,
           }}
         >
           <MenuRow

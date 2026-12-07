@@ -43,7 +43,7 @@ release) for the release ritual.
 
 ### Fixed
 
-- The cluster menu now has a border and shadow, so it no longer blends into the chat behind it.
+- The cluster menu and the menu above the chat message box now have a border and shadow, so they no longer blend into the chat behind them.
 - In light mode, the message box in cluster chat with the Default appearance is now white instead of the same color as the chat behind it.
 - In light mode, each question on the introductions screen now sits on its own card instead of blending into the page.
 - Sections on a member's profile now sit on raised cards, white in light mode and near-black in dark mode, instead of matching the page.
