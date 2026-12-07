@@ -601,11 +601,13 @@ export function useUpdateProfile() {
       const { error } = await supabase.from('profiles').update(patch).eq('id', userId)
       if (error) throw error
     },
+    // Returning the profile refetch keeps the mutation pending until the fresh
+    // profile is cached, so forms comparing edits against it never see the
+    // stale row between a successful save and the reload.
     onSuccess: () => {
-      if (userId) {
-        void queryClient.invalidateQueries({ queryKey: ['profile', userId] })
-        void queryClient.invalidateQueries({ queryKey: ['cluster-members'] })
-      }
+      if (!userId) return
+      void queryClient.invalidateQueries({ queryKey: ['cluster-members'] })
+      return queryClient.invalidateQueries({ queryKey: ['profile', userId] })
     },
   })
 }

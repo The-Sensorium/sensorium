@@ -11,7 +11,7 @@ import { useMyQueueStatus, useMyClusters, type MyCluster } from '../../../src/fe
 import { isPendingCreated } from '../../../src/features/created-clusters'
 import { radii } from '../../../src/lib/theme-tokens'
 import { useTheme } from '../../../src/lib/use-theme'
-import { Card, ErrorText, LoadingView, Screen } from '../../../src/components/ui'
+import { EmptyState, ErrorText, LoadingView, Screen } from '../../../src/components/ui'
 import { usePullToRefresh } from '../../../src/lib/use-pull-to-refresh'
 import { ClusterCard } from '../../../src/components/ClusterCard'
 import { useUnreadChatCounts } from '../../../src/features/notifications'
@@ -73,15 +73,11 @@ export default function ClustersScreen() {
       {clusters.isLoading ? (
         <LoadingView />
       ) : (clusters.data ?? []).length === 0 ? (
-        <Card plain>
-          <View style={{ alignItems: 'center', padding: 16 }}>
-            <UsersIcon size={24} color={t.onSurfaceVariant} />
-            <Text style={{ marginTop: 12, fontSize: 14, lineHeight: 20, textAlign: 'center', color: t.onSurfaceVariant }}>
-              No clusters yet. Join a matching mode below and you’ll be matched with{' '}
-              {CLUSTER_SIZE - 1} people.
-            </Text>
-          </View>
-        </Card>
+        <EmptyState
+          icon={UsersIcon}
+          title="You’re not in a cluster yet"
+          body={`Pick how you want to be matched below and we’ll find ${CLUSTER_SIZE - 1} people for you.`}
+        />
       ) : (
         <ClusterList items={clusters.data ?? []} unreadByCluster={unreadByCluster} />
       )}
