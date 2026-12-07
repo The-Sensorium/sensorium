@@ -48,7 +48,7 @@ The repository is organized so the frontend and backend live side by side, with 
 | `src/lib/` | Shared utilities: the typed Supabase client, modes, theme, geo/country data, image helpers, device, error handling, query retry, Turnstile, document-title/online hooks, and constants. |
 | `mobile/` | The Expo/React Native Android app. Its own router (`app/`) and mirrors of the shared feature modules (`src/features/`). Member-only; staff surfaces stay web-only. |
 | `supabase/migrations/` | The entire database schema as ordered SQL files (the single source of truth for the backend). |
-| `supabase/functions/` | Edge Functions: `send-emails` (Resend), `send-push` (Expo), and `create-call-token` (LiveKit), plus shared email templates. |
+| `supabase/functions/` | Edge Functions: `send-emails` (Resend), `send-push` (Expo), `create-call-token`, `livekit-webhook`, and `sync-call-rooms` (LiveKit), plus shared helpers and email templates. |
 | `docs/` | Product, design, and technical documentation; `docs/archive/` holds design records for shipped features. |
 | `public/` | Static assets served as-is (favicons, logo). |
 | `tests/integration/` | Backend integration suite that exercises RLS and RPC behavior against a local Supabase stack. |
@@ -112,7 +112,7 @@ There is no application server. Supabase provides every backend service, and the
 - **Storage**: private buckets for chat images and avatars. Files are served through short-lived signed URLs, never through public object URLs.
 - **Realtime**: the SPA subscribes to database changes (chat, notifications) and reacts live.
 - **Scheduled Jobs**: pg_cron runs database functions on a schedule (e.g. expiring stale signals, rebalancing membership, pumping the email outbox).
-- **Edge Functions**: stateless workers around the DB. `send-emails` and `send-push` are invoked by their cron-driven outbox pumps - and only by them, guarded by a shared secret - claim queued rows under the service-role key, and forward to Resend and Expo respectively. `create-call-token` mints short-lived LiveKit tokens for cluster calls, verifying membership before it does. The DB is the source of truth; the functions hold no state.
+- **Edge Functions**: stateless workers around the DB. `send-emails` and `send-push` are invoked by their cron-driven outbox pumps - and only by them, guarded by a shared secret - claim queued rows under the service-role key, and forward to Resend and Expo respectively. `create-call-token` mints short-lived LiveKit tokens for cluster calls, verifying membership before it does. `livekit-webhook` receives LiveKit's signed webhooks and releases the seat of anyone who dropped out of a call; `sync-call-rooms` is woken by the DB, like `send-push`, to close LiveKit rooms and remove participants when the DB ends a call or releases a seat. The DB is the source of truth; the functions hold no state.
 
 The important mental model: **security lives in the database, not in the client**. The browser is untrusted; RLS and RPC functions are the enforcement point.
 

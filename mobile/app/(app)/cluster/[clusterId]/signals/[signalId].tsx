@@ -444,7 +444,7 @@ function SignalDetailScreenContent() {
 
       <View style={{ marginTop: 16 }}>
         <Card raised>
-          <View style={{ position: 'relative' }}>
+          <View>
             {mentionOpen ? (
               <MentionSuggestions
                 options={mentionOptions}

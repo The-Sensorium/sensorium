@@ -19,7 +19,7 @@ import {
 } from '../../src/lib/onboarding-draft'
 import { defaultTimeZone } from '../../src/lib/timezones'
 import { getSignupDisplayName } from '../../src/lib/signup-name'
-import { radii } from '../../src/lib/theme-tokens'
+import { radii, shadowShape } from '../../src/lib/theme-tokens'
 import { useTheme } from '../../src/lib/use-theme'
 import { PrimaryButton, SecondaryButton } from '../../src/components/ui'
 import { BrandMark } from '../../src/components/BrandMark'
@@ -238,7 +238,7 @@ export default function OnboardingScreen() {
         </View>
 
         <View
-          style={{ marginTop: 16, backgroundColor: t.surfaceLowest, borderRadius: radii.xl, padding: 20 }}
+          style={{ marginTop: 16, backgroundColor: t.surfacePost, borderRadius: radii.xl, padding: 20, ...shadowShape, shadowColor: t.shadowColor }}
         >
           {step === 1 ? <StepProfile draft={draft} patch={patch} /> : null}
           {step === 2 ? <StepCustomization userId={userId} draft={draft} patch={patch} /> : null}

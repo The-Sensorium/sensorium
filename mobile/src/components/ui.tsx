@@ -64,9 +64,11 @@ export function AuthShell({
           <View
             style={{
               marginTop: spacing.gutter,
-              backgroundColor: t.surfaceLowest,
+              backgroundColor: t.surfacePost,
               borderRadius: radii.xl,
               padding: spacing.containerMargin,
+              ...shadowShape,
+              shadowColor: t.shadowColor,
             }}
           >
             <Text style={{ fontSize: 22, lineHeight: 28, fontWeight: '600', color: t.onSurface }}>{title}</Text>

@@ -53,6 +53,7 @@ const hooks = vi.hoisted(() => ({
   joinCall: { mutateAsync: vi.fn().mockResolvedValue('call-1'), isPending: false },
   endCall: { mutateAsync: vi.fn().mockResolvedValue(undefined), isPending: false },
   leaveCall: { mutateAsync: vi.fn().mockResolvedValue(undefined), isPending: false },
+  retakeSeat: { mutateAsync: vi.fn().mockResolvedValue('call-1'), isPending: false },
   reportMember: {
     mutateAsync: vi.fn().mockResolvedValue(undefined),
     reset: vi.fn(),
@@ -114,19 +115,29 @@ vi.mock('../../features/cluster-calls', () => ({
   useJoinCall: () => hooks.joinCall,
   useEndCall: () => hooks.endCall,
   useLeaveCall: () => hooks.leaveCall,
+  useRetakeCallSeat: () => hooks.retakeSeat,
 }))
 vi.mock('./room/CallOverlay', () => ({
   CallOverlay: ({
     callId,
     micOnJoin,
     videoOnJoin,
+    onHangUp,
+    onReplaced,
+    onReconnected,
   }: {
     callId: string
     micOnJoin: boolean
     videoOnJoin: boolean
+    onHangUp: () => void
+    onReplaced: () => void
+    onReconnected: (sessionSid: string) => void
   }) => (
     <div data-testid="call-overlay-stub" data-mic={String(micOnJoin)} data-video={String(videoOnJoin)}>
       {callId}
+      <button type="button" onClick={onHangUp}>stub hang up</button>
+      <button type="button" onClick={onReplaced}>stub replaced</button>
+      <button type="button" onClick={() => onReconnected('PA_test')}>stub reconnected</button>
     </div>
   ),
 }))
@@ -220,6 +231,7 @@ function resetHooks() {
   hooks.callParticipants = { data: [] }
   hooks.startCall = { mutateAsync: vi.fn().mockResolvedValue('call-1'), isPending: false }
   hooks.joinCall = { mutateAsync: vi.fn().mockResolvedValue('call-1'), isPending: false }
+  hooks.retakeSeat = { mutateAsync: vi.fn().mockResolvedValue('call-1'), isPending: false }
   hooks.endCall = { mutateAsync: vi.fn().mockResolvedValue(undefined), isPending: false }
   hooks.leaveCall = { mutateAsync: vi.fn().mockResolvedValue(undefined), isPending: false }
 }
@@ -886,6 +898,134 @@ describe('RoomView calls', () => {
     hooks.activeCall.data = liveCall()
     rerender(makeUi())
     expect(await screen.findByTestId('call-overlay-stub')).toHaveTextContent('call-1')
+  })
+
+  it('closes the overlay before the leave request settles, and leaves once', async () => {
+    hooks.activeCall.data = liveCall()
+    hooks.callParticipants.data = [
+      { call_id: 'call-1', user_id: 'u1', cluster_id: 'c1', joined_at: '2026-01-01T12:00:00Z', left_at: null },
+    ]
+    hooks.leaveCall = { mutateAsync: vi.fn(() => new Promise<undefined>(() => {})), isPending: false }
+    renderRoom()
+    await userEvent.click(screen.getByRole('button', { name: 'Return to call' }))
+    const hangUp = await screen.findByRole('button', { name: 'stub hang up' })
+
+    await userEvent.click(hangUp)
+    expect(screen.queryByTestId('call-overlay-stub')).not.toBeInTheDocument()
+    expect(hooks.leaveCall.mutateAsync).toHaveBeenCalledTimes(1)
+    expect(hooks.leaveCall.mutateAsync).toHaveBeenCalledWith('call-1')
+
+    // LiveKit's own disconnect for the same call arrives after the overlay closed.
+    hangUp.click()
+    expect(hooks.leaveCall.mutateAsync).toHaveBeenCalledTimes(1)
+  })
+
+  it('keeps the seat when the same account joins from another device', async () => {
+    hooks.activeCall.data = liveCall()
+    hooks.callParticipants.data = [
+      { call_id: 'call-1', user_id: 'u1', cluster_id: 'c1', joined_at: '2026-01-01T12:00:00Z', left_at: null },
+    ]
+    renderRoom()
+    await userEvent.click(screen.getByRole('button', { name: 'Return to call' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'stub replaced' }))
+
+    expect(screen.queryByTestId('call-overlay-stub')).not.toBeInTheDocument()
+    expect(hooks.leaveCall.mutateAsync).not.toHaveBeenCalled()
+    expect(screen.getByText('You joined this call on another device.')).toBeInTheDocument()
+  })
+
+  it('takes the seat again before returning to the call', async () => {
+    hooks.activeCall.data = liveCall()
+    hooks.callParticipants.data = [
+      { call_id: 'call-1', user_id: 'u1', cluster_id: 'c1', joined_at: '2026-01-01T12:00:00Z', left_at: null },
+    ]
+    renderRoom()
+    await userEvent.click(screen.getByRole('button', { name: 'Return to call' }))
+
+    expect(hooks.joinCall.mutateAsync).toHaveBeenCalledWith('call-1')
+    expect(await screen.findByTestId('call-overlay-stub')).toHaveTextContent('call-1')
+  })
+
+  it('stays out of the call when the seat cannot be taken again', async () => {
+    hooks.activeCall.data = liveCall()
+    hooks.callParticipants.data = [
+      { call_id: 'call-1', user_id: 'u1', cluster_id: 'c1', joined_at: '2026-01-01T12:00:00Z', left_at: null },
+    ]
+    hooks.joinCall = { mutateAsync: vi.fn().mockRejectedValue(new Error('call_full')), isPending: false }
+    renderRoom()
+    await userEvent.click(screen.getByRole('button', { name: 'Return to call' }))
+
+    expect(await screen.findByText('call_full')).toBeInTheDocument()
+    expect(screen.queryByTestId('call-overlay-stub')).not.toBeInTheDocument()
+  })
+
+  it('retakes the seat after LiveKit reconnects', async () => {
+    hooks.activeCall.data = liveCall()
+    hooks.callParticipants.data = [
+      { call_id: 'call-1', user_id: 'u1', cluster_id: 'c1', joined_at: '2026-01-01T12:00:00Z', left_at: null },
+    ]
+    renderRoom()
+    await userEvent.click(screen.getByRole('button', { name: 'Return to call' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'stub reconnected' }))
+
+    expect(hooks.retakeSeat.mutateAsync).toHaveBeenCalledWith({ callId: 'call-1', sessionSid: 'PA_test' })
+    expect(screen.getByTestId('call-overlay-stub')).toBeInTheDocument()
+    expect(hooks.leaveCall.mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('gives the seat back when the user hung up while it was being retaken', async () => {
+    hooks.activeCall.data = liveCall()
+    hooks.callParticipants.data = [
+      { call_id: 'call-1', user_id: 'u1', cluster_id: 'c1', joined_at: '2026-01-01T12:00:00Z', left_at: null },
+    ]
+    let resolveRetake!: (value: string) => void
+    hooks.retakeSeat.mutateAsync.mockImplementationOnce(
+      () =>
+        new Promise<string>((resolve) => {
+          resolveRetake = resolve
+        }),
+    )
+    renderRoom()
+    await userEvent.click(screen.getByRole('button', { name: 'Return to call' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'stub reconnected' }))
+    await userEvent.click(screen.getByRole('button', { name: 'stub hang up' }))
+    expect(hooks.leaveCall.mutateAsync).toHaveBeenCalledTimes(1)
+
+    resolveRetake('call-1')
+    await waitFor(() => expect(hooks.leaveCall.mutateAsync).toHaveBeenCalledTimes(2))
+    expect(hooks.leaveCall.mutateAsync).toHaveBeenLastCalledWith('call-1')
+  })
+
+  it('hangs up when the seat is lost after a reconnect', async () => {
+    hooks.activeCall.data = liveCall()
+    hooks.callParticipants.data = [
+      { call_id: 'call-1', user_id: 'u1', cluster_id: 'c1', joined_at: '2026-01-01T12:00:00Z', left_at: null },
+    ]
+    renderRoom()
+    await userEvent.click(screen.getByRole('button', { name: 'Return to call' }))
+    const reconnected = await screen.findByRole('button', { name: 'stub reconnected' })
+    hooks.retakeSeat.mutateAsync.mockRejectedValueOnce(new Error('call_full'))
+    await userEvent.click(reconnected)
+
+    await waitFor(() => expect(screen.queryByTestId('call-overlay-stub')).not.toBeInTheDocument())
+    expect(hooks.leaveCall.mutateAsync).toHaveBeenCalledWith('call-1')
+  })
+
+  it('never shows the overlay for a newer call that replaced the joined one', async () => {
+    hooks.activeCall.data = liveCall()
+    const { rerender } = renderRoom()
+    await userEvent.click(within(screen.getByRole('region', { name: 'Cluster call' })).getByRole('button', { name: 'Join' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Join call' }))
+    expect(screen.getByTestId('call-overlay-stub')).toHaveTextContent('call-1')
+
+    hooks.activeCall.data = { ...liveCall(), id: 'call-2' }
+    rerender(makeUi())
+    expect(screen.queryByTestId('call-overlay-stub')).not.toBeInTheDocument()
+
+    // Even if the old call id comes back into view, the overlay stays closed.
+    hooks.activeCall.data = liveCall()
+    rerender(makeUi())
+    expect(screen.queryByTestId('call-overlay-stub')).not.toBeInTheDocument()
   })
 
   it('closes the pre-join dialog when switching clusters', async () => {

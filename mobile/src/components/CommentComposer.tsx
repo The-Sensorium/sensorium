@@ -357,14 +357,14 @@ export function CommentComposer({
           />
         </View>
       ) : null}
+      {mentionOpen ? (
+        <MentionSuggestions
+          options={mentionOptions}
+          onSelectEveryone={insertEveryone}
+          onSelectMember={insertMention}
+        />
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-        {mentionOpen ? (
-          <MentionSuggestions
-            options={mentionOptions}
-            onSelectEveryone={insertEveryone}
-            onSelectMember={insertMention}
-          />
-        ) : null}
         <View
           style={{
             flex: 1,

@@ -17,6 +17,7 @@ const hooks = vi.hoisted(() => ({
   useJoinCall: vi.fn(),
   useStartCall: vi.fn(),
   useLeaveCall: vi.fn(),
+  useRetakeCallSeat: vi.fn(),
   useAvatarUrl: vi.fn(),
 }))
 
@@ -32,6 +33,7 @@ vi.mock('../../features/cluster-calls', () => ({
   useJoinCall: hooks.useJoinCall,
   useStartCall: hooks.useStartCall,
   useLeaveCall: hooks.useLeaveCall,
+  useRetakeCallSeat: hooks.useRetakeCallSeat,
 }))
 vi.mock('../../features/meetups', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../features/meetups')>()
@@ -61,6 +63,7 @@ function callStubs() {
   hooks.useJoinCall.mockReturnValue({ mutateAsync: vi.fn(), isPending: false })
   hooks.useStartCall.mockReturnValue({ mutateAsync: vi.fn(), isPending: false })
   hooks.useLeaveCall.mockReturnValue({ mutateAsync: vi.fn(), isPending: false })
+  hooks.useRetakeCallSeat.mockReturnValue({ mutateAsync: vi.fn(), isPending: false })
 }
 
 function votingState() {

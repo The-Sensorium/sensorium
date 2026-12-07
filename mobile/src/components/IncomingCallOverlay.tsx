@@ -6,7 +6,7 @@ import { PhoneIcon, XIcon } from 'phosphor-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Avatar } from './Avatar'
 import { useAuth } from '../auth-context'
-import { useJoinCall, useRingingCall } from '../features/cluster-calls'
+import { useRingingCall } from '../features/cluster-calls'
 import { useClusterMembers, useMyClusters } from '../features/matching'
 import { useTheme } from '../lib/use-theme'
 import { radii } from '../lib/theme-tokens'
@@ -29,7 +29,6 @@ export function IncomingCallOverlay() {
   const clusterIds = useMemo(() => (myClusters.data ?? []).map((m) => m.cluster.id), [myClusters.data])
   const ringing = useRingingCall(userId, clusterIds)
   const call = ringing.data ?? null
-  const joinCall = useJoinCall(call?.cluster_id ?? null)
   const members = useClusterMembers(call?.cluster_id ?? null, call !== null)
   const player = useAudioPlayer(RINGTONE)
   const [dismissedId, setDismissedId] = useState<string | null>(null)
@@ -90,19 +89,14 @@ export function IncomingCallOverlay() {
   if (!visible || !call) return null
 
   const label = `${caller?.display_name ?? 'A member'} is calling`
-  const joining = joinCall.isPending
-
-  async function handleJoin() {
+  // The call screen asks for devices first, then joins.
+  function handleJoin() {
     if (!call) return
-    try {
-      await joinCall.mutateAsync(call.id)
-      router.push({
-        pathname: '/cluster/[clusterId]/call',
-        params: { clusterId: call.cluster_id, callId: call.id },
-      })
-    } catch {
-      setDismissedId(call.id)
-    }
+    setDismissedId(call.id)
+    router.push({
+      pathname: '/cluster/[clusterId]/call',
+      params: { clusterId: call.cluster_id, callId: call.id },
+    })
   }
 
   return (
@@ -148,7 +142,6 @@ export function IncomingCallOverlay() {
             accessibilityRole="button"
             accessibilityLabel="Dismiss call"
             onPress={() => setDismissedId(call.id)}
-            disabled={joining}
             style={{
               flex: 1,
               minHeight: 48,
@@ -159,7 +152,6 @@ export function IncomingCallOverlay() {
               justifyContent: 'center',
               flexDirection: 'row',
               gap: 8,
-              opacity: joining ? 0.6 : 1,
             }}
           >
             <XIcon size={16} color={t.onSurface} weight="bold" />
@@ -168,8 +160,7 @@ export function IncomingCallOverlay() {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Join call"
-            onPress={() => void handleJoin()}
-            disabled={joining}
+            onPress={handleJoin}
             style={{
               flex: 1,
               minHeight: 48,
@@ -179,12 +170,11 @@ export function IncomingCallOverlay() {
               justifyContent: 'center',
               flexDirection: 'row',
               gap: 8,
-              opacity: joining ? 0.6 : 1,
             }}
           >
             <PhoneIcon size={16} color={t.onPrimary} weight="bold" />
             <Text style={{ fontSize: 14, fontWeight: '600', color: t.onPrimary }}>
-              {joining ? 'Joining…' : 'Join'}
+              Join
             </Text>
           </Pressable>
         </View>

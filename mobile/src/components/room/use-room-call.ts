@@ -2,9 +2,8 @@ import { router } from 'expo-router'
 import {
   useActiveCall,
   useCallParticipants,
-  useJoinCall,
   useLeaveCall,
-  useStartCall,
+  useLeavingCall,
 } from '../../features/cluster-calls'
 import { toErrorMessage } from '../../lib/error'
 import { errorHaptic, successHaptic } from '../../lib/haptics'
@@ -17,40 +16,26 @@ export function useRoomCall(
 ) {
   const activeCall = useActiveCall(authedClusterId)
   const callParticipants = useCallParticipants(activeCall.data?.id ?? null)
-  const startCall = useStartCall(authedClusterId)
-  const joinCall = useJoinCall(authedClusterId)
   const leaveCall = useLeaveCall(authedClusterId)
+  // True while a leave runs anywhere, including the call screen's hang-up.
+  const leaving = useLeavingCall(authedClusterId)
   const participants = callParticipants.data ?? []
 
+  // The call screen shows the device choices first and only then starts or
+  // joins, so nobody is rung and no seat is taken until the user commits.
   function openCall(callId: string) {
     router.push({ pathname: '/cluster/[clusterId]/call', params: { clusterId, callId } })
   }
 
-  async function start() {
-    if (!clusterId) return
-    if (leaveCall.isPending) return
+  function start() {
+    if (!clusterId || leaving) return
     setError(null)
-    try {
-      const callId = await startCall.mutateAsync()
-      successHaptic()
-      // Starters choose devices on the PreJoin sheet like everyone else.
-      openCall(callId)
-    } catch (e) {
-      errorHaptic()
-      setError(toErrorMessage(e, 'Could not start the call. Try again.'))
-    }
+    router.push({ pathname: '/cluster/[clusterId]/call', params: { clusterId } })
   }
 
-  async function join(callId: string) {
+  function join(callId: string) {
     setError(null)
-    try {
-      await joinCall.mutateAsync(callId)
-      successHaptic()
-      openCall(callId)
-    } catch (e) {
-      errorHaptic()
-      setError(toErrorMessage(e, 'Could not join the call. Try again.'))
-    }
+    openCall(callId)
   }
 
   async function leave(callId: string) {
@@ -68,15 +53,14 @@ export function useRoomCall(
     call: activeCall.data ?? null,
     participantCount: participants.length,
     joined: participants.some((p) => p.user_id === userId),
-    pending: startCall.isPending || joinCall.isPending || leaveCall.isPending,
-    leaving: leaveCall.isPending,
-    // Start stays hidden while a leave is in flight (shared mutation state from
-    // the call screen's hang-up): starting in that window races the pending
-    // leave and start_call hands back the not-yet-ended old call.
-    active: Boolean(activeCall.data) || leaveCall.isPending,
+    pending: leaving,
+    leaving,
+    // Start stays hidden while a leave is in flight: starting in that window
+    // races the pending leave and start_call hands back the not-yet-ended call.
+    active: Boolean(activeCall.data) || leaving,
     // While the live-call query revalidates, its data may describe a call that
-    // just ended (e.g. right after hanging up). Acting on it pushes a dead
-    // route that bounces straight back, so the banner buttons lock until fresh.
+    // just ended (e.g. right after hanging up), so the banner buttons lock
+    // until it is fresh.
     refreshing: activeCall.isFetching,
     openCall,
     start,
