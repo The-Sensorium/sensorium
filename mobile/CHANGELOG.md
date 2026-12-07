@@ -23,6 +23,7 @@ release) for the release ritual.
 ### Changed
 
 - In cluster chat, the Raise a signal, Start a call and Record Audio icons now use the same soft color as the photo and GIF buttons.
+- The introductions screen now has a Back button at the top.
 - The cluster menu now ends with Back to Home, so you can get home from any cluster screen in one tap.
 - Before you join a cluster, the Posts and Clusters tabs now say what will appear there. Posts has a Find your cluster button that takes you to matching. Notification preferences in Settings now explain that each cluster gets its own settings, with a link to find your cluster.
 - The welcome card on Home now ticks off your profile step once it has a photo, bio and status, shrinking it to a row marked Done, and highlights the step to do next. Joining a queue ticks off that step too, and the card now stays above your queue until every step is done.

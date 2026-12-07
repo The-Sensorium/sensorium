@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
+import { ArrowLeftIcon } from 'phosphor-react-native'
 import {
   useCluster,
   useMyMembership,
@@ -35,7 +36,7 @@ function IntroductionsScreenContent() {
   const t = useTheme()
   const themed = useProvidedAppearanceId() !== 'default'
   const { clusterId = '' } = useLocalSearchParams<{ clusterId: string }>()
-  useClusterBack({ pathname: '/cluster/[clusterId]/room', params: { clusterId } })
+  const goBack = useClusterBack({ pathname: '/cluster/[clusterId]/room', params: { clusterId } })
   const auth = useAuth()
   const authUserId = auth.state === 'signedIn' ? auth.userId : null
   const cluster = useCluster(clusterId || null)
@@ -65,6 +66,19 @@ function IntroductionsScreenContent() {
 
   const isEdit = (ownAnswers.data ?? []).length > 0
 
+  const backButton = (
+    <Pressable
+      onPress={goBack}
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      hitSlop={8}
+      style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingVertical: 12, minHeight: 48, paddingRight: 16, marginBottom: 12 }}
+    >
+      <ArrowLeftIcon size={18} color={t.primary} weight="bold" />
+      <Text style={{ fontSize: 15, fontWeight: '600', color: t.primary }}>Back</Text>
+    </Pressable>
+  )
+
   if (cluster.isLoading || membership.isLoading || questions.isLoading || ownAnswers.isLoading) {
     return (
       <Screen>
@@ -76,6 +90,7 @@ function IntroductionsScreenContent() {
   if (!cluster.data) {
     return (
       <Screen>
+        {backButton}
         <Card plain>
           <Text style={{ fontSize: 14, textAlign: 'center', color: t.onSurfaceVariant }}>
             This cluster isn’t available to you.
@@ -102,6 +117,7 @@ function IntroductionsScreenContent() {
 
   return (
     <Screen avoiding>
+      {backButton}
       <Text style={{ fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, color: t.primary }}>
         Introductions · {cluster.data.name}
       </Text>
