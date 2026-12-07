@@ -14,7 +14,7 @@ import {
 import { type Gif } from '../../features/gifs'
 import { toErrorMessage } from '../../lib/error'
 import { errorHaptic, lightHaptic } from '../../lib/haptics'
-import { radii } from '../../lib/theme-tokens'
+import { radii, shadowShape } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
 import { useClusterOnAccent, useClusterAccentText } from '../../lib/cluster-theme'
 import { GifPicker } from './GifPicker'
@@ -421,9 +421,15 @@ export function Composer({
           style={{
             alignSelf: 'flex-start',
             backgroundColor: t.surface,
+            // The fill can match the room, so the outline and shadow set the
+            // menu apart (same as ClusterMenu).
+            borderWidth: 1,
+            borderColor: t.outlineVariant,
             borderRadius: radii.xl,
             padding: 4,
             marginBottom: 8,
+            ...shadowShape,
+            shadowColor: t.shadowColor,
           }}
         >
           <MenuRow
@@ -434,7 +440,7 @@ export function Composer({
               onOpenSignal()
             }}
           >
-            <MegaphoneIcon size={16} color={t.onSurface} />
+            <MegaphoneIcon size={16} color={t.onSurfaceVariant} />
           </MenuRow>
           {!callActive ? (
             <MenuRow
@@ -445,7 +451,7 @@ export function Composer({
                 onStartCall()
               }}
             >
-              <PhoneIcon size={16} color={t.onSurface} />
+              <PhoneIcon size={16} color={t.onSurfaceVariant} />
             </MenuRow>
           ) : null}
           <MenuRow
@@ -456,7 +462,7 @@ export function Composer({
               setVoiceOpen(true)
             }}
           >
-            <MicrophoneIcon size={16} color={t.onSurface} />
+            <MicrophoneIcon size={16} color={t.onSurfaceVariant} />
           </MenuRow>
         </View>
       ) : null}

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Animated, Pressable, Text, View } from 'react-native'
 import { Link, router } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { BellRingingIcon, BellSlashIcon, CaretDownIcon, CaretRightIcon, DevicesIcon, FlagIcon, MoonIcon, PencilSimpleIcon, ProhibitIcon, ShieldCheckIcon, SignOutIcon, SunIcon, TrashIcon, UserGearIcon, type Icon as PhosphorIcon } from 'phosphor-react-native'
+import { BellRingingIcon, BellSlashIcon, CaretDownIcon, CaretRightIcon, DevicesIcon, FlagIcon, MoonIcon, PencilSimpleIcon, ProhibitIcon, ShieldCheckIcon, SignOutIcon, SlidersHorizontalIcon, SunIcon, TrashIcon, UserGearIcon, type Icon as PhosphorIcon } from 'phosphor-react-native'
 import { useProfile } from '../../../src/lib/use-profile'
 import { goLogin } from '../../../src/lib/auth-navigation'
 import { requireSupabase } from '../../../src/lib/supabase'
@@ -353,10 +353,25 @@ function NotificationPreferences() {
             </Pressable>
           </>
         ) : (clusters.data ?? []).length === 0 ? (
-          <View style={{ marginTop: 16, backgroundColor: t.surfaceContainer, borderRadius: radii.md, padding: 16 }}>
-            <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
-              No clusters yet. Preferences appear here once you join a cluster.
+          <View style={{ marginTop: 16, backgroundColor: t.surfaceContainer, borderRadius: radii.md, padding: 16, alignItems: 'center' }}>
+            <SlidersHorizontalIcon size={24} color={t.onSurfaceVariant} />
+            <Text
+              accessibilityRole="header"
+              style={{ marginTop: 8, fontSize: 15, lineHeight: 22, fontWeight: '600', textAlign: 'center', color: t.onSurface }}
+            >
+              Each cluster gets its own settings
             </Text>
+            <Text style={{ marginTop: 4, fontSize: 14, lineHeight: 20, textAlign: 'center', color: t.onSurfaceVariant }}>
+              Once you join one, you can pick what notifies you, like messages, mentions and meetups.
+            </Text>
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={8}
+              onPress={() => router.navigate('/clusters')}
+              style={{ marginTop: 4, paddingVertical: 8, minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text style={{ fontSize: 14, fontWeight: '600', color: t.primary }}>Find your cluster</Text>
+            </Pressable>
           </View>
         ) : (
           <View style={{ marginTop: 16, gap: 16 }}>

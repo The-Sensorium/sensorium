@@ -1,10 +1,9 @@
 import { useState } from 'react'
 import { Modal, Pressable, Text, View } from 'react-native'
 import { router, type Href } from 'expo-router'
-import { CalendarDotsIcon, ChatsIcon, GearIcon, ListIcon, MegaphoneIcon, PaletteIcon, ScalesIcon, UsersIcon } from 'phosphor-react-native'
-import { radii } from '../lib/theme-tokens'
+import { CalendarDotsIcon, ChatsIcon, GearIcon, HouseIcon, ListIcon, MegaphoneIcon, PaletteIcon, ScalesIcon, UsersIcon } from 'phosphor-react-native'
+import { radii, shadowShape } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
-import { useProvidedAppearanceId } from '../lib/cluster-theme'
 
 export type ClusterSection = 'room' | 'appearance' | 'members' | 'signals' | 'votes' | 'meetups' | 'settings'
 
@@ -38,7 +37,6 @@ export function ClusterSectionHeader({
 
 export function ClusterMenu({ clusterId, active }: { clusterId: string; active: ClusterSection }) {
   const t = useTheme()
-  const themed = useProvidedAppearanceId() !== 'default'
   const [open, setOpen] = useState(false)
 
   return (
@@ -71,10 +69,14 @@ export function ClusterMenu({ clusterId, active }: { clusterId: string; active: 
               width: 208,
               backgroundColor: t.surfaceLowest,
               borderWidth: 1,
-              borderColor: themed ? t.outlineVariant : 'transparent',
+              // Same fill as the room background, so the border and shadow
+              // are what set the menu apart (matches MemberCardMenu).
+              borderColor: t.outlineVariant,
               borderRadius: radii.xl,
               padding: 8,
               gap: 2,
+              ...shadowShape,
+              shadowColor: t.shadowColor,
             }}
           >
             {SECTIONS.map((s) => {
@@ -116,6 +118,28 @@ export function ClusterMenu({ clusterId, active }: { clusterId: string; active: 
                   </Pressable>
               )
             })}
+            <View style={{ height: 1, backgroundColor: t.outlineVariant, marginVertical: 4, marginHorizontal: 12 }} />
+            <Pressable
+              accessibilityRole="button"
+              // Sections stack above the room, so Back can take several taps;
+              // this closes all of the cluster's screens at once.
+              onPress={() => {
+                setOpen(false)
+                router.dismissTo('/home')
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                borderRadius: radii.md,
+                paddingHorizontal: 12,
+                paddingVertical: 12,
+                minHeight: 48,
+              }}
+            >
+              <HouseIcon size={16} color={t.onSurface} />
+              <Text style={{ fontSize: 14, fontWeight: '400', color: t.onSurface }}>Back to Home</Text>
+            </Pressable>
           </View>
         </Pressable>
       </Modal>

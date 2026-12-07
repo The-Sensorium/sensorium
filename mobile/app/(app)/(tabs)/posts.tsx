@@ -24,8 +24,9 @@ import { MutedHideBar, MutedPlaceholder } from '../../../src/components/MutedPla
 import { PostCard } from '../../../src/components/PostCard'
 import { radii, spacing } from '../../../src/lib/theme-tokens'
 import { useTheme } from '../../../src/lib/use-theme'
-import { Card, ErrorText, FeedSkeleton, SegmentedControl } from '../../../src/components/ui'
+import { Card, EmptyState, ErrorText, FeedSkeleton, SegmentedControl } from '../../../src/components/ui'
 import { usePullToRefresh } from '../../../src/lib/use-pull-to-refresh'
+import { CLUSTER_SIZE } from '../../../src/lib/constants'
 import { badgeLabel } from '../../../src/lib/tab-badge'
 import { buildFeedEngagement, isFeedPending, resolveFeedClusterId } from '../../../src/lib/posts-feed'
 
@@ -245,11 +246,12 @@ export default function PostsFeedScreen() {
               </Pressable>
             </Card>
           ) : !inCluster ? (
-            <Card>
-              <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', textAlign: 'center', color: t.onSurfaceVariant }}>
-                You aren’t in a cluster yet. Join a matching mode to start sharing posts.
-              </Text>
-            </Card>
+            <EmptyState
+              icon={NewspaperIcon}
+              title="Your cluster’s posts show up here"
+              body={`Photos and updates from the ${CLUSTER_SIZE - 1} people you’re matched with.`}
+              action={{ title: 'Find your cluster', href: '/clusters' }}
+            />
           ) : posts.isError || myMutes.isError ? (
             <Card>
               <Text accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20, textAlign: 'center', color: t.error }}>

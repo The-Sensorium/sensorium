@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useState, type ComponentRef, type ReactNode, type Ref, type RefObject } from 'react'
 import {
   ActivityIndicator,
   type DimensionValue,
@@ -12,7 +12,7 @@ import {
   type TextInputProps,
   type ViewStyle,
 } from 'react-native'
-import { EyeIcon, EyeSlashIcon } from 'phosphor-react-native'
+import { EyeIcon, EyeSlashIcon, type Icon as PhosphorIcon } from 'phosphor-react-native'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { KeyboardAwareScrollView, KeyboardChatScrollView, KeyboardStickyView, type KeyboardAwareScrollViewRef } from 'react-native-keyboard-controller'
 import Animated, {
@@ -26,7 +26,7 @@ import Animated, {
   type SharedValue,
 } from 'react-native-reanimated'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
-import { Link, type Href } from 'expo-router'
+import { Link, router, type Href } from 'expo-router'
 import { radii, shadowShape, spacing } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { useResolvedScheme } from '../lib/theme-choice'
@@ -99,6 +99,7 @@ export function Field({
   label: string
   required?: boolean
   error?: string | null
+  ref?: Ref<ComponentRef<typeof TextInput>>
 } & TextInputProps) {
   const t = useTheme()
   const [focused, setFocused] = useState(false)
@@ -430,6 +431,9 @@ export function Screen({
   // above the keyboard in prod only. Keep the bottom inset out of the parent
   // and own it inside the sticky footer instead.
   const { bottom } = useSafeAreaInsets()
+  // Form screens with a pinned footer: the bar rides on top of the keyboard,
+  // so the aware scroll view keeps the focused field clear of it as well.
+  const [formFooterHeight, setFormFooterHeight] = useState(0)
   const refresh = onRefresh ? (
     <RefreshControl
       refreshing={refreshing ?? false}
@@ -446,7 +450,11 @@ export function Screen({
   // scroll range past the bar - list content never rests underneath it.
   const stickyFooter = footer ? (
     <KeyboardStickyView
-      onLayout={(e) => onStickyFooterLayout?.(e.nativeEvent.layout.height)}
+      onLayout={(e) => {
+        const height = e.nativeEvent.layout.height
+        onStickyFooterLayout?.(height)
+        if (!stickyFooterHeight) setFormFooterHeight(height)
+      }}
       // Closed: bottom padding holds the bar above the gesture bar. Open:
       // the +bottom translate drops the padded bar's bottom edge behind the
       // keyboard so its content lands flush on the keyboard with no strip
@@ -483,7 +491,7 @@ export function Screen({
     ) : (
       <KeyboardAwareScrollView
         ref={scrollRef}
-        bottomOffset={16}
+        bottomOffset={16 + formFooterHeight}
         contentContainerStyle={{ padding: spacing.containerMargin, paddingBottom: 24 }}
         keyboardShouldPersistTaps="handled"
         refreshControl={refresh}
@@ -548,6 +556,49 @@ export function Card({ children, plain, raised }: { children: ReactNode; plain?:
     >
       {children}
     </View>
+  )
+}
+
+/**
+ * The shared "nothing here yet" card: an icon, an optional title, one line on
+ * what will appear, and an optional button to the next step.
+ */
+export function EmptyState({
+  icon: Icon,
+  title,
+  body,
+  action,
+}: {
+  icon: PhosphorIcon
+  title?: string
+  body: string
+  action?: { title: string; href: Href }
+}) {
+  const t = useTheme()
+  return (
+    <Card plain>
+      <View style={{ alignItems: 'center', padding: 16 }}>
+        <Icon size={28} color={t.onSurfaceVariant} />
+        {title ? (
+          <Text
+            accessibilityRole="header"
+            style={{ marginTop: 12, fontSize: 16, lineHeight: 24, fontWeight: '600', textAlign: 'center', color: t.onSurface }}
+          >
+            {title}
+          </Text>
+        ) : null}
+        <Text
+          style={{ marginTop: title ? 4 : 12, fontSize: 14, lineHeight: 20, textAlign: 'center', color: t.onSurfaceVariant }}
+        >
+          {body}
+        </Text>
+        {action ? (
+          <View style={{ marginTop: 16, alignSelf: 'stretch' }}>
+            <PrimaryButton title={action.title} onPress={() => router.navigate(action.href)} />
+          </View>
+        ) : null}
+      </View>
+    </Card>
   )
 }
 

@@ -3,7 +3,7 @@ import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Link, router, type Href } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowRightIcon, ConfettiIcon, EnvelopeOpenIcon, MoonIcon, SparkleIcon, SunIcon } from 'phosphor-react-native'
+import { ArrowRightIcon, CheckIcon, ConfettiIcon, EnvelopeOpenIcon, MoonIcon, SunIcon } from 'phosphor-react-native'
 import { useAuth } from '../../../src/auth-context'
 import { useProfile } from '../../../src/lib/use-profile'
 import { usePullToRefresh } from '../../../src/lib/use-pull-to-refresh'
@@ -21,7 +21,14 @@ import {
   useDeclineInvitation,
 } from '../../../src/features/votes'
 import { toErrorMessage } from '../../../src/lib/error'
-import { homeListError, isProfileMissingError, resolveOnboardingState, shouldShowFresh } from '../../../src/lib/home-gating'
+import {
+  getStartedStepStates,
+  homeListError,
+  isProfileMissingError,
+  isProfileSetUp,
+  resolveOnboardingState,
+  shouldShowFresh,
+} from '../../../src/lib/home-gating'
 import { modeInfo, type MatchingMode } from '../../../src/lib/modes'
 import { CLUSTER_SIZE } from '../../../src/lib/constants'
 import { isModeAvailable, waitingQueues } from '../../../src/lib/mode-availability'
@@ -43,19 +50,24 @@ function daypart(): { label: string; Icon: typeof SunIcon } {
   return { label: 'Good evening', Icon: MoonIcon }
 }
 
-const ALL_GET_STARTED_STEPS: { to: Href; title: string; desc: string; mode?: MatchingMode }[] = [
+type GetStartedStepKey = 'profile' | 'local' | 'queue'
+
+const ALL_GET_STARTED_STEPS: { key: GetStartedStepKey; to: Href; title: string; desc: string; mode?: MatchingMode }[] = [
   {
+    key: 'profile',
     to: '/settings/profile',
     title: 'Set up your profile',
     desc: 'Add a photo, bio and status so your cluster knows who you are.',
   },
   {
+    key: 'local',
     to: { pathname: '/mode/[modeId]', params: { modeId: 'local' } },
     title: 'Set your local area',
     desc: 'Pick a radius and you’ll be matched with people nearby.',
     mode: 'local',
   },
   {
+    key: 'queue',
     to: '/clusters',
     title: 'Join a queue',
     desc: 'Choose a matching mode. Clusters form when 8 people match.',
@@ -169,6 +181,15 @@ export default function HomeScreen() {
   }
 
   const firstName = profile.data?.display_name?.split(' ')[0]
+  const stepStates = getStartedStepStates(
+    GET_STARTED_STEPS.map((step) =>
+      step.key === 'profile'
+        ? isProfileSetUp(profile.data)
+        : step.key === 'local'
+          ? !!profile.data?.local_area
+          : queues.length > 0,
+    ),
+  )
   const { label: daypartLabel, Icon: DaypartIcon } = daypart()
   const inviteError =
     toErrorMessage(acceptInvite.error, '') || toErrorMessage(declineInvite.error, '') || null
@@ -192,6 +213,7 @@ export default function HomeScreen() {
     hasInvites,
     hasFormed: formed.data != null,
     hasQueues: queues.length > 0,
+    stepsDone: stepStates.every((state) => state === 'done'),
   })
   const listError = homeListError({
     clustersError: clusters.isError,
@@ -371,55 +393,76 @@ export default function HomeScreen() {
         <LoadingView />
       ) : isFresh ? (
         <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-            <SparkleIcon size={20} color={t.primary} />
-            <Text style={{ fontSize: 20, lineHeight: 28, fontWeight: '600', color: t.onSurface }}>
-              Welcome to Sensorium
-            </Text>
-          </View>
+          <Text style={{ fontSize: 20, lineHeight: 28, fontWeight: '600', color: t.onSurface }}>
+            Welcome to Sensorium
+          </Text>
           <Text style={{ marginTop: 8, fontSize: 14, lineHeight: 22, color: t.onSurfaceVariant }}>
             You’ll be matched into clusters of 8 people. Here’s how to get started.
           </Text>
           <View style={{ marginTop: 12, gap: 8 }}>
-            {GET_STARTED_STEPS.map((step, i) => (
-              <Link key={step.title} href={step.to} asChild>
+            {GET_STARTED_STEPS.map((step, i) => {
+              const state = stepStates[i]
+              return (
                 <Pressable
-                  style={{
+                  key={step.title}
+                  onPress={() => router.push(step.to)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Step ${i + 1}, ${step.title}${state === 'done' ? ', done' : ''}`}
+                  accessibilityHint={step.desc}
+                  style={({ pressed }) => ({
                     flexDirection: 'row',
                     alignItems: 'center',
                     gap: 12,
-                    backgroundColor: t.surface,
+                    backgroundColor: pressed ? t.surfaceHigh : t.surfaceContainer,
                     borderRadius: radii.md,
                     paddingVertical: 12,
                     paddingHorizontal: 16,
-                  }}
+                  })}
                 >
                   <View
                     style={{
                       width: 32,
                       height: 32,
                       borderRadius: 16,
-                      backgroundColor: t.primary,
+                      backgroundColor: state === 'next' ? t.primary : state === 'done' ? t.cardAction : 'transparent',
+                      borderWidth: state === 'upcoming' ? 1.5 : 0,
+                      borderColor: t.primary,
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}
                   >
-                    <Text style={{ fontSize: 14, fontWeight: '700', color: t.onPrimary }}>
-                      {i + 1}
-                    </Text>
+                    {state === 'done' ? (
+                      <CheckIcon size={16} color={t.primary} weight="bold" />
+                    ) : (
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: state === 'next' ? t.onPrimary : t.primary }}>
+                        {i + 1}
+                      </Text>
+                    )}
                   </View>
                   <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>
+                    <Text
+                      style={{
+                        fontSize: 14,
+                        fontWeight: state === 'done' ? '400' : '600',
+                        color: state === 'done' ? t.onSurfaceVariant : t.onSurface,
+                      }}
+                    >
                       {step.title}
                     </Text>
-                    <Text style={{ marginTop: 2, fontSize: 12, lineHeight: 18, color: t.onSurfaceVariant }}>
-                      {step.desc}
-                    </Text>
+                    {state === 'done' ? null : (
+                      <Text style={{ marginTop: 2, fontSize: 12, lineHeight: 18, color: t.onSurfaceVariant }}>
+                        {step.desc}
+                      </Text>
+                    )}
                   </View>
-                  <ArrowRightIcon size={16} color={t.primary} weight="bold" />
+                  {state === 'done' ? (
+                    <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurfaceVariant }}>Done</Text>
+                  ) : (
+                    <ArrowRightIcon size={16} color={t.primary} weight="bold" />
+                  )}
                 </Pressable>
-              </Link>
-            ))}
+              )
+            })}
           </View>
         </Card>
       ) : (

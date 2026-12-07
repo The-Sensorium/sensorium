@@ -16,7 +16,7 @@ import { useMyClusters } from '../../../src/features/matching'
 import { radii, shadowShape, spacing } from '../../../src/lib/theme-tokens'
 import { toErrorMessage } from '../../../src/lib/error'
 import { useTheme } from '../../../src/lib/use-theme'
-import { Card, ErrorText, IconButton, LoadingView, SegmentedControl } from '../../../src/components/ui'
+import { Card, EmptyState, ErrorText, IconButton, LoadingView, SegmentedControl } from '../../../src/components/ui'
 import { usePullToRefresh } from '../../../src/lib/use-pull-to-refresh'
 import {
   Dimensions,
@@ -202,23 +202,9 @@ export default function NotificationsScreen() {
               </View>
             </Card>
           ) : items.length > 0 && visible.length === 0 ? (
-            <Card plain>
-              <View style={{ alignItems: 'center', padding: 16 }}>
-                <BellIcon size={28} color={t.onSurfaceVariant} />
-                <Text style={{ marginTop: 12, fontSize: 14, lineHeight: 20, textAlign: 'center', color: t.onSurfaceVariant }}>
-                  Nothing unread right now.
-                </Text>
-              </View>
-            </Card>
+            <EmptyState icon={BellIcon} body="Nothing unread right now." />
           ) : (
-            <Card plain>
-              <View style={{ alignItems: 'center', padding: 16 }}>
-                <BellIcon size={28} color={t.onSurfaceVariant} />
-                <Text style={{ marginTop: 12, fontSize: 14, lineHeight: 20, textAlign: 'center', color: t.onSurfaceVariant }}>
-                  No notifications yet. Activity from your clusters will show up here.
-                </Text>
-              </View>
-            </Card>
+            <EmptyState icon={BellIcon} body="No notifications yet. Activity from your clusters will show up here." />
           )
         }
         style={{ flex: 1 }}

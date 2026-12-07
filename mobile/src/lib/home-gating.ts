@@ -46,6 +46,8 @@ export function shouldShowFresh(input: {
   hasInvites: boolean
   hasFormed: boolean
   hasQueues: boolean
+  /** Every get-started step is done. */
+  stepsDone: boolean
 }): boolean {
   return (
     !input.loading &&
@@ -53,6 +55,25 @@ export function shouldShowFresh(input: {
     !input.hasClusters &&
     !input.hasInvites &&
     !input.hasFormed &&
-    !input.hasQueues
+    // A queued member keeps the steps until they finish the rest, so joining
+    // a queue first never hides an unfinished profile step.
+    (!input.hasQueues || !input.stepsDone)
   )
+}
+
+const filled = (value: string | null | undefined) => (value ?? '').trim().length > 0
+
+/** The welcome card's profile step: a photo, a bio and a status are all set. */
+export function isProfileSetUp(
+  profile: { avatar_url: string | null; bio: string | null; current_status: string | null } | null | undefined,
+): boolean {
+  return !!profile && filled(profile.avatar_url) && filled(profile.bio) && filled(profile.current_status)
+}
+
+export type GetStartedStepState = 'done' | 'next' | 'upcoming'
+
+/** Marks finished steps done and the first unfinished one as the next step. */
+export function getStartedStepStates(done: readonly boolean[]): GetStartedStepState[] {
+  const next = done.indexOf(false)
+  return done.map((isDone, i) => (isDone ? 'done' : i === next ? 'next' : 'upcoming'))
 }

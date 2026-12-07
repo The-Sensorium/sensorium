@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Text, View } from 'react-native'
+import { Pressable, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
+import { ArrowLeftIcon, CheckIcon } from 'phosphor-react-native'
 import {
   useCluster,
   useMyMembership,
@@ -9,7 +10,7 @@ import {
 } from '../../../../src/features/introductions'
 import { useMemberIntroAnswers } from '../../../../src/features/cluster'
 import { useAuth } from '../../../../src/auth-context'
-import { radii } from '../../../../src/lib/theme-tokens'
+import { radii, shadowShape } from '../../../../src/lib/theme-tokens'
 import { useTheme } from '../../../../src/lib/use-theme'
 import { useProvidedAppearanceId } from '../../../../src/lib/cluster-theme'
 import { ClusterThemeProvider } from '../../../../src/lib/cluster-theme'
@@ -35,7 +36,7 @@ function IntroductionsScreenContent() {
   const t = useTheme()
   const themed = useProvidedAppearanceId() !== 'default'
   const { clusterId = '' } = useLocalSearchParams<{ clusterId: string }>()
-  useClusterBack({ pathname: '/cluster/[clusterId]/room', params: { clusterId } })
+  const goBack = useClusterBack({ pathname: '/cluster/[clusterId]/room', params: { clusterId } })
   const auth = useAuth()
   const authUserId = auth.state === 'signedIn' ? auth.userId : null
   const cluster = useCluster(clusterId || null)
@@ -65,6 +66,19 @@ function IntroductionsScreenContent() {
 
   const isEdit = (ownAnswers.data ?? []).length > 0
 
+  const backButton = (
+    <Pressable
+      onPress={goBack}
+      accessibilityRole="button"
+      accessibilityLabel="Back"
+      hitSlop={8}
+      style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 6, paddingVertical: 12, minHeight: 48, paddingRight: 16, marginBottom: 12 }}
+    >
+      <ArrowLeftIcon size={18} color={t.primary} weight="bold" />
+      <Text style={{ fontSize: 15, fontWeight: '600', color: t.primary }}>Back</Text>
+    </Pressable>
+  )
+
   if (cluster.isLoading || membership.isLoading || questions.isLoading || ownAnswers.isLoading) {
     return (
       <Screen>
@@ -76,6 +90,7 @@ function IntroductionsScreenContent() {
   if (!cluster.data) {
     return (
       <Screen>
+        {backButton}
         <Card plain>
           <Text style={{ fontSize: 14, textAlign: 'center', color: t.onSurfaceVariant }}>
             This cluster isn’t available to you.
@@ -85,9 +100,9 @@ function IntroductionsScreenContent() {
     )
   }
 
-  const allAnswered =
-    (questions.data?.length ?? 0) > 0 &&
-    (questions.data ?? []).every((q) => (answers[q.id] ?? '').trim().length > 0)
+  const questionCount = questions.data?.length ?? 0
+  const answeredCount = (questions.data ?? []).filter((q) => (answers[q.id] ?? '').trim().length > 0).length
+  const allAnswered = questionCount > 0 && answeredCount === questionCount
 
   async function handleSubmit() {
     if (!allAnswered || !clusterId) return
@@ -100,25 +115,50 @@ function IntroductionsScreenContent() {
     }
   }
 
-  return (
-    <Screen avoiding>
-      <Text style={{ fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, color: t.primary }}>
-        Introductions · {cluster.data.name}
+  const saveBar = (
+    <View>
+      {error ? (
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ fontSize: 14, color: t.error, marginBottom: 8 }}>{error}</Text>
+      ) : null}
+      <Text style={{ marginBottom: 8, fontSize: 12, textAlign: 'center', color: t.onSurfaceVariant }}>
+        {answeredCount} of {questionCount} answered
       </Text>
-      <Text style={{ marginTop: 4, marginBottom: 16, fontSize: 24, lineHeight: 30, fontWeight: '600', color: t.onSurface }}>
+      <PrimaryButton
+        title={isEdit ? 'Save changes' : 'Save introductions'}
+        loadingTitle="Saving…"
+        loading={submit.isPending}
+        disabled={!allAnswered}
+        quietDisabled
+        onPress={() => void handleSubmit()}
+      />
+    </View>
+  )
+
+  return (
+    <Screen avoiding footer={saveBar}>
+      {backButton}
+      <Text accessibilityRole="header" style={{ fontSize: 24, lineHeight: 30, fontWeight: '600', color: t.onSurface }}>
         {isEdit ? 'Edit your introductions' : 'Tell your cluster who you are'}
+      </Text>
+      <Text style={{ marginTop: 6, marginBottom: 20, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
+        Your answers show on your profile in your cluster{' '}
+        <Text style={{ fontWeight: '700', color: t.primary }}>{cluster.data.name}</Text>. Answer all {questionCount} to finish.
       </Text>
 
       {(questions.data ?? []).map((q, i) => (
         <View
           key={q.id}
           style={{
-            backgroundColor: themed ? t.surface : t.surfaceLowest,
+            // Lifted like a raised Card: surfaceLowest matches the light page
+            // background, so the questions blended into it.
+            backgroundColor: themed ? t.surface : t.surfacePost,
             borderWidth: 1,
             borderColor: themed ? t.outlineVariant : 'transparent',
             borderRadius: radii.xl,
             padding: 20,
             marginBottom: 16,
+            ...shadowShape,
+            shadowColor: t.shadowColor,
           }}
         >
           <Text
@@ -133,6 +173,7 @@ function IntroductionsScreenContent() {
           <View style={{ marginTop: 12 }}>
             <Field
               label=""
+              accessibilityLabel={q.prompt}
               value={answers[q.id] ?? ''}
               onChangeText={(v) => {
                 touchedRef.current = true
@@ -146,24 +187,14 @@ function IntroductionsScreenContent() {
               style={{ minHeight: 88, textAlignVertical: 'top' }}
             />
           </View>
-          <Text style={{ fontSize: 12, color: (answers[q.id] ?? '').trim() ? t.onSurfaceVariant : t.error }}>
-            {(answers[q.id] ?? '').trim() ? 'Answered' : 'Required'}
-          </Text>
+          {(answers[q.id] ?? '').trim() ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <CheckIcon size={12} color={t.onSurfaceVariant} weight="bold" />
+              <Text style={{ fontSize: 12, color: t.onSurfaceVariant }}>Answered</Text>
+            </View>
+          ) : null}
         </View>
       ))}
-
-      {error ? (
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ fontSize: 14, color: t.error, marginBottom: 16 }}>{error}</Text>
-      ) : null}
-
-      <PrimaryButton
-        title={isEdit ? 'Save changes' : 'Save introductions'}
-        loadingTitle="Saving…"
-        loading={submit.isPending}
-        disabled={!allAnswered}
-        quietDisabled
-        onPress={() => void handleSubmit()}
-      />
     </Screen>
   )
 }
