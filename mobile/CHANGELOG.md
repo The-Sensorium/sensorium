@@ -11,6 +11,8 @@ release) for the release ritual.
 
 ## [Unreleased]
 
+## [1.3.0]
+
 ### Added
 
 - On iPhone, you can now sign in or create an account with Sign in with Apple. If Apple shares your name, onboarding fills in your display name for you. Sensorium needs an email address, so an Apple Account that doesn't share one (some accounts created with a phone number) is asked to continue with Google or email instead. Deleting an account that uses Sign in with Apple asks you to confirm with Apple once, which disconnects Sensorium from your Apple ID.
