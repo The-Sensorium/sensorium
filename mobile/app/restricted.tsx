@@ -9,7 +9,7 @@ import { useMyAppeal } from '../src/features/appeals'
 import { useActiveAccountGate } from '../src/lib/use-active-account'
 import { useMyAccess } from '../src/features/access'
 import { useDeleteAccount } from '../src/features/moderation'
-import { radii, spacing, withAlpha } from '../src/lib/theme-tokens'
+import { radii, shadowShape, spacing, withAlpha } from '../src/lib/theme-tokens'
 import { useTheme } from '../src/lib/use-theme'
 import { PrimaryButton } from '../src/components/ui'
 import { ConfirmDialog } from '../src/components/ConfirmDialog'
@@ -82,7 +82,7 @@ export default function RestrictedScreen() {
           <BrandMark size={38} />
           <BrandWordmark size={18} />
         </View>
-        <View style={{ backgroundColor: t.surfaceLowest, borderRadius: radii.xl, padding: 32, alignItems: 'center' }}>
+        <View style={{ backgroundColor: t.surfacePost, borderRadius: radii.xl, padding: 32, alignItems: 'center', ...shadowShape, shadowColor: t.shadowColor }}>
           <View
             style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: withAlpha(t.errorContainer, 0.4), alignItems: 'center', justifyContent: 'center' }}
           >

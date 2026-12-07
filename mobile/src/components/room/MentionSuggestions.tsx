@@ -2,7 +2,7 @@ import { FlatList, Pressable, Text, View } from 'react-native'
 import { UsersIcon } from 'phosphor-react-native'
 import { Avatar } from '../Avatar'
 import type { MentionMember } from '../../features/mentions'
-import { radii } from '../../lib/theme-tokens'
+import { radii, shadowShape } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
 
 export type MentionOption =
@@ -35,7 +35,11 @@ export function MentionSuggestions({
         marginBottom: 8,
         maxHeight: 216,
         backgroundColor: t.surface,
+        borderWidth: 1,
+        borderColor: t.outlineVariant,
         borderRadius: radii.xl,
+        ...shadowShape,
+        shadowColor: t.shadowColor,
       }}
     >
       <FlatList
