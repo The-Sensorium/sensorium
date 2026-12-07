@@ -41,6 +41,8 @@ release) for the release ritual.
 
 ### Fixed
 
+- In light mode, each question on the introductions screen now sits on its own card instead of blending into the page.
+- Sections on a member's profile now sit on raised cards, white in light mode and near-black in dark mode, instead of matching the page.
 - Reactions in a busy cluster chat no longer go missing. The chat now loads reactions for the messages on screen, and loading earlier messages brings in their reactions too.
 - On iPhone, signing in or creating an account with email and password now shows the human verification check. Before, it opened a blank Cloudflare page in Safari and the sign-in never finished.
 - On iPhone, the human verification sheet and the country and time zone pickers no longer slide under the status bar at the top of the screen.

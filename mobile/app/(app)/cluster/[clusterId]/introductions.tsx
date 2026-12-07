@@ -9,7 +9,7 @@ import {
 } from '../../../../src/features/introductions'
 import { useMemberIntroAnswers } from '../../../../src/features/cluster'
 import { useAuth } from '../../../../src/auth-context'
-import { radii } from '../../../../src/lib/theme-tokens'
+import { radii, shadowShape } from '../../../../src/lib/theme-tokens'
 import { useTheme } from '../../../../src/lib/use-theme'
 import { useProvidedAppearanceId } from '../../../../src/lib/cluster-theme'
 import { ClusterThemeProvider } from '../../../../src/lib/cluster-theme'
@@ -113,12 +113,16 @@ function IntroductionsScreenContent() {
         <View
           key={q.id}
           style={{
-            backgroundColor: themed ? t.surface : t.surfaceLowest,
+            // Lifted like a raised Card: surfaceLowest matches the light page
+            // background, so the questions blended into it.
+            backgroundColor: themed ? t.surface : t.surfacePost,
             borderWidth: 1,
             borderColor: themed ? t.outlineVariant : 'transparent',
             borderRadius: radii.xl,
             padding: 20,
             marginBottom: 16,
+            ...shadowShape,
+            shadowColor: t.shadowColor,
           }}
         >
           <Text
