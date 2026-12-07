@@ -29,7 +29,7 @@ import { type Gif } from '../../features/gifs'
 import { replyPreviewForMessage, useSendVoiceNote, type VoiceDraft } from '../../features/voice-notes'
 import { MessageItem } from './room/MessageItem'
 import { MessageInfoModal } from './room/MessageInfoModal'
-import { notSeenByMembers, seenByMembers } from './room/seen-by'
+import { notSeenByMembers, readReceiptsExpired, seenByMembers } from './room/seen-by'
 import { RaiseSignalModal } from './room/RaiseSignalModal'
 import { CallBanner } from './room/CallBanner'
 const CallOverlay = lazy(() => import('./room/CallOverlay').then((m) => ({ default: m.CallOverlay })))
@@ -589,6 +589,7 @@ export function RoomView() {
         clusterId={clusterId}
         seen={infoSeen}
         notSeen={infoNotSeen}
+        receiptsExpired={infoMessage ? readReceiptsExpired(infoMessage.created_at) : false}
       />
 
       {reportFor && (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { notSeenByMembers, seenByMembers } from './seen-by'
+import { notSeenByMembers, readReceiptsExpired, seenByMembers } from './seen-by'
 
 const message = { created_at: '2026-01-01T10:00:00Z', author_id: 'a1' }
 
@@ -61,5 +61,19 @@ describe('notSeenByMembers', () => {
 
   it('has no read time for members who have not seen it', () => {
     expect(notSeenByMembers(message, members, readIds).every((m) => m.read_at === null)).toBe(true)
+  })
+})
+
+describe('readReceiptsExpired', () => {
+  const day = 24 * 60 * 60 * 1000
+  const now = Date.parse('2026-06-01T00:00:00Z')
+
+  it('keeps receipts for messages younger than 90 days', () => {
+    expect(readReceiptsExpired(new Date(now - 89 * day).toISOString(), now)).toBe(false)
+  })
+
+  it('treats messages 90 days or older as past the receipt window', () => {
+    expect(readReceiptsExpired(new Date(now - 90 * day).toISOString(), now)).toBe(true)
+    expect(readReceiptsExpired(new Date(now - 200 * day).toISOString(), now)).toBe(true)
   })
 })

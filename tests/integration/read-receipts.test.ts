@@ -162,6 +162,86 @@ describe('read receipts', () => {
     expect(second![0].read_at).toBe(frozenReadAt)
   })
 
+  it('prune_old_message_reads drops receipts older than 90 days and does not re-create them', async () => {
+    const a = await member('rr-prune-a')
+    const b = await member('rr-prune-b')
+    const clusterId = await createCluster(admin, {
+      memberIds: [a.id, b.id],
+      status: 'active',
+    })
+    clusterIds.push(clusterId)
+
+    const { data: oldId } = await a.client.rpc('send_message', {
+      p_cluster_id: clusterId,
+      p_content: 'old news',
+    })
+    const { data: recentId } = await a.client.rpc('send_message', {
+      p_cluster_id: clusterId,
+      p_content: 'fresh news',
+    })
+    await b.client.rpc('mark_cluster_read', { p_cluster_id: clusterId })
+
+    const oldDate = new Date(Date.now() - 91 * 24 * 60 * 60 * 1000).toISOString()
+    const { error: ageErr } = await admin
+      .from('message_reads')
+      .update({ read_at: oldDate })
+      .eq('message_id', oldId!)
+      .eq('user_id', b.id)
+    expect(ageErr).toBeNull()
+
+    const { error } = await admin.rpc('prune_old_message_reads')
+    expect(error).toBeNull()
+
+    const remaining = async () => {
+      const { data } = await admin
+        .from('message_reads')
+        .select('message_id')
+        .in('message_id', [oldId!, recentId!])
+      return (data ?? []).map((r) => r.message_id)
+    }
+    expect(await remaining()).toEqual([recentId])
+
+    // Reading again only covers messages past the watermark, so the pruned
+    // receipt stays gone.
+    await b.client.rpc('mark_cluster_read', { p_cluster_id: clusterId })
+    await b.client.rpc('mark_all_read')
+    expect(await remaining()).toEqual([recentId])
+  })
+
+  it('prune_old_message_reads keeps a recent read of an old message', async () => {
+    const a = await member('rr-late-a')
+    const b = await member('rr-late-b')
+    const clusterId = await createCluster(admin, {
+      memberIds: [a.id, b.id],
+      status: 'active',
+    })
+    clusterIds.push(clusterId)
+
+    const { data: messageId } = await a.client.rpc('send_message', {
+      p_cluster_id: clusterId,
+      p_content: 'old thread',
+    })
+    await b.client.rpc('mark_cluster_read', { p_cluster_id: clusterId })
+
+    // The cutoff is by read time, not message age: a member who only now read
+    // a 100-day-old message keeps their receipt.
+    const oldDate = new Date(Date.now() - 100 * 24 * 60 * 60 * 1000).toISOString()
+    const { error: ageErr } = await admin
+      .from('messages')
+      .update({ created_at: oldDate })
+      .eq('id', messageId!)
+    expect(ageErr).toBeNull()
+
+    const { error } = await admin.rpc('prune_old_message_reads')
+    expect(error).toBeNull()
+
+    const { data } = await admin
+      .from('message_reads')
+      .select('user_id')
+      .eq('message_id', messageId!)
+    expect(data).toEqual([{ user_id: b.id }])
+  })
+
   it('hides message reads from a signed-in non-member', async () => {
     const a = await member('rr-read-gate-a')
     const b = await member('rr-read-gate-b')

@@ -258,12 +258,20 @@ function timeline() {
   return screen.getByRole('list', { name: 'Room timeline' })
 }
 
+// Message info hides receipts for messages 90+ days old, so tests that read the
+// dialog pin the clock to the day after the January 2026 fixtures.
+function pinClockNearFixtures() {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date('2026-01-02T00:00:00Z'))
+}
+
 beforeEach(() => {
   resetHooks()
 })
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.useRealTimers()
 })
 
 describe('RoomView timeline', () => {
@@ -625,6 +633,7 @@ describe('RoomView timeline', () => {
   })
 
   it('reveals who has seen a message via the Info action', async () => {
+    pinClockNearFixtures()
     hooks.messages.data = [
       msg({
         id: 'm1',
@@ -684,6 +693,7 @@ describe('RoomView timeline', () => {
   })
 
   it('shows the empty seen state when no one has read the message', async () => {
+    pinClockNearFixtures()
     hooks.messages.data = [
       msg({ id: 'm1', author_id: 'u1', content: 'my message', created_at: '2026-01-01T10:00:00Z' }),
     ]
@@ -697,7 +707,24 @@ describe('RoomView timeline', () => {
     expect(within(dialog).queryByText('Everyone has seen it.')).not.toBeInTheDocument()
   })
 
+  it('explains that receipts are gone instead of listing members on a message 90+ days old', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] })
+    vi.setSystemTime(new Date('2026-06-01T00:00:00Z'))
+    hooks.messages.data = [
+      msg({ id: 'm1', author_id: 'u1', content: 'my message', created_at: '2026-01-01T10:00:00Z' }),
+    ]
+    renderRoom()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Message actions' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Info' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Message info' })
+    expect(within(dialog).getByText(/Read receipts are kept for 90 days/)).toBeInTheDocument()
+    expect(within(dialog).queryByRole('region', { name: 'Not seen yet' })).not.toBeInTheDocument()
+  })
+
   it('updates the info dialog live as members read', async () => {
+    pinClockNearFixtures()
     hooks.messages.data = [
       msg({ id: 'm1', author_id: 'u1', content: 'my message', created_at: '2026-01-01T10:00:00Z' }),
     ]
