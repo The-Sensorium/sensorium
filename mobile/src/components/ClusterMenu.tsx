@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Modal, Pressable, Text, View } from 'react-native'
 import { router, type Href } from 'expo-router'
-import { CalendarDotsIcon, ChatsIcon, GearIcon, ListIcon, MegaphoneIcon, PaletteIcon, ScalesIcon, UsersIcon } from 'phosphor-react-native'
+import { CalendarDotsIcon, ChatsIcon, GearIcon, HouseIcon, ListIcon, MegaphoneIcon, PaletteIcon, ScalesIcon, UsersIcon } from 'phosphor-react-native'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { useProvidedAppearanceId } from '../lib/cluster-theme'
@@ -116,6 +116,28 @@ export function ClusterMenu({ clusterId, active }: { clusterId: string; active: 
                   </Pressable>
               )
             })}
+            <View style={{ height: 1, backgroundColor: t.outlineVariant, marginVertical: 4, marginHorizontal: 12 }} />
+            <Pressable
+              accessibilityRole="button"
+              // Sections stack above the room, so Back can take several taps;
+              // this closes all of the cluster's screens at once.
+              onPress={() => {
+                setOpen(false)
+                router.dismissTo('/home')
+              }}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 10,
+                borderRadius: radii.md,
+                paddingHorizontal: 12,
+                paddingVertical: 12,
+                minHeight: 48,
+              }}
+            >
+              <HouseIcon size={16} color={t.onSurface} />
+              <Text style={{ fontSize: 14, fontWeight: '400', color: t.onSurface }}>Back to Home</Text>
+            </Pressable>
           </View>
         </Pressable>
       </Modal>

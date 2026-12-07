@@ -22,6 +22,7 @@ release) for the release ritual.
 
 ### Changed
 
+- The cluster menu now ends with Back to Home, so you can get home from any cluster screen in one tap.
 - Before you join a cluster, the Posts and Clusters tabs now say what will appear there. Posts has a Find your cluster button that takes you to matching. Notification preferences in Settings now explain that each cluster gets its own settings, with a link to find your cluster.
 - The welcome card on Home now ticks off your profile step once it has a photo, bio and status, shrinking it to a row marked Done, and highlights the step to do next. Joining a queue ticks off that step too, and the card now stays above your queue until every step is done.
 - Edit profile now has one Save changes button, pinned to the bottom of the screen and above the keyboard, that saves everything you changed, instead of a button per section that all spun together. After a save it shows Saved with a check until you edit something again. Saving with an empty display name now says a name is needed, instead of doing nothing. Changing your photo still saves right away.
