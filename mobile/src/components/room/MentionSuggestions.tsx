@@ -27,9 +27,7 @@ export function MentionSuggestions({
     <View
       accessibilityLabel={`Mention suggestions, ${options.length} available`}
       style={{
-        position: 'absolute',
-        bottom: '100%',
-        start: 0,
+        alignSelf: 'flex-start',
         minWidth: 176,
         maxWidth: '85%',
         marginBottom: 8,
