@@ -20,6 +20,8 @@ const INTERNAL_FUNCTIONS = [
   'maybe_form_cluster',
   'notify_staff',
   'progress_replacements',
+  'prune_finished_outbox',
+  'prune_old_message_reads',
   'prune_stale_notifications',
   'pump_meetup_reminders',
   'pump_outbound_emails',

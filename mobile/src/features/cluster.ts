@@ -155,24 +155,65 @@ export function useSendMessage() {
   })
 }
 
+/** Rows per reactions request: PostgREST caps a response at max_rows (1000). */
+export const REACTIONS_PAGE_SIZE = 1000
+
+const quoteFilterValue = (value: string) => `"${value.replace(/[\\"]/g, '\\$&')}"`
+
 /**
- * All reactions in a cluster (RLS: active members). Clusters are small, so one
- * filtered query replaces the old fetch-ids-then-.in() fan-out; the live
- * channel patches new reactions into this cache.
+ * PostgREST `or` filter for rows strictly after `last` in primary key order
+ * (message_id, user_id, emoji). Paging by key instead of offset keeps a page
+ * from skipping or repeating rows when reactions change between requests.
+ */
+export function afterReactionKey(last: Pick<Reaction, 'message_id' | 'user_id' | 'emoji'>) {
+  const emoji = quoteFilterValue(last.emoji)
+  return [
+    `message_id.gt.${last.message_id}`,
+    `and(message_id.eq.${last.message_id},user_id.gt.${last.user_id})`,
+    `and(message_id.eq.${last.message_id},user_id.eq.${last.user_id},emoji.gt.${emoji})`,
+  ].join(',')
+}
+
+/**
+ * Reactions on the messages the room has loaded (RLS: active members). A busy
+ * cluster collects reactions without bound, so the query covers only messages
+ * at or after the oldest cached one, and reads it in pages so no response is
+ * cut off at the PostgREST row cap. The room refetches this when an earlier
+ * page of messages loads, and the live channel patches new reactions in.
  */
 export function useClusterReactions(clusterId: string | null) {
+  const queryClient = useQueryClient()
+
   return useQuery({
     queryKey: ['cluster-reactions', clusterId ?? 'none'],
     enabled: clusterId !== null,
     queryFn: async () => {
       if (!clusterId) throw new Error('No cluster')
+      const loaded = queryClient.getQueryData<Message[]>(['cluster-messages', clusterId])
+      const since = loaded?.[0]?.created_at
+      if (!since) return [] as Reaction[]
       const supabase = requireSupabase()
-      const { data, error } = await supabase
-        .from('message_reactions')
-        .select('message_id,user_id,emoji')
-        .eq('cluster_id', clusterId)
-      if (error) throw error
-      return (data ?? []) as Reaction[]
+      const reactions: Reaction[] = []
+      let last: Reaction | undefined
+      for (;;) {
+        let query = supabase
+          .from('message_reactions')
+          .select('message_id,user_id,emoji,cluster_id,created_at,messages!inner(created_at)')
+          .eq('cluster_id', clusterId)
+          .gte('messages.created_at', since)
+        if (last) query = query.or(afterReactionKey(last))
+        const { data, error } = await query
+          .order('message_id')
+          .order('user_id')
+          .order('emoji')
+          .limit(REACTIONS_PAGE_SIZE)
+        if (error) throw error
+        const rows = data ?? []
+        for (const { messages: _message, ...reaction } of rows) reactions.push(reaction as Reaction)
+        if (rows.length < REACTIONS_PAGE_SIZE) break
+        last = reactions[reactions.length - 1]
+      }
+      return reactions
     },
   })
 }
@@ -558,11 +599,13 @@ export function useUpdateProfile() {
       const { error } = await supabase.from('profiles').update(patch).eq('id', userId)
       if (error) throw error
     },
+    // Returning the profile refetch keeps the mutation pending until the fresh
+    // profile is cached, so forms comparing edits against it never see the
+    // stale row between a successful save and the reload.
     onSuccess: () => {
-      if (userId) {
-        void queryClient.invalidateQueries({ queryKey: ['profile', userId] })
-        void queryClient.invalidateQueries({ queryKey: ['cluster-members'] })
-      }
+      if (!userId) return
+      void queryClient.invalidateQueries({ queryKey: ['cluster-members'] })
+      return queryClient.invalidateQueries({ queryKey: ['profile', userId] })
     },
   })
 }

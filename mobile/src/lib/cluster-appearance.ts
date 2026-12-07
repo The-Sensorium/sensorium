@@ -132,6 +132,7 @@ export interface ClusterBaseTokens {
   primary: string
   onPrimary: string
   surface: string
+  surfacePost: string
   outlineVariant: string
 }
 
@@ -149,7 +150,9 @@ export function resolveClusterPalette(
       accentText: base.primary,
       onAccent: base.onPrimary,
       surface: base.surface,
-      composerSurface: base.surface,
+      // The light room is the page cream, so the message box is white to
+      // stand apart from it; dark keeps the surface fill.
+      composerSurface: scheme === 'light' ? base.surfacePost : base.surface,
       border: base.outlineVariant,
     }
   }

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+  getStartedStepStates,
   homeListError,
+  isProfileSetUp,
   isProfileMissingError,
   ProfileMissingError,
   resolveOnboardingState,
@@ -121,17 +123,17 @@ describe('resolveOnboardingState', () => {
 })
 
 describe('shouldShowFresh', () => {
-  it('hides the steps for a member already waiting in a queue', () => {
-    expect(
-      shouldShowFresh({
-        loading: false,
-        listFailed: false,
-        hasClusters: false,
-        hasInvites: false,
-        hasFormed: false,
-        hasQueues: true,
-      }),
-    ).toBe(false)
+  it('keeps the steps for a queued member until every step is done', () => {
+    const queued = {
+      loading: false,
+      listFailed: false,
+      hasClusters: false,
+      hasInvites: false,
+      hasFormed: false,
+      hasQueues: true,
+    }
+    expect(shouldShowFresh({ ...queued, stepsDone: false })).toBe(true)
+    expect(shouldShowFresh({ ...queued, stepsDone: true })).toBe(false)
   })
 
   it('shows the get-started steps for a genuinely fresh account', () => {
@@ -143,6 +145,7 @@ describe('shouldShowFresh', () => {
         hasInvites: false,
         hasFormed: false,
         hasQueues: false,
+        stepsDone: false,
       }),
     ).toBe(true)
   })
@@ -156,6 +159,7 @@ describe('shouldShowFresh', () => {
         hasInvites: false,
         hasFormed: false,
         hasQueues: false,
+        stepsDone: false,
       }),
     ).toBe(false)
   })
@@ -169,6 +173,7 @@ describe('shouldShowFresh', () => {
         hasInvites: false,
         hasFormed: false,
         hasQueues: false,
+        stepsDone: false,
       }),
     ).toBe(false)
   })
@@ -182,6 +187,7 @@ describe('shouldShowFresh', () => {
         hasInvites: false,
         hasFormed: false,
         hasQueues: false,
+        stepsDone: false,
       }),
     ).toBe(false)
     expect(
@@ -192,6 +198,7 @@ describe('shouldShowFresh', () => {
         hasInvites: true,
         hasFormed: false,
         hasQueues: false,
+        stepsDone: false,
       }),
     ).toBe(false)
   })
@@ -205,6 +212,7 @@ describe('shouldShowFresh', () => {
         hasInvites: false,
         hasFormed: true,
         hasQueues: false,
+        stepsDone: false,
       }),
     ).toBe(false)
   })
@@ -227,5 +235,35 @@ describe('homeListError', () => {
     expect(homeListError({ clustersError: false, invitationsError: false, formedError: true })).toBe(
       'Couldn’t load your latest updates.',
     )
+  })
+})
+
+describe('isProfileSetUp', () => {
+  const full = { avatar_url: 'u1/avatar.jpg', bio: 'Hi there', current_status: 'Reading' }
+
+  it('is set up once a photo, bio and status are all filled in', () => {
+    expect(isProfileSetUp(full)).toBe(true)
+  })
+
+  it('is not set up while any of the three is missing or blank', () => {
+    expect(isProfileSetUp({ ...full, avatar_url: null })).toBe(false)
+    expect(isProfileSetUp({ ...full, bio: '   ' })).toBe(false)
+    expect(isProfileSetUp({ ...full, current_status: '' })).toBe(false)
+    expect(isProfileSetUp(null)).toBe(false)
+  })
+})
+
+describe('getStartedStepStates', () => {
+  it('makes the first unfinished step the next one', () => {
+    expect(getStartedStepStates([false, false])).toEqual(['next', 'upcoming'])
+    expect(getStartedStepStates([true, false, false])).toEqual(['done', 'next', 'upcoming'])
+  })
+
+  it('skips finished steps wherever they are', () => {
+    expect(getStartedStepStates([false, true, false])).toEqual(['next', 'done', 'upcoming'])
+  })
+
+  it('has no next step once everything is done', () => {
+    expect(getStartedStepStates([true, true])).toEqual(['done', 'done'])
   })
 })

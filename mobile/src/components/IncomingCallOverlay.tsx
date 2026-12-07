@@ -7,7 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Avatar } from './Avatar'
 import { useAuth } from '../auth-context'
 import { useJoinCall, useRingingCall } from '../features/cluster-calls'
-import { useClusterMembers } from '../features/matching'
+import { useClusterMembers, useMyClusters } from '../features/matching'
 import { useTheme } from '../lib/use-theme'
 import { radii } from '../lib/theme-tokens'
 
@@ -25,7 +25,9 @@ export function IncomingCallOverlay() {
   const pathname = usePathname()
   const auth = useAuth()
   const userId = auth.state === 'signedIn' ? auth.userId : null
-  const ringing = useRingingCall(userId)
+  const myClusters = useMyClusters(userId !== null)
+  const clusterIds = useMemo(() => (myClusters.data ?? []).map((m) => m.cluster.id), [myClusters.data])
+  const ringing = useRingingCall(userId, clusterIds)
   const call = ringing.data ?? null
   const joinCall = useJoinCall(call?.cluster_id ?? null)
   const members = useClusterMembers(call?.cluster_id ?? null, call !== null)

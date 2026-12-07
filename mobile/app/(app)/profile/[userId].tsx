@@ -144,7 +144,7 @@ function ProfileScreenContent() {
         </Text>
       </Pressable>
 
-      <Card>
+      <Card raised>
         {!isSelf ? (
           <View style={{ position: 'absolute', top: 4, right: 4, zIndex: 2 }}>
             <MemberMenuButton member={member} onOpen={setMenuTarget} />
@@ -220,7 +220,7 @@ function ProfileScreenContent() {
       </Card>
 
       {member.birth_year || clusterInfo ? (
-        <Card>
+        <Card raised>
           <View style={{ flexDirection: 'row' }}>
             {member.birth_year ? (
               <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -253,7 +253,7 @@ function ProfileScreenContent() {
       ) : null}
 
       {member.bio ? (
-        <Card>
+        <Card raised>
           <Text style={{ fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, color: accentText, textAlign: 'left' }}>
             About
           </Text>
@@ -287,7 +287,7 @@ function ProfileScreenContent() {
         }}
       />
 
-      <Card>
+      <Card raised>
         <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface, marginBottom: 12 }}>
           Introductions
         </Text>

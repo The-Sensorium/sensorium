@@ -3,7 +3,7 @@ import { CheckCheck } from 'lucide-react'
 import { Modal } from '../../../components/Modal'
 import { Avatar } from '../../../components/Avatar'
 import { dateTimeFormatter } from './format'
-import type { SeenByMember } from './seen-by'
+import { READ_RECEIPTS_EXPIRED_COPY, type SeenByMember } from './seen-by'
 
 function MemberList({
   members,
@@ -48,13 +48,22 @@ export function MessageInfoModal({
   clusterId,
   seen,
   notSeen,
+  receiptsExpired = false,
 }: {
   open: boolean
   onClose(): void
   clusterId: string
   seen: SeenByMember[]
   notSeen: SeenByMember[]
+  receiptsExpired?: boolean
 }) {
+  if (receiptsExpired) {
+    return (
+      <Modal open={open} onClose={onClose} title="Message info">
+        <p className="mt-4 text-sm text-on-surface-variant">{READ_RECEIPTS_EXPIRED_COPY}</p>
+      </Modal>
+    )
+  }
   return (
     <Modal open={open} onClose={onClose} title="Message info">
       <div className="mt-4 space-y-4">

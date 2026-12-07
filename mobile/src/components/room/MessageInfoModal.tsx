@@ -7,7 +7,7 @@ import { radii } from '../../lib/theme-tokens'
 import { AvatarLink } from '../AvatarLink'
 import { dateTimeFormatter } from './format'
 import { useClusterAccentText } from '../../lib/cluster-theme'
-import type { SeenByMember } from './seen-by'
+import { READ_RECEIPTS_EXPIRED_COPY, readReceiptsExpired, type SeenByMember } from './seen-by'
 import { useTheme } from '../../lib/use-theme'
 
 function MemberList({
@@ -170,7 +170,11 @@ export function MessageInfoModal({
                 <Text style={{ fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, color: t.onSurfaceVariant }}>
                   Seen by
                 </Text>
-                <MemberList members={seen} empty="No one has seen it yet." clusterId={clusterId} />
+                {sentAt && readReceiptsExpired(sentAt) ? (
+                  <Text style={{ fontSize: 14, color: t.onSurfaceVariant }}>{READ_RECEIPTS_EXPIRED_COPY}</Text>
+                ) : (
+                  <MemberList members={seen} empty="No one has seen it yet." clusterId={clusterId} />
+                )}
               </View>
             </ScrollView>
           ) : null}

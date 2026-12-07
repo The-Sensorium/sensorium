@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { requireSupabase } from '../lib/supabase'
+import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '../lib/database.types'
 
 export type Call = Database['public']['Tables']['calls']['Row']
@@ -48,13 +49,39 @@ export function pickIncomingCall(calls: Call[], userId: string | null): Call | n
   return calls.find((c) => c.status === 'ringing' && c.initiated_by !== userId) ?? null
 }
 
+/** Realtime takes at most 100 values in an `in` filter. */
+export const CALL_FILTER_MAX_CLUSTERS = 100
+
+/**
+ * Realtime filter for `calls` changes in the given clusters, or null when there
+ * is nothing to follow. Sorted so the same set always yields the same channel.
+ */
+export function incomingCallsFilter(clusterIds: readonly string[]): string | null {
+  const ids = [...new Set(clusterIds)].sort().slice(0, CALL_FILTER_MAX_CLUSTERS)
+  if (ids.length === 0) return null
+  return `cluster_id=in.(${ids.join(',')})`
+}
+
+/**
+ * Channel name for the incoming-call listener. It must change with the cluster
+ * set, because the Realtime client hands back a channel that shares a name
+ * while a removed one is still closing, but a filter of up to 100 ids is too
+ * long for a topic, so the name carries a short hash of it.
+ */
+export function incomingCallsChannelName(userId: string, filter: string): string {
+  let hash = 5381
+  for (let i = 0; i < filter.length; i++) hash = (Math.imul(hash, 33) ^ filter.charCodeAt(i)) >>> 0
+  return `incoming-calls:${userId}:${hash.toString(36)}`
+}
+
 /**
  * The call that should ring this user wherever they are. Reads at mount and on
- * foreground, then follows app-wide `calls` changes (RLS scopes the realtime
- * events to the caller's clusters) so a new ring, a first join, or an end
- * updates without leaving the screen.
+ * foreground, then follows `calls` changes in the user's clusters so a new
+ * ring, a first join, or an end updates without leaving the screen. Filtering
+ * the subscription by cluster keeps Realtime from checking every call in the
+ * app against every connected member.
  */
-export function useRingingCall(userId: string | null) {
+export function useRingingCall(userId: string | null, clusterIds: readonly string[]) {
   const queryClient = useQueryClient()
   const query = useQuery({
     queryKey: ['incoming-call', userId ?? 'none'],
@@ -76,23 +103,36 @@ export function useRingingCall(userId: string | null) {
     },
   })
 
+  const filter = incomingCallsFilter(clusterIds)
   useEffect(() => {
-    if (!userId) return
-    const supabase = requireSupabase()
-    const bump = () => {
+    if (!userId || !filter) return
+    return followIncomingCalls(requireSupabase(), userId, filter, () => {
       void queryClient.invalidateQueries({ queryKey: ['incoming-call', userId] })
-    }
-    const channel = supabase
-      .channel(`incoming-calls:${userId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'calls' }, bump)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'calls' }, bump)
-      .subscribe()
-    return () => {
-      void supabase.removeChannel(channel)
-    }
-  }, [userId, queryClient])
+    })
+  }, [userId, filter, queryClient])
 
   return query
+}
+
+/**
+ * Subscribes to new and changed calls that match `filter` and returns the
+ * cleanup. Both bindings carry the filter, so Realtime only checks calls in
+ * the user's clusters.
+ */
+export function followIncomingCalls(
+  supabase: Pick<SupabaseClient, 'channel' | 'removeChannel'>,
+  userId: string,
+  filter: string,
+  onChange: () => void,
+): () => void {
+  const channel = supabase
+    .channel(incomingCallsChannelName(userId, filter))
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'calls', filter }, onChange)
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'calls', filter }, onChange)
+    .subscribe()
+  return () => {
+    void supabase.removeChannel(channel)
+  }
 }
 
 /** A single call by id (for the call screen's timer / ended state). */

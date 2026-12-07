@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native'
-import { ArrowLeftIcon, ClockIcon, FloppyDiskIcon, ImageSquareIcon, TrashIcon, UserIcon } from 'phosphor-react-native'
+import { ArrowLeftIcon, CheckIcon, ClockIcon, FloppyDiskIcon, ImageSquareIcon, TrashIcon, UserIcon } from 'phosphor-react-native'
 import { useProfile } from '../../../src/lib/use-profile'
 import { toErrorMessage } from '../../../src/lib/error'
-import { useUpdateProfile } from '../../../src/features/cluster'
+import { useUpdateProfile, type ProfilePatch } from '../../../src/features/cluster'
 import { deleteAvatarObjects, uploadAvatar } from '../../../src/features/avatars'
 import { validateAvatarAsset } from '../../../src/lib/upload-image'
 import { pickAvatarFromLibrary, takeAvatarPhoto, type PickedAvatar } from '../../../src/lib/pick-avatar'
@@ -29,7 +29,10 @@ export default function EditProfileScreen() {
   const [removeAvatarOpen, setRemoveAvatarOpen] = useState(false)
   const [avatarUploading, setAvatarUploading] = useState(false)
   const [avatarError, setAvatarError] = useState<string | null>(null)
-  const updateProfile = useUpdateProfile()
+  const [nameError, setNameError] = useState<string | null>(null)
+  const nameInput = useRef<ComponentRef<typeof TextInput>>(null)
+  const saveProfile = useUpdateProfile()
+  const avatarUpdate = useUpdateProfile()
   const goBack = useClusterBack('/settings')
 
   // Profile loads async; pick up the saved zone once it arrives so saving
@@ -53,7 +56,7 @@ export default function EditProfileScreen() {
       const userId = profile.data?.id
       if (!userId) throw new Error('Profile not loaded yet.')
       uploaded = await uploadAvatar(userId, picked.uri, picked.mime, picked.width, picked.height)
-      await updateProfile.mutateAsync({ avatar_url: uploaded.fullPath, avatar_thumb_url: uploaded.thumbPath })
+      await avatarUpdate.mutateAsync({ avatar_url: uploaded.fullPath, avatar_thumb_url: uploaded.thumbPath })
       await deleteAvatarObjects(prevFull, prevThumb).catch(() => {})
     } catch (err) {
       if (uploaded) {
@@ -98,9 +101,58 @@ export default function EditProfileScreen() {
     pronouns.trim() !== (profile.data?.pronouns ?? '')
   const statusDirty = status.trim() !== (profile.data?.current_status ?? '')
   const timezoneDirty = (timezone || '') !== (profile.data?.timezone ?? '')
+  const dirty = profileDirty || statusDirty || timezoneDirty
+  // The last save succeeded and nothing has been edited since.
+  const justSaved = saveProfile.isSuccess && !dirty
+  // Only changed sections are sent, so a save never rewrites a field the user
+  // did not touch.
+  const profilePatch: ProfilePatch = {
+    ...(profileDirty
+      ? { display_name: name.trim(), bio: bio.trim() || null, pronouns: pronouns.trim() || null }
+      : {}),
+    ...(statusDirty ? { current_status: status.trim() || null } : {}),
+    ...(timezoneDirty ? { timezone: timezone || null } : {}),
+  }
+
+  function save() {
+    // The database requires a display name, so a blank one is caught here
+    // instead of being dropped from the save without a word. Save is pinned
+    // while the field may be scrolled away, so focusing it brings the field
+    // and its error into view.
+    if (!name.trim()) {
+      setNameError('Add a name so your cluster knows what to call you.')
+      nameInput.current?.focus()
+      return
+    }
+    void saveProfile.mutateAsync(profilePatch).catch(() => {})
+  }
+
+  const saveBar = (
+    <View>
+      {saveProfile.isError ? (
+        <Text accessibilityRole="alert" style={{ marginBottom: 8, fontSize: 14, lineHeight: 20, color: t.error }}>
+          Couldn’t save your changes. Please try again.
+        </Text>
+      ) : null}
+      <PrimaryButton
+        title={justSaved ? 'Saved' : 'Save changes'}
+        loading={saveProfile.isPending}
+        disabled={!dirty}
+        quietDisabled={!justSaved}
+        icon={
+          justSaved ? (
+            <CheckIcon size={16} color={t.onPrimary} weight="bold" />
+          ) : (
+            <FloppyDiskIcon size={16} color={t.onPrimary} weight="bold" />
+          )
+        }
+        onPress={save}
+      />
+    </View>
+  )
 
   return (
-    <Screen avoiding>
+    <Screen avoiding footer={saveBar}>
       <Pressable
         onPress={goBack}
         accessibilityRole="button"
@@ -152,8 +204,8 @@ export default function EditProfileScreen() {
               <Pressable
                 accessibilityLabel="Remove photo"
                 onPress={() => setRemoveAvatarOpen(true)}
-                disabled={updateProfile.isPending}
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 12, minHeight: 48, opacity: updateProfile.isPending ? 0.6 : 1 }}
+                disabled={avatarUploading}
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 12, minHeight: 48, opacity: avatarUploading ? 0.6 : 1 }}
               >
                 <TrashIcon size={16} color={t.onSurfaceVariant} />
                 <Text style={{ fontSize: 14, fontWeight: '400', color: t.onSurface }}>
@@ -168,9 +220,15 @@ export default function EditProfileScreen() {
 
           <View style={{ marginTop: 16 }}>
             <Field
+              ref={nameInput}
               label="Display name"
+              required
+              error={nameError}
               value={name}
-              onChangeText={setName}
+              onChangeText={(next) => {
+                setName(next)
+                setNameError(null)
+              }}
               maxLength={40}
               placeholder="What members see"
               autoCapitalize="words"
@@ -190,27 +248,6 @@ export default function EditProfileScreen() {
             <Text style={{ textAlign: 'right', fontSize: 12, color: t.onSurfaceVariant }}>
               {bio.length}/500
             </Text>
-            {updateProfile.isError ? (
-              <Text style={{ marginTop: 8, fontSize: 14, lineHeight: 20, color: t.error }}>
-                Couldn’t save your changes. Please try again.
-              </Text>
-            ) : null}
-            <View style={{ marginTop: 12 }}>
-              <PrimaryButton
-                title="Save changes"
-                loading={updateProfile.isPending}
-                disabled={!profileDirty}
-                quietDisabled
-                icon={<FloppyDiskIcon size={16} color={t.onPrimary} weight="bold" />}
-                onPress={() =>
-                  void updateProfile.mutateAsync({
-                    display_name: name.trim() || undefined,
-                    bio: bio.trim() || null,
-                    pronouns: pronouns.trim() || null,
-                  })
-                }
-              />
-            </View>
           </View>
         </View>
       </Card>
@@ -246,14 +283,6 @@ export default function EditProfileScreen() {
                 color: t.onSurface,
               }}
             />
-            <PrimaryButton
-              title="Save changes"
-              loading={updateProfile.isPending}
-              disabled={!statusDirty}
-              quietDisabled
-              icon={<FloppyDiskIcon size={16} color={t.onPrimary} weight="bold" />}
-              onPress={() => void updateProfile.mutateAsync({ current_status: status.trim() || null })}
-            />
           </View>
         </View>
       </Card>
@@ -266,14 +295,6 @@ export default function EditProfileScreen() {
           </View>
           <View style={{ marginTop: 12, gap: 8 }}>
             <TimezonePicker value={timezone} onChange={setTimezone} placeholder="Not set" />
-            <PrimaryButton
-              title="Save changes"
-              loading={updateProfile.isPending}
-              disabled={!timezoneDirty}
-              quietDisabled
-              icon={<FloppyDiskIcon size={16} color={t.onPrimary} weight="bold" />}
-              onPress={() => void updateProfile.mutateAsync({ timezone: timezone || null })}
-            />
           </View>
         </View>
       </Card>

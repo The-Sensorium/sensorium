@@ -11,6 +11,8 @@ release) for the release ritual.
 
 ## [Unreleased]
 
+## [1.3.0]
+
 ### Added
 
 - On iPhone, you can now sign in or create an account with Sign in with Apple. If Apple shares your name, onboarding fills in your display name for you. Sensorium needs an email address, so an Apple Account that doesn't share one (some accounts created with a phone number) is asked to continue with Google or email instead. Deleting an account that uses Sign in with Apple asks you to confirm with Apple once, which disconnects Sensorium from your Apple ID.
@@ -22,6 +24,13 @@ release) for the release ritual.
 
 ### Changed
 
+- In cluster chat, the Raise a signal, Start a call and Record Audio icons now use the same soft color as the photo and GIF buttons.
+- The introductions screen now has a Back button, a short line saying who sees your answers and that all are needed, and a Save button pinned to the bottom with how many you've answered. Questions no longer show a red Required line under each box before you start, and screen readers now read each question as its answer box's label.
+- The cluster menu now ends with Back to Home, so you can get home from any cluster screen in one tap.
+- Before you join a cluster, the Posts and Clusters tabs now say what will appear there. Posts has a Find your cluster button that takes you to matching. Notification preferences in Settings now explain that each cluster gets its own settings, with a link to find your cluster.
+- The welcome card on Home now ticks off your profile step once it has a photo, bio and status, shrinking it to a row marked Done, and highlights the step to do next. Joining a queue ticks off that step too, and the card now stays above your queue until every step is done.
+- Edit profile now has one Save changes button, pinned to the bottom of the screen and above the keyboard, that saves everything you changed, instead of a button per section that all spun together. After a save it shows Saved with a check until you edit something again. Saving with an empty display name now says a name is needed, instead of doing nothing. Changing your photo still saves right away.
+- Read receipts are now kept for 90 days. Message info on an older message says so instead of listing who has seen it.
 - If you haven't picked a theme, the app now uses the light theme instead of following your phone's dark mode. You can still pick System or Dark under Settings, Appearance, and a theme you already chose stays as it is.
 - On iPhone, the dark mode app icon now uses the blue accent from the app's dark theme. Before, dark mode showed an older orange version.
 - A photo attached in chat or to a comment now shows as a large preview above the message box. While it sends, it stays there dimmed with a spinner.
@@ -37,6 +46,11 @@ release) for the release ritual.
 
 ### Fixed
 
+- The cluster menu and the menu above the chat message box now have a border and shadow, so they no longer blend into the chat behind them.
+- In light mode, the message box in cluster chat with the Default appearance is now white instead of the same color as the chat behind it.
+- In light mode, each question on the introductions screen now sits on its own card instead of blending into the page.
+- Sections on a member's profile now sit on raised cards, white in light mode and near-black in dark mode, instead of matching the page.
+- Reactions in a busy cluster chat no longer go missing. The chat now loads reactions for the messages on screen, and loading earlier messages brings in their reactions too.
 - On iPhone, signing in or creating an account with email and password now shows the human verification check. Before, it opened a blank Cloudflare page in Safari and the sign-in never finished.
 - On iPhone, the human verification sheet and the country and time zone pickers no longer slide under the status bar at the top of the screen.
 - On Android, the loading placeholders for posts no longer show a pink band and a square inner box while they pulse.
