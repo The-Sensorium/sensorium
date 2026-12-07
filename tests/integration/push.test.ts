@@ -799,4 +799,35 @@ describe('push outbox fan-out', () => {
     expect(error).toBeNull()
     expect(rows!.map((r) => r.user_id)).toEqual([b.id])
   })
+
+  it('prune_finished_outbox drops finished rows older than 30 days and keeps the rest', async () => {
+    const a = await member('p-prune')
+    const old = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString()
+    const recent = new Date().toISOString()
+
+    const { error: pushErr } = await admin.from('push_outbox').insert([
+      { user_id: a.id, type: 'mention', title: 'old sent', status: 'sent', created_at: old },
+      { user_id: a.id, type: 'mention', title: 'old failed', status: 'failed', created_at: old },
+      { user_id: a.id, type: 'mention', title: 'old abandoned', status: 'abandoned', created_at: old },
+      { user_id: a.id, type: 'mention', title: 'old queued', status: 'queued', created_at: old },
+      { user_id: a.id, type: 'mention', title: 'recent sent', status: 'sent', created_at: recent },
+    ])
+    expect(pushErr).toBeNull()
+
+    const { error: emailErr } = await admin.from('outbound_emails').insert([
+      { user_id: a.id, recipient_email: a.email, template: 'warning-issued', status: 'sent', created_at: old },
+      { user_id: a.id, recipient_email: a.email, template: 'warning-issued', status: 'sending', created_at: old },
+      { user_id: a.id, recipient_email: a.email, template: 'warning-issued', status: 'sent', created_at: recent },
+    ])
+    expect(emailErr).toBeNull()
+
+    const { error } = await admin.rpc('prune_finished_outbox')
+    expect(error).toBeNull()
+
+    const { data: pushes } = await admin.from('push_outbox').select('title').eq('user_id', a.id).order('title')
+    expect(pushes!.map((r) => r.title)).toEqual(['old queued', 'recent sent'])
+
+    const { data: emails } = await admin.from('outbound_emails').select('status, created_at').eq('user_id', a.id).order('created_at')
+    expect(emails!.map((r) => r.status)).toEqual(['sending', 'sent'])
+  })
 })
