@@ -7,6 +7,8 @@ import { requireSupabase } from '../lib/supabase'
 import { makeSupabaseClient, initialMockResult, type MockSupabaseResult } from '../test/supabase-client'
 import {
   CHAT_PAGE_SIZE,
+  REACTIONS_PAGE_SIZE,
+  afterReactionKey,
   chatImageStoragePath,
   deleteChatImage,
   useChatImageUrl,
@@ -157,14 +159,63 @@ describe('cluster', () => {
     })
   })
 
-  it('useClusterReactions queries the whole cluster in one filtered read', async () => {
-    mockResult.value = { data: [{ message_id: 'm1', user_id: 'u1', emoji: '❤️' }], error: null }
+  it('useClusterReactions skips the read until messages are loaded', async () => {
+    const { result } = renderHook(() => useClusterReactions('c1'), { wrapper })
+    await waitFor(() => expect(result.current.data).toEqual([]))
+    expect(requireSupabaseMock).not.toHaveBeenCalled()
+  })
+
+  it('useClusterReactions reads only reactions on messages from the oldest loaded one', async () => {
+    queryClient.setQueryData(['cluster-messages', 'c1'], [
+      { id: 'm1', created_at: '2026-01-01T00:00:00Z' },
+      { id: 'm2', created_at: '2026-01-02T00:00:00Z' },
+    ])
+    mockResult.value = {
+      data: [{ message_id: 'm1', user_id: 'u1', emoji: '❤️', messages: { created_at: '2026-01-01T00:00:00Z' } }],
+      error: null,
+    }
     const { result } = renderHook(() => useClusterReactions('c1'), { wrapper })
     await waitFor(() =>
       expect(result.current.data).toEqual([{ message_id: 'm1', user_id: 'u1', emoji: '❤️' }]),
     )
     const c = requireSupabaseMock.mock.results[0].value
-    expect(c.from('message_reactions').eq).toHaveBeenCalledWith('cluster_id', 'c1')
+    const q = c.from('message_reactions')
+    expect(q.eq).toHaveBeenCalledWith('cluster_id', 'c1')
+    expect(q.gte).toHaveBeenCalledWith('messages.created_at', '2026-01-01T00:00:00Z')
+    expect(q.limit).toHaveBeenCalledWith(REACTIONS_PAGE_SIZE)
+    expect(q.or).not.toHaveBeenCalled()
+  })
+
+  it('useClusterReactions pages past the row cap by key, starting after the last row', async () => {
+    queryClient.setQueryData(['cluster-messages', 'c1'], [{ id: 'm1', created_at: '2026-01-01T00:00:00Z' }])
+    const row = (i: number) => ({
+      message_id: 'm1',
+      user_id: `u${String(i).padStart(4, '0')}`,
+      emoji: '❤️',
+      messages: { created_at: 'x' },
+    })
+    const full = Array.from({ length: REACTIONS_PAGE_SIZE }, (_, i) => row(i))
+    const client = makeSupabaseClient(mockResult)
+    const q = client.from('message_reactions') as unknown as Record<'limit' | 'or', ReturnType<typeof vi.fn>>
+    q.limit.mockImplementation(() => {
+      mockResult.value = { data: q.limit.mock.calls.length === 1 ? full : [row(REACTIONS_PAGE_SIZE)], error: null }
+      return q
+    })
+    requireSupabaseMock.mockReturnValue(client as never)
+    const { result } = renderHook(() => useClusterReactions('c1'), { wrapper })
+    await waitFor(() => expect(result.current.data).toHaveLength(REACTIONS_PAGE_SIZE + 1))
+    expect(q.limit).toHaveBeenCalledTimes(2)
+    expect(q.or).toHaveBeenCalledTimes(1)
+    expect(q.or).toHaveBeenCalledWith(
+      afterReactionKey({ message_id: 'm1', user_id: full[full.length - 1]!.user_id, emoji: '❤️' }),
+    )
+    expect(result.current.data!.every((r) => !('messages' in r))).toBe(true)
+  })
+
+  it('afterReactionKey selects rows after the key and quotes the emoji', () => {
+    expect(afterReactionKey({ message_id: 'm1', user_id: 'u1', emoji: 'a"b\\c' })).toBe(
+      'message_id.gt.m1,and(message_id.eq.m1,user_id.gt.u1),and(message_id.eq.m1,user_id.eq.u1,emoji.gt."a\\"b\\\\c")',
+    )
   })
 
   it('useToggleReaction calls toggle_message_reaction and invalidates', async () => {
