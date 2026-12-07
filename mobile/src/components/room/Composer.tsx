@@ -434,7 +434,7 @@ export function Composer({
               onOpenSignal()
             }}
           >
-            <MegaphoneIcon size={16} color={t.onSurface} />
+            <MegaphoneIcon size={16} color={t.onSurfaceVariant} />
           </MenuRow>
           {!callActive ? (
             <MenuRow
@@ -445,7 +445,7 @@ export function Composer({
                 onStartCall()
               }}
             >
-              <PhoneIcon size={16} color={t.onSurface} />
+              <PhoneIcon size={16} color={t.onSurfaceVariant} />
             </MenuRow>
           ) : null}
           <MenuRow
@@ -456,7 +456,7 @@ export function Composer({
               setVoiceOpen(true)
             }}
           >
-            <MicrophoneIcon size={16} color={t.onSurface} />
+            <MicrophoneIcon size={16} color={t.onSurfaceVariant} />
           </MenuRow>
         </View>
       ) : null}
