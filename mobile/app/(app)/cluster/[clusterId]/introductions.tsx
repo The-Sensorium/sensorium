@@ -160,8 +160,14 @@ function IntroductionsScreenContent() {
             shadowColor: t.shadowColor,
           }}
         >
-          <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}>
-            {i + 1}. {q.prompt}
+          <Text
+            style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}
+            accessibilityLabel={`${i + 1}. ${q.prompt} (required)`}
+          >
+            {i + 1}. {q.prompt}{' '}
+            <Text style={{ color: t.error }} aria-hidden={true}>
+              *
+            </Text>
           </Text>
           <View style={{ marginTop: 12 }}>
             <Field
