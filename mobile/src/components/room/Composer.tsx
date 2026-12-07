@@ -16,6 +16,7 @@ import { toErrorMessage } from '../../lib/error'
 import { errorHaptic, lightHaptic } from '../../lib/haptics'
 import { radii } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
+import { useResolvedScheme } from '../../lib/theme-choice'
 import { useClusterOnAccent, useClusterAccentText } from '../../lib/cluster-theme'
 import { GifPicker } from './GifPicker'
 import { GifBadge } from '../GifBadge'
@@ -82,9 +83,10 @@ export function Composer({
   onCancelEdit(): void
 }) {
   const t = useTheme()
-  // surfaceContainer like every other input: t.surface matches the default
-  // room background in light mode, so the box blended into the chat.
-  const inputSurface = surfaceColor ?? t.surfaceContainer
+  // The default room is cream in light mode and near-black in dark, so the
+  // box is white in light (a tint was too faint) and the input fill in dark.
+  const scheme = useResolvedScheme()
+  const inputSurface = surfaceColor ?? (scheme === 'light' ? t.surfacePost : t.surfaceContainer)
   const onAccent = useClusterOnAccent() ?? t.onPrimary
   const accentText = useClusterAccentText() ?? t.primary
   const [draft, setDraft] = useState('')
