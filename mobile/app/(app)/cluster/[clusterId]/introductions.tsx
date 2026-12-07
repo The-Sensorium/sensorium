@@ -141,7 +141,8 @@ function IntroductionsScreenContent() {
         {isEdit ? 'Edit your introductions' : 'Tell your cluster who you are'}
       </Text>
       <Text style={{ marginTop: 6, marginBottom: 20, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
-        Your answers show on your profile in your cluster {cluster.data.name}. Answer all {questionCount} to finish.
+        Your answers show on your profile in your cluster{' '}
+        <Text style={{ fontWeight: '700', color: t.primary }}>{cluster.data.name}</Text>. Answer all {questionCount} to finish.
       </Text>
 
       {(questions.data ?? []).map((q, i) => (
