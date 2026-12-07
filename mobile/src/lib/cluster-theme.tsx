@@ -110,7 +110,7 @@ export function ClusterThemeProvider({
       resolveClusterPalette(
         appearanceId,
         scheme,
-            { background: base.background, surfaceContainer: base.surfaceContainer, chatOutgoing: base.chatOutgoing, primary: base.primary, onPrimary: base.onPrimary, surface: base.surface, outlineVariant: base.outlineVariant },
+            { background: base.background, surfaceContainer: base.surfaceContainer, chatOutgoing: base.chatOutgoing, primary: base.primary, onPrimary: base.onPrimary, surface: base.surface, surfacePost: base.surfacePost, outlineVariant: base.outlineVariant },
       ),
     [appearanceId, base, scheme],
   )
