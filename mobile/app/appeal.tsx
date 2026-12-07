@@ -8,7 +8,7 @@ import { goBackWithFallback } from '../src/lib/use-cluster-back'
 import { useActiveAccountGate } from '../src/lib/use-active-account'
 import { APPEAL_STATUS_LABELS, useMyAppeal, useSubmitAppeal } from '../src/features/appeals'
 import { timeAgo } from '../src/features/notifications'
-import { radii, spacing } from '../src/lib/theme-tokens'
+import { radii, shadowShape, spacing } from '../src/lib/theme-tokens'
 import { useTheme } from '../src/lib/use-theme'
 import { PrimaryButton } from '../src/components/ui'
 
@@ -69,7 +69,7 @@ export default function AppealScreen() {
         contentContainerStyle={{ padding: spacing.containerMargin }}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={{ backgroundColor: t.surfaceLowest, borderRadius: radii.xl, padding: 24 }}>
+        <View style={{ backgroundColor: t.surfacePost, borderRadius: radii.xl, padding: 24, ...shadowShape, shadowColor: t.shadowColor }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View
               style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: t.surfaceContainer, alignItems: 'center', justifyContent: 'center' }}
@@ -101,7 +101,7 @@ export default function AppealScreen() {
                   {timeAgo(current.created_at)}
                 </Text>
               </View>
-              <View style={{ backgroundColor: t.surface, borderRadius: radii.md, padding: 16 }}>
+              <View style={{ backgroundColor: t.surfaceContainer, borderRadius: radii.md, padding: 16 }}>
                 <Text style={{ fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, color: t.onSurfaceVariant }}>
                   Your appeal
                 </Text>

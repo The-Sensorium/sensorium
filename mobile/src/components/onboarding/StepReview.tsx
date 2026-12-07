@@ -36,7 +36,7 @@ export function StepReview({ draft }: { draft: OnboardingDraft }) {
       <Text style={{ marginTop: 4, fontSize: 14, color: t.onSurfaceVariant, marginBottom: 16 }}>
         Everything looks right? Joining a queue is instant and free.
       </Text>
-      <View style={{ backgroundColor: t.surface, borderRadius: radii.md, paddingHorizontal: 20 }}>
+      <View style={{ backgroundColor: t.surfaceContainer, borderRadius: radii.md, paddingHorizontal: 20 }}>
         <Row label="Display name" value={draft.displayName.trim()} />
         <Row label="Pronouns" value={draft.pronouns.trim()} />
         <Row
