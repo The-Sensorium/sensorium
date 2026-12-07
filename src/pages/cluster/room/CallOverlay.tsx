@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { LiveKitRoom, VideoConference } from '@livekit/components-react'
+import { DisconnectReason } from 'livekit-client'
 import '@livekit/components-styles'
 import { Clock, Loader2, X } from 'lucide-react'
 import { CALL_TOKEN_RATE_LIMITED, CALL_WARNING_SECONDS, useCallToken } from '../../../features/cluster-calls'
 import { cn } from '../../../lib/utils'
 import { formatCallDuration } from './format'
+import { SeatKeeper } from './SeatKeeper'
 
 interface CallOverlayProps {
   callId: string
@@ -13,6 +15,10 @@ interface CallOverlayProps {
   startedAt: string
   expiresAt: string
   onHangUp: () => void
+  /** LiveKit replaced this session with the same account on another tab or device. */
+  onReplaced: () => void
+  /** LiveKit reconnected; the seat is taken again in case the drop released it. */
+  onReconnected: (sessionSid: string) => void
 }
 
 /**
@@ -51,8 +57,9 @@ function useCallClock(startedAt: string, expiresAt: string, onExpired: () => voi
 // screen-share control. Hanging up (the conference leave control, the close
 // button, a dropped connection, or the duration limit) removes only this
 // participant via leave_call; the call stays live for everyone else and ends
-// when the last participant leaves.
-export function CallOverlay({ callId, micOnJoin, videoOnJoin, startedAt, expiresAt, onHangUp }: CallOverlayProps) {
+// when the last participant leaves. A disconnect because the same account
+// joined elsewhere keeps the seat: it belongs to the newer session.
+export function CallOverlay({ callId, micOnJoin, videoOnJoin, startedAt, expiresAt, onHangUp, onReplaced, onReconnected }: CallOverlayProps) {
   const tokenQuery = useCallToken(callId, true)
   const { elapsed, remaining } = useCallClock(startedAt, expiresAt, onHangUp)
   const warning = remaining <= CALL_WARNING_SECONDS
@@ -118,8 +125,11 @@ export function CallOverlay({ callId, micOnJoin, videoOnJoin, startedAt, expires
             connect
             audio={micOnJoin}
             video={videoOnJoin}
-            onDisconnected={onHangUp}
+            onDisconnected={(reason) =>
+              reason === DisconnectReason.DUPLICATE_IDENTITY ? onReplaced() : onHangUp()
+            }
           >
+            <SeatKeeper onReconnected={onReconnected} />
             <VideoConference />
           </LiveKitRoom>
         )}

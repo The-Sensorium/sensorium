@@ -872,7 +872,7 @@ function RoomScreenContent() {
             onSendGif={persistSendGif}
             onSendVoice={persistSendVoice}
             onOpenSignal={() => setSignalOpen(true)}
-            onStartCall={() => void call.start()}
+            onStartCall={call.start}
             callActive={call.active}
             onCancelReply={() => setReplyTo(null)}
             onCancelEdit={() => setEditingId(null)}

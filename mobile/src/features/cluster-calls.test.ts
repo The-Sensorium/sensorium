@@ -2,9 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   CALL_FILTER_MAX_CLUSTERS,
   CALL_TOKEN_RATE_LIMITED,
+  callJoinErrorMessage,
   followIncomingCalls,
   incomingCallsChannelName,
   incomingCallsFilter,
+  isCallGoneError,
   pickIncomingCall,
   toCallTokenError,
   type Call,
@@ -122,5 +124,27 @@ describe('followIncomingCalls', () => {
     expect(client.removeChannel).not.toHaveBeenCalled()
     stop()
     expect(client.removeChannel).toHaveBeenCalledWith(channel)
+  })
+})
+
+describe('isCallGoneError', () => {
+  it('matches a call that ended or never existed', () => {
+    expect(isCallGoneError({ message: 'call_ended' })).toBe(true)
+    expect(isCallGoneError(new Error('call_not_found'))).toBe(true)
+    expect(isCallGoneError({ message: 'call_full' })).toBe(false)
+    expect(isCallGoneError(null)).toBe(false)
+  })
+})
+
+describe('callJoinErrorMessage', () => {
+  it('explains a full call, a rate limit, and an archived cluster', () => {
+    expect(callJoinErrorMessage({ message: 'call_full' }, false)).toBe('This call is full (8 people).')
+    expect(callJoinErrorMessage({ message: 'rate_limited' }, true)).toMatch(/starting calls too often/)
+    expect(callJoinErrorMessage(new Error('cluster_archived'), true)).toMatch(/archived/)
+  })
+
+  it('falls back to start or join copy', () => {
+    expect(callJoinErrorMessage(new Error('boom'), true)).toBe('Could not start the call. Try again.')
+    expect(callJoinErrorMessage('boom', false)).toBe('Could not join the call. Try again.')
   })
 })

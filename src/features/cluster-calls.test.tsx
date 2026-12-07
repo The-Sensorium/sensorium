@@ -16,6 +16,7 @@ import {
   useCallToken,
   useLeaveCall,
   useJoinCall,
+  useRetakeCallSeat,
   useStartCall,
 } from './cluster-calls'
 
@@ -124,6 +125,41 @@ describe('call mutations', () => {
     expect(client.rpc).toHaveBeenCalledWith('join_call', { p_call_id: 'call-1' })
     expect(spy).toHaveBeenCalledWith({ queryKey: ['active-call', 'c1'] })
     expect(spy).toHaveBeenCalledWith({ queryKey: ['call-participants', 'call-1'] })
+  })
+
+  it('retake_call_seat binds the seat to the session and refreshes the call caches', async () => {
+    mockResult.value = { data: 'call-1', error: null }
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useRetakeCallSeat('c1'), { wrapper })
+    await act(async () => {
+      await result.current.mutateAsync({ callId: 'call-1', sessionSid: 'PA_1' })
+    })
+    expect(client.rpc).toHaveBeenCalledWith('retake_call_seat', { p_call_id: 'call-1', p_livekit_sid: 'PA_1' })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['call-participants', 'call-1'] })
+  })
+
+  it('retake_call_seat retries a network error', async () => {
+    vi.mocked(client.rpc)
+      .mockImplementationOnce(() => Promise.resolve({ data: null, error: { message: 'TypeError: Failed to fetch' } }) as never)
+      .mockImplementationOnce(() => Promise.resolve({ data: 'call-1', error: null }) as never)
+    const { result } = renderHook(() => useRetakeCallSeat('c1'), { wrapper })
+    let value: string | undefined
+    await act(async () => {
+      value = await result.current.mutateAsync({ callId: 'call-1', sessionSid: 'PA_1' })
+    })
+    expect(value).toBe('call-1')
+    expect(client.rpc).toHaveBeenCalledTimes(2)
+  })
+
+  it('retake_call_seat does not retry a refused seat', async () => {
+    mockResult.value = { data: null, error: { message: 'call_full' } }
+    const { result } = renderHook(() => useRetakeCallSeat('c1'), { wrapper })
+    await act(async () => {
+      await expect(result.current.mutateAsync({ callId: 'call-1', sessionSid: 'PA_1' })).rejects.toMatchObject({
+        message: 'call_full',
+      })
+    })
+    expect(client.rpc).toHaveBeenCalledTimes(1)
   })
 
   it('leave_call leaves and refreshes the call caches', async () => {

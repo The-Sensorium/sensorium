@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
-import { AccessibilityInfo, Platform, Pressable, Text, View } from 'react-native'
+import { AccessibilityInfo, Platform, Pressable, View } from 'react-native'
 import { useConnectionState, useLocalParticipant, useRoomContext } from '@livekit/react-native'
 import { ConnectionState } from 'livekit-client'
-import { ChatCenteredTextIcon, MicrophoneIcon, MicrophoneSlashIcon, PhoneSlashIcon, SpeakerHighIcon, SpeakerSlashIcon, VideoCameraIcon, VideoCameraSlashIcon } from 'phosphor-react-native'
+import { MicrophoneIcon, MicrophoneSlashIcon, PhoneSlashIcon, SpeakerHighIcon, SpeakerSlashIcon, VideoCameraIcon, VideoCameraSlashIcon } from 'phosphor-react-native'
 import { hasExternalAudioOutputLive, setSpeakerEnabledLive } from '../../../lib/call-audio'
 import { useTheme } from '../../../lib/use-theme'
 import { useClusterOnAccent } from '../../../lib/cluster-theme'
@@ -12,20 +12,10 @@ interface CallControlsProps {
   onHangUp: () => void
   initialMicOn: boolean
   initialCameraOn: boolean
-  chatOpen: boolean
-  unread: number
-  onChatPress: () => void
 }
 
-/** Mic, camera, speaker, chat, and hang-up. */
-export function CallControls({
-  onHangUp,
-  initialMicOn,
-  initialCameraOn,
-  chatOpen,
-  unread,
-  onChatPress,
-}: CallControlsProps) {
+/** Mic, camera, speaker, and hang-up. */
+export function CallControls({ onHangUp, initialMicOn, initialCameraOn }: CallControlsProps) {
   const t = useTheme()
   const onAccent = useClusterOnAccent() ?? t.onPrimary
   const scheme = useResolvedScheme()
@@ -159,48 +149,6 @@ export function CallControls({
             <SpeakerSlashIcon size={20} color={t.onSurfaceVariant} weight="bold" />
           )}
         </Pressable>
-        <View style={{ position: 'relative' }}>
-          <Pressable
-            accessibilityLabel={chatOpen ? 'Close chat' : 'Open chat'}
-            accessibilityRole="button"
-            accessibilityState={{ selected: chatOpen }}
-            onPress={onChatPress}
-            style={{
-              width: 56,
-              height: 56,
-              borderRadius: 28,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: chatOpen ? t.primary : t.surfaceHighest,
-            }}
-          >
-            <ChatCenteredTextIcon
-              size={20}
-              color={chatOpen ? onAccent : t.onSurfaceVariant} weight="bold"
-            />
-          </Pressable>
-          {unread > 0 ? (
-            <View
-              accessibilityLabel={`${unread} unread ${unread === 1 ? 'message' : 'messages'}`}
-              style={{
-                position: 'absolute',
-                top: 4,
-                end: 4,
-                minWidth: 18,
-                height: 18,
-                borderRadius: 9,
-                paddingHorizontal: 4,
-                backgroundColor: t.primary,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={{ fontSize: 10, fontWeight: '700', color: onAccent }}>
-                {unread > 9 ? '9+' : unread}
-              </Text>
-            </View>
-          ) : null}
-        </View>
         <Pressable
           accessibilityLabel="Hang up"
           accessibilityRole="button"

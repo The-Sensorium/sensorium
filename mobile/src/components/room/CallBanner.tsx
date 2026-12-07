@@ -59,7 +59,7 @@ export function CallBanner({
         </View>
         <Pressable
           accessibilityLabel={call.joined ? 'Return to call' : 'Join call'}
-          onPress={() => (call.joined ? call.openCall(live.id) : void call.join(live.id))}
+          onPress={() => (call.joined ? call.openCall(live.id) : call.join(live.id))}
           disabled={locked}
           style={{
             backgroundColor: t.primary,

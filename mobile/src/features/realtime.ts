@@ -228,23 +228,23 @@ async function patchCommentLike(
 }
 
 /**
- * Route a call-participant INSERT/UPDATE/DELETE to the caches of the cluster
- * its call belongs to (participants carry no cluster id).
+ * Route a call-participant INSERT/UPDATE/DELETE to its cluster caches
+ * (participants carry cluster_id since 0139).
  */
-async function patchCallParticipants(
+function patchCallParticipants(
   queryClient: ReturnType<typeof useQueryClient>,
-  participant: { call_id: string },
+  participant: { call_id: string; cluster_id: string | null },
 ) {
-  const supabase = requireSupabase()
-  const { data, error } = await supabase
-    .from('calls')
-    .select('cluster_id')
-    .eq('id', participant.call_id)
-    .maybeSingle()
-  if (error || !data) return
-  const clusterId = (data as { cluster_id: string }).cluster_id
+  const clusterId = participant.cluster_id
+  if (!clusterId) return
   void queryClient.invalidateQueries({ queryKey: ['active-call', clusterId] })
   void queryClient.invalidateQueries({ queryKey: ['call-participants', participant.call_id] })
+}
+
+/** A call row changed: refresh the cluster's live call and that call's own cache. */
+function patchCall(queryClient: ReturnType<typeof useQueryClient>, clusterId: string, call: { id?: string }) {
+  void queryClient.invalidateQueries({ queryKey: ['active-call', clusterId] })
+  if (call.id) void queryClient.invalidateQueries({ queryKey: ['call', call.id] })
 }
 
 /**
@@ -635,8 +635,8 @@ export function useClusterChannel(clusterId: string | null) {  const queryClient
           table: 'calls',
           filter: `cluster_id=eq.${clusterId}`,
         },
-        () => {
-          void queryClient.invalidateQueries({ queryKey: ['active-call', clusterId] })
+        (payload) => {
+          patchCall(queryClient, clusterId, payload.new as { id?: string })
         },
       )
       .on(
@@ -647,8 +647,8 @@ export function useClusterChannel(clusterId: string | null) {  const queryClient
           table: 'calls',
           filter: `cluster_id=eq.${clusterId}`,
         },
-        () => {
-          void queryClient.invalidateQueries({ queryKey: ['active-call', clusterId] })
+        (payload) => {
+          patchCall(queryClient, clusterId, payload.new as { id?: string })
         },
       )
       .on(
@@ -660,7 +660,7 @@ export function useClusterChannel(clusterId: string | null) {  const queryClient
           filter: `cluster_id=eq.${clusterId}`,
         },
         (payload) => {
-          void patchCallParticipants(queryClient, payload.new as { call_id: string })
+          patchCallParticipants(queryClient, payload.new as { call_id: string; cluster_id: string })
         },
       )
       .on(
@@ -672,7 +672,7 @@ export function useClusterChannel(clusterId: string | null) {  const queryClient
           filter: `cluster_id=eq.${clusterId}`,
         },
         (payload) => {
-          void patchCallParticipants(queryClient, payload.new as { call_id: string })
+          patchCallParticipants(queryClient, payload.new as { call_id: string; cluster_id: string })
         },
       )
       .on(
@@ -684,7 +684,7 @@ export function useClusterChannel(clusterId: string | null) {  const queryClient
           filter: `cluster_id=eq.${clusterId}`,
         },
         (payload) => {
-          void patchCallParticipants(queryClient, payload.old as { call_id: string })
+          patchCallParticipants(queryClient, payload.old as { call_id: string; cluster_id: string })
         },
       )
       // Child writes (slots, votes, RSVPs, feedback) bump meetups.updated_at
