@@ -82,7 +82,9 @@ export function Composer({
   onCancelEdit(): void
 }) {
   const t = useTheme()
-  const inputSurface = surfaceColor ?? t.surface
+  // surfaceContainer like every other input: t.surface matches the default
+  // room background in light mode, so the box blended into the chat.
+  const inputSurface = surfaceColor ?? t.surfaceContainer
   const onAccent = useClusterOnAccent() ?? t.onPrimary
   const accentText = useClusterAccentText() ?? t.primary
   const [draft, setDraft] = useState('')
