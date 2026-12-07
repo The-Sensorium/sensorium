@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { ArrowLeftIcon } from 'phosphor-react-native'
+import { ArrowLeftIcon, CheckIcon } from 'phosphor-react-native'
 import {
   useCluster,
   useMyMembership,
@@ -100,9 +100,9 @@ function IntroductionsScreenContent() {
     )
   }
 
-  const allAnswered =
-    (questions.data?.length ?? 0) > 0 &&
-    (questions.data ?? []).every((q) => (answers[q.id] ?? '').trim().length > 0)
+  const questionCount = questions.data?.length ?? 0
+  const answeredCount = (questions.data ?? []).filter((q) => (answers[q.id] ?? '').trim().length > 0).length
+  const allAnswered = questionCount > 0 && answeredCount === questionCount
 
   async function handleSubmit() {
     if (!allAnswered || !clusterId) return
@@ -115,14 +115,33 @@ function IntroductionsScreenContent() {
     }
   }
 
-  return (
-    <Screen avoiding>
-      {backButton}
-      <Text style={{ fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, color: t.primary }}>
-        Introductions · {cluster.data.name}
+  const saveBar = (
+    <View>
+      {error ? (
+        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ fontSize: 14, color: t.error, marginBottom: 8 }}>{error}</Text>
+      ) : null}
+      <Text style={{ marginBottom: 8, fontSize: 12, textAlign: 'center', color: t.onSurfaceVariant }}>
+        {answeredCount} of {questionCount} answered
       </Text>
-      <Text style={{ marginTop: 4, marginBottom: 16, fontSize: 24, lineHeight: 30, fontWeight: '600', color: t.onSurface }}>
+      <PrimaryButton
+        title={isEdit ? 'Save changes' : 'Save introductions'}
+        loadingTitle="Saving…"
+        loading={submit.isPending}
+        disabled={!allAnswered}
+        quietDisabled
+        onPress={() => void handleSubmit()}
+      />
+    </View>
+  )
+
+  return (
+    <Screen avoiding footer={saveBar}>
+      {backButton}
+      <Text accessibilityRole="header" style={{ fontSize: 24, lineHeight: 30, fontWeight: '600', color: t.onSurface }}>
         {isEdit ? 'Edit your introductions' : 'Tell your cluster who you are'}
+      </Text>
+      <Text style={{ marginTop: 6, marginBottom: 20, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
+        Your answers show on your profile in {cluster.data.name}. Answer all {questionCount} to finish.
       </Text>
 
       {(questions.data ?? []).map((q, i) => (
@@ -141,18 +160,13 @@ function IntroductionsScreenContent() {
             shadowColor: t.shadowColor,
           }}
         >
-          <Text
-            style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}
-            accessibilityLabel={`${i + 1}. ${q.prompt} (required)`}
-          >
-            {i + 1}. {q.prompt}{' '}
-            <Text style={{ color: t.error }} aria-hidden={true}>
-              *
-            </Text>
+          <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}>
+            {i + 1}. {q.prompt}
           </Text>
           <View style={{ marginTop: 12 }}>
             <Field
               label=""
+              accessibilityLabel={q.prompt}
               value={answers[q.id] ?? ''}
               onChangeText={(v) => {
                 touchedRef.current = true
@@ -166,24 +180,14 @@ function IntroductionsScreenContent() {
               style={{ minHeight: 88, textAlignVertical: 'top' }}
             />
           </View>
-          <Text style={{ fontSize: 12, color: (answers[q.id] ?? '').trim() ? t.onSurfaceVariant : t.error }}>
-            {(answers[q.id] ?? '').trim() ? 'Answered' : 'Required'}
-          </Text>
+          {(answers[q.id] ?? '').trim() ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <CheckIcon size={12} color={t.onSurfaceVariant} weight="bold" />
+              <Text style={{ fontSize: 12, color: t.onSurfaceVariant }}>Answered</Text>
+            </View>
+          ) : null}
         </View>
       ))}
-
-      {error ? (
-        <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ fontSize: 14, color: t.error, marginBottom: 16 }}>{error}</Text>
-      ) : null}
-
-      <PrimaryButton
-        title={isEdit ? 'Save changes' : 'Save introductions'}
-        loadingTitle="Saving…"
-        loading={submit.isPending}
-        disabled={!allAnswered}
-        quietDisabled
-        onPress={() => void handleSubmit()}
-      />
     </Screen>
   )
 }
