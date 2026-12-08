@@ -82,7 +82,7 @@ export default function RestrictedScreen() {
           <BrandMark size={38} />
           <BrandWordmark size={18} />
         </View>
-        <View style={{ backgroundColor: t.surfacePost, borderRadius: radii.xl, padding: 32, alignItems: 'center', ...shadowShape, shadowColor: t.shadowColor }}>
+        <View style={{ backgroundColor: t.surfaceRaised, borderRadius: radii.xl, padding: 32, alignItems: 'center', ...shadowShape, shadowColor: t.shadowColor }}>
           <View
             style={{ width: 56, height: 56, borderRadius: 16, backgroundColor: withAlpha(t.errorContainer, 0.4), alignItems: 'center', justifyContent: 'center' }}
           >

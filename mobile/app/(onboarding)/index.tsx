@@ -238,7 +238,7 @@ export default function OnboardingScreen() {
         </View>
 
         <View
-          style={{ marginTop: 16, backgroundColor: t.surfacePost, borderRadius: radii.xl, padding: 20, ...shadowShape, shadowColor: t.shadowColor }}
+          style={{ marginTop: 16, backgroundColor: t.surfaceRaised, borderRadius: radii.xl, padding: 20, ...shadowShape, shadowColor: t.shadowColor }}
         >
           {step === 1 ? <StepProfile draft={draft} patch={patch} /> : null}
           {step === 2 ? <StepCustomization userId={userId} draft={draft} patch={patch} /> : null}

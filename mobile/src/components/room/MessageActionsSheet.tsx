@@ -87,7 +87,7 @@ export function MessageActionsSheet({
       <Animated.View
         entering={FadeIn.duration(150)}
         exiting={FadeOut.duration(150)}
-        style={styles.backdrop}
+        style={[styles.backdrop, { backgroundColor: t.scrim }]}
       >
         <Pressable
           accessibilityLabel="Dismiss menu"
@@ -104,7 +104,7 @@ export function MessageActionsSheet({
         accessibilityLabel="Message actions"
         style={[
           styles.panel,
-          { backgroundColor: t.surfaceLowest, paddingBottom: bottom + 16 },
+          { backgroundColor: t.surfaceRaised, paddingBottom: bottom + 16 },
         ]}
       >
           <View
@@ -140,7 +140,7 @@ export function MessageActionsSheet({
                   categoryBarPosition="top"
                   theme={{
                     colors: {
-                      background: t.surfaceLowest,
+                      background: t.surfaceRaised,
                       text: t.onSurface,
                       secondaryText: t.onSurfaceVariant,
                       accent: t.primary,
@@ -148,10 +148,10 @@ export function MessageActionsSheet({
                       searchText: t.onSurface,
                       searchPlaceholder: t.onSurfaceVariant,
                       divider: t.outlineVariant,
-                      categoryBarBackground: t.surfaceLowest,
+                      categoryBarBackground: t.surfaceRaised,
                       categoryActiveBackground: t.surfaceContainer,
-                      overlayBackdrop: 'rgba(0,0,0,0.4)',
-                      overlaySurface: t.surfaceLowest,
+                      overlayBackdrop: t.scrim,
+                      overlaySurface: t.surfaceRaised,
                     },
                   }}
                 />
@@ -189,7 +189,7 @@ export function MessageActionsSheet({
                         borderRadius: 22,
                         alignItems: 'center',
                         justifyContent: 'center',
-                        backgroundColor: active ? t.surfaceLowest : 'transparent',
+                        backgroundColor: active ? t.surfaceRaised : 'transparent',
                         borderWidth: active ? 1 : 0,
                         borderColor: t.primary,
                       }}
@@ -210,7 +210,7 @@ export function MessageActionsSheet({
                     borderRadius: 22,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    backgroundColor: t.surfaceLowest,
+                    backgroundColor: t.surfaceRaised,
                     borderWidth: 1,
                     borderColor: t.outlineVariant,
                   }}
@@ -281,7 +281,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.4)',
   },
   panel: {
     borderTopLeftRadius: radii.xl,

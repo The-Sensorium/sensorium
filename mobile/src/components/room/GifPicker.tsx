@@ -79,7 +79,7 @@ export function GifPicker({
   return (
     <View
       style={{
-        backgroundColor: t.surfaceLowest,
+        backgroundColor: t.surfaceRaised,
         borderWidth: 1,
         borderColor: t.outlineVariant,
         borderRadius: radii.md,

@@ -149,9 +149,9 @@ function IntroductionsScreenContent() {
         <View
           key={q.id}
           style={{
-            // Lifted like a raised Card: surfaceLowest matches the light page
-            // background, so the questions blended into it.
-            backgroundColor: themed ? t.surface : t.surfacePost,
+            // Raised like every other content card, with a border only when a
+            // cluster appearance tints the surface.
+            backgroundColor: t.surfaceRaised,
             borderWidth: 1,
             borderColor: themed ? t.outlineVariant : 'transparent',
             borderRadius: radii.xl,

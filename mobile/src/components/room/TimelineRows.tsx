@@ -8,9 +8,9 @@ import { Avatar } from '../Avatar'
 import { CountdownTimer } from '../CountdownTimer'
 import type { Signal } from '../../features/signals'
 import type { Vote } from '../../features/votes'
-import { radii, withAlpha } from '../../lib/theme-tokens'
+import { radii, shadowShape, withAlpha } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
-import { useClusterAccentText } from '../../lib/cluster-theme'
+import { useClusterAccentText, useProvidedAppearanceId } from '../../lib/cluster-theme'
 import { SIGNAL_STATUS_META } from '../../lib/signal-status'
 import { replyCountLabel } from '../../lib/vote-summary'
 
@@ -40,6 +40,7 @@ function TimelineEventCard({
   accessibilityHint: string
 }) {
   const t = useTheme()
+  const themed = useProvidedAppearanceId() !== 'default'
   const accent = useClusterAccentText() ?? t.primary
   const name = author?.display_name ?? 'Member'
   return (
@@ -49,12 +50,14 @@ function TimelineEventCard({
         accessibilityHint={accessibilityHint}
         style={{
           marginVertical: 6,
-          backgroundColor: t.surfaceContainer,
-          borderWidth: 1,
+          backgroundColor: t.surfaceRaised,
+          borderWidth: themed ? 1 : 0,
           borderColor: t.outlineVariant,
-          borderRadius: radii.lg,
-          paddingHorizontal: 14,
-          paddingVertical: 12,
+          borderRadius: radii.xl,
+          paddingHorizontal: 16,
+          paddingVertical: 14,
+          ...shadowShape,
+          shadowColor: t.shadowColor,
         }}
       >
         {({ pressed }) => (

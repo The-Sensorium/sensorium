@@ -50,7 +50,7 @@ export function MemberStrip({
         accessibilityLabel={`View all members, ${memberCount} members`}
         onPress={() => router.push({ pathname: '/cluster/[clusterId]/members', params: { clusterId } })}
         style={{
-          backgroundColor: t.surface,
+          backgroundColor: t.surfaceRaised,
           borderWidth: 1,
           borderColor: t.outlineVariant,
           borderRadius: radii.xl,

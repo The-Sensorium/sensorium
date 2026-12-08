@@ -108,7 +108,7 @@ export function IncomingCallOverlay() {
         accessibilityLiveRegion="assertive"
         accessibilityLabel={label}
         style={{
-          backgroundColor: t.surface,
+          backgroundColor: t.surfaceRaised,
           borderColor: t.primary,
           borderWidth: 1,
           borderRadius: radii.xl,

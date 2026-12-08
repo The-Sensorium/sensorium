@@ -83,7 +83,7 @@ export default function MyReportsScreen() {
                       : `${KIND_LABELS[report.target_kind] ?? report.target_kind} report`}
                   </Text>
                   <View
-                    style={{ backgroundColor: open ? t.surfaceContainer : t.surface, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 4 }}
+                    style={{ backgroundColor: open ? t.surfaceContainer : 'transparent', borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 4 }}
                   >
                     <Text style={{ fontSize: 12, fontWeight: '500', color: open ? t.primary : t.onSurfaceVariant }}>
                       {report.status.charAt(0).toUpperCase() + report.status.slice(1)}

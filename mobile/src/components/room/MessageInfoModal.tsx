@@ -88,7 +88,7 @@ export function MessageInfoModal({
       <Animated.View
         entering={FadeIn.duration(150)}
         exiting={FadeOut.duration(150)}
-        style={styles.backdrop}
+        style={[styles.backdrop, { backgroundColor: t.scrim }]}
       >
         <Pressable
           accessibilityLabel="Close message info"
@@ -102,7 +102,7 @@ export function MessageInfoModal({
         accessibilityLabel="Message info"
         style={[
           styles.panel,
-          { backgroundColor: t.surfaceLowest, paddingBottom: bottom + 16 },
+          { backgroundColor: t.surfaceRaised, paddingBottom: bottom + 16 },
         ]}
       >
           <Pressable
@@ -200,7 +200,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.4)',
   },
   panel: {
     borderTopLeftRadius: radii.xl,

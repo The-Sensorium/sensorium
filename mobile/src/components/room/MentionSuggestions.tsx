@@ -32,7 +32,7 @@ export function MentionSuggestions({
         maxWidth: '85%',
         marginBottom: 8,
         maxHeight: 216,
-        backgroundColor: t.surface,
+        backgroundColor: t.surfaceRaised,
         borderWidth: 1,
         borderColor: t.outlineVariant,
         borderRadius: radii.xl,
