@@ -239,13 +239,9 @@ function NewMeetupScreenContent() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>Propose times</Text>
-              <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>Agreed on times in chat? Put them on the ballot.</Text>
             </View>
           </View>
-          <Text style={{ marginTop: 16, fontSize: 14, lineHeight: 20, color: t.onSurface }}>
-            Add at least 2 times so the cluster has a choice.
-          </Text>
-          <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <GlobeIcon size={14} color={t.onSurfaceVariant} />
             <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: t.onSurfaceVariant }}>
               Meeting timezone
@@ -447,13 +443,7 @@ function NewMeetupScreenContent() {
           </Text>
           <View style={{ marginTop: 16, gap: 12 }}>
             <PrimaryButton
-              title={
-                validSlots.length === 0
-                  ? 'Add at least two more times'
-                  : validSlots.length === 1
-                    ? 'Add at least one more time'
-                    : `Propose ${validSlots.length} times`
-              }
+              title={validSlots.length >= 2 ? `Propose ${validSlots.length} times` : 'Propose times'}
               loading={create.isPending}
               disabled={!canPropose}
               onPress={() => void handlePropose()}
