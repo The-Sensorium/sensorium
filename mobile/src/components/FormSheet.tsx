@@ -27,7 +27,7 @@ export function FormSheet({
   const t = useTheme()
   return (
     <View style={{ flex: 1 }}>
-      <Animated.View entering={FadeIn} style={{ position: 'absolute', start: 0, end: 0, top: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.4)' }}>
+      <Animated.View entering={FadeIn} style={{ position: 'absolute', start: 0, end: 0, top: 0, bottom: 0, backgroundColor: t.scrim }}>
         <Pressable accessibilityLabel="Close dialog" onPress={onClose} disabled={closeDisabled} style={{ flex: 1 }} />
       </Animated.View>
       <KeyboardSheet>
@@ -89,7 +89,7 @@ function KeyboardSheet({ children }: { children: ReactNode }) {
           entering={SlideInDown.duration(250)}
           style={{
             flexShrink: 1,
-            backgroundColor: t.surfaceLowest,
+            backgroundColor: t.surfaceRaised,
             borderTopLeftRadius: radii.xl,
             borderTopRightRadius: radii.xl,
           }}
@@ -97,7 +97,7 @@ function KeyboardSheet({ children }: { children: ReactNode }) {
           {children}
           <View
             pointerEvents="none"
-            style={{ position: 'absolute', start: 0, end: 0, top: '100%', height: windowHeight, backgroundColor: t.surfaceLowest }}
+            style={{ position: 'absolute', start: 0, end: 0, top: '100%', height: windowHeight, backgroundColor: t.surfaceRaised }}
           />
         </Animated.View>
       </Animated.View>

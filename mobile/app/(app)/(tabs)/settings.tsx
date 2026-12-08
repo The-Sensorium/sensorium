@@ -43,9 +43,7 @@ export default function SettingsScreen() {
             flexDirection: 'row',
             alignItems: 'center',
             gap: 16,
-            backgroundColor: pressed ? t.surfaceHigh : t.surface,
-            borderWidth: 1,
-            borderColor: t.outlineVariant,
+            backgroundColor: pressed ? t.surfaceHigh : t.surfaceRaised,
             borderRadius: radii.xl,
             padding: 16,
             marginBottom: 16,
@@ -496,7 +494,7 @@ function Toggle({ checked, label, onChange }: { checked: boolean; label: string;
             width: 24,
             height: 24,
             borderRadius: 12,
-            backgroundColor: t.toggleThumb,
+            backgroundColor: t.surfaceRaised,
             transform: [{ translateX }],
           }}
         />

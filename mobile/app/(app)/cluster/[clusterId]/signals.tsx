@@ -247,7 +247,7 @@ function SignalCard({
       asChild
     >
       <Pressable
-        style={{ backgroundColor: themed ? t.surface : t.surfacePost, borderWidth: 1, borderColor: themed ? t.outlineVariant : 'transparent', borderRadius: radii.xl, padding: compact ? 12 : 16, marginBottom: 12 }}
+        style={{ backgroundColor: t.surfaceRaised, borderWidth: 1, borderColor: themed ? t.outlineVariant : 'transparent', borderRadius: radii.xl, padding: compact ? 12 : 16, marginBottom: 12 }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Avatar name={author?.display_name ?? 'Member'} src={author?.avatar_url} thumbSrc={author?.avatar_thumb_url ?? author?.avatar_url} size={24} />

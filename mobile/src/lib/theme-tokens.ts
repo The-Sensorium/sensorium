@@ -1,31 +1,20 @@
 export const colors = {
   surface: '#fff8f6',
   surfaceDim: '#e5d7d2',
-  // Mobile-only: the page cream instead of pure white (web uses #ffffff), so
-  // light mode has no glaring white panels. Post cards keep their shadow.
-  surfaceLowest: '#fff8f6',
   surfaceLow: '#fff1ec',
   surfaceContainer: '#faebe6',
   surfaceHigh: '#f4e5e0',
   surfaceHighest: '#eedfda',
-  // Grouped containers on the page (cluster cards, Settings groups): tonal
-  // pink in light, raised gray in dark. Aliases, not new colors.
+  // Grouped containers on the page (cluster cards, mode cards, unread rows):
+  // tonal pink in light, raised gray in dark.
   surfaceCard: '#faebe6',
-  // Post cards and the post composer: white in light, surface-lowest in dark,
-  // so posts stand apart from the page and from cluster cards in both modes.
-  surfacePost: '#ffffff',
+  // Content cards and panels: white in light, near-black in dark. Every
+  // content card, sheet, dialog, menu and auth panel uses this one role, so
+  // light mode never mixes white and cream cards on the same screen.
+  surfaceRaised: '#ffffff',
   // Selected segment in a segmented control's tonal track: white in light,
   // surface-highest in dark.
   surfaceSelected: '#ffffff',
-  // Switch thumb: white in light, surface-lowest in dark.
-  toggleThumb: '#ffffff',
-  // Chat and mute circles on cluster cards: white in light, surface-lowest in dark.
-  cardAction: '#ffffff',
-  // Read notification rows: white in light, surface-lowest in dark.
-  notificationRead: '#ffffff',
-  // Member cards: white in light, surface-lowest in dark, matching how
-  // post cards stand apart from the page in both modes.
-  surfaceMemberCard: '#ffffff',
   // Softer warm text, shared with the web (see docs/DESIGN.md).
   onSurface: '#2e211c',
   // Warmer secondary tone, shared with the web. AA on
@@ -58,23 +47,21 @@ export const colors = {
   background: '#fff8f6',
   onBackground: '#211a17',
   shadowColor: '#9d3d1c',
+  // Warm deep brown at a lower alpha: a neutral black at 40% turns the cream
+  // page muddy grey, so light scrims keep the page warm while it recedes.
+  scrim: 'rgba(58,11,0,0.32)',
 } as const
 
 export const darkColors: Record<keyof typeof colors, string> = {
   surface: '#181818',
   surfaceDim: '#181818',
-  surfaceLowest: '#111111',
   surfaceLow: '#1f1f1f',
   surfaceContainer: '#222222',
   surfaceHigh: '#2a2a2a',
   surfaceHighest: '#333333',
   surfaceCard: '#222222',
-  surfacePost: '#111111',
+  surfaceRaised: '#111111',
   surfaceSelected: '#333333',
-  toggleThumb: '#111111',
-  cardAction: '#111111',
-  notificationRead: '#111111',
-  surfaceMemberCard: '#111111',
   onSurface: '#fcf9f2',
   onSurfaceVariant: '#A8A29E',
   inverseSurface: '#fcf9f2',
@@ -104,6 +91,7 @@ export const darkColors: Record<keyof typeof colors, string> = {
   background: '#181818',
   onBackground: '#fcf9f2',
   shadowColor: '#000000',
+  scrim: 'rgba(0,0,0,0.4)',
 }
 
 /** Pre-blends a token with the surface behind it so inline styles can tint a

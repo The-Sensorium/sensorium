@@ -34,7 +34,7 @@ function CountryField({ value, onChange }: { value: string; onChange: (code: str
           setOpen(true)
         }}
         style={{
-          backgroundColor: t.surface,
+          backgroundColor: t.surfaceContainer,
           borderWidth: 1,
           borderColor: t.outlineVariant,
           borderRadius: radii.md,

@@ -14,6 +14,11 @@ release) for the release ritual.
 ### Changed
 
 - The call screen no longer has a chat. Use the cluster room's chat instead.
+- Content cards now use the same raised surface on every screen in both light and dark mode, so Settings, Home, Meetups, Votes and Queues no longer show cards that blend into the page. Cream stays the light page background, dark mode keeps its near-black cards, and cluster and mode cards keep their soft tonal color.
+- Votes and Signals in cluster chat now use the same raised card style as the rest of the app, with rounded corners and a soft shadow.
+- The Meetup voting card is tidier: the time left to vote is a clock pill beside the title on every step, and the ballot title is now Pick a time so the pill fits on small screens. Your pick says how many more votes it needs, and the progress dots, participation line, ballot instruction, quorum sentence and Back to room button are gone. The extra 12-hour time line only appears on devices that use a 12-hour clock.
+- Proposing a meetup no longer repeats the "add two times" reminder in three places. The progress line above the button is the only reminder, the button reads Propose times until two times are ready, and the extra "Agreed on times in chat?" line is gone.
+- In light mode, dialogs, sheets and menus now dim the page with a warm scrim instead of a grey one, so the cream background no longer looks muddy. Confirmation dialogs now keep Cancel as plain text and style only the confirming action: filled for safe actions, outlined red for destructive ones.
 
 ### Fixed
 

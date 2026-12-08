@@ -147,7 +147,7 @@ export function CreatedPendingSection({
             <View
               style={{
                 marginTop: 8,
-                backgroundColor: t.surfacePost,
+                backgroundColor: t.surfaceRaised,
                 borderWidth: 1,
                 borderColor: t.outlineVariant,
                 borderRadius: radii.xl,

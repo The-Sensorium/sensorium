@@ -424,7 +424,7 @@ export default function HomeScreen() {
                       width: 32,
                       height: 32,
                       borderRadius: 16,
-                      backgroundColor: state === 'next' ? t.primary : state === 'done' ? t.cardAction : 'transparent',
+                      backgroundColor: state === 'next' ? t.primary : state === 'done' ? t.surfaceRaised : 'transparent',
                       borderWidth: state === 'upcoming' ? 1.5 : 0,
                       borderColor: t.primary,
                       alignItems: 'center',
@@ -583,7 +583,7 @@ function InQueue({ queues }: { queues: MatchingStatus[] }) {
                 <ArrowRightIcon size={16} color={t.primary} weight="bold" />
               </View>
               <View
-                style={{ marginTop: 16, height: 6, borderRadius: radii.pill, overflow: 'hidden', backgroundColor: t.cardAction }}
+                style={{ marginTop: 16, height: 6, borderRadius: radii.pill, overflow: 'hidden', backgroundColor: t.surfaceRaised }}
               >
                 <View
                   style={{ height: '100%', width: `${(waiting / CLUSTER_SIZE) * 100}%`, borderRadius: radii.pill, backgroundColor: t.primary }}

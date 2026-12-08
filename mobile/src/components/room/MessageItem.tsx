@@ -350,7 +350,7 @@ export const MessageItem = memo(function MessageItem({
                       gap: 4,
                       borderWidth: 1,
                       borderColor: active ? t.primary : t.outlineVariant,
-                      backgroundColor: active ? t.surfaceContainer : t.surfaceLowest,
+                      backgroundColor: active ? t.surfaceContainer : t.surfaceRaised,
                       borderRadius: radii.pill,
                       paddingHorizontal: 12,
                       paddingVertical: 8,

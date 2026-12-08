@@ -52,7 +52,7 @@ export function RaiseSignalModal({
           placeholder="What do you need help with?"
           placeholderTextColor={t.onSurfaceVariant}
           style={{
-            backgroundColor: t.surfaceLowest,
+            backgroundColor: t.surfaceRaised,
             borderWidth: 1,
             borderColor: t.outline,
             borderRadius: radii.md,

@@ -83,7 +83,7 @@ export function ClusterCard({
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 6,
-                backgroundColor: t.cardAction,
+                backgroundColor: t.surfaceRaised,
                 borderWidth: 1,
                 borderColor: themed ? t.outlineVariant : 'transparent',
                 borderRadius: radii.pill,
@@ -110,7 +110,7 @@ export function ClusterCard({
                 borderRadius: 22,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: t.cardAction,
+                backgroundColor: t.surfaceRaised,
               }}
             >
               {/* Neutral until there is something to read, like the mute bell. */}

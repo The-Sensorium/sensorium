@@ -47,7 +47,7 @@ export function ConfirmSheet({
       statusBarTranslucent
       accessibilityViewIsModal
     >
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: t.scrim }}>
         <Pressable
           accessibilityLabel={`Dismiss: ${title}`}
           onPress={onClose}
@@ -57,7 +57,7 @@ export function ConfirmSheet({
         <View
           accessibilityLabel={title}
           style={{
-            backgroundColor: t.surfaceLowest,
+            backgroundColor: t.surfaceRaised,
             borderTopLeftRadius: radii.xl,
             borderTopRightRadius: radii.xl,
             paddingHorizontal: 16,

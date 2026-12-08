@@ -25,27 +25,29 @@
 
 ## About
 
-Sensorium is an open-source social platform that places you into a group of exactly **eight people**, called a **cluster**, matched by birth date, location, or Open Mix (no filter). Once matched, the room opens immediately at formation, and you get tools built for long-term friendship: realtime chat with reactions and read receipts, a cluster-scoped posts feed, audio/video calls, availability check-ins, Signals (requests for help), and community governance through votes. Answering the five introduction questions is an optional in-cluster checklist that never blocks access. It ships as a **web app** and an **Android app** that share one Supabase backend, plus moderator/admin workspaces and a transactional email + push pipeline.
+Sensorium is an open-source social platform built around **clusters**: small, lasting groups of people. Queue matching places you into a group of exactly **eight**, matched by birth date, birth year or generation, or Open Mix (with optional age preferences). You can also create a cluster from people you have already shared a cluster with (three confirmed members to activate, up to eight). Once a cluster is active, the room opens immediately and you get tools built for long-term friendship: realtime chat with reactions, voice notes, and read receipts, a cluster-scoped posts feed, audio/video calls, meetups, Signals (requests for help), and community governance through votes. Answering the five introduction questions is an optional in-cluster checklist that never blocks access. It ships as a **web app** and an **Android and iOS mobile app** that share one Supabase backend, plus moderator/admin workspaces and a transactional email + push pipeline.
 
 ## Platforms
 
 - **Web app** (`src/`): the full product - chat, posts, discovery, moderation, and admin surfaces - served on Vercel.
-- **Android app** (`mobile/`): an Expo/React Native companion for members, sharing the same Supabase backend and accounts, with push notifications via Expo. Admin and moderation stay web-only. See [`mobile/README.md`](mobile/README.md).
+- **Mobile app** (`mobile/`): an Expo/React Native companion for Android and iOS, sharing the same Supabase backend and accounts, with push notifications via Expo and Sign in with Apple on iOS. Admin and moderation stay web-only. See [`mobile/README.md`](mobile/README.md).
 
 ## Features
 
-- **Matching**: enter up to six queues (exact birth date, birth year and month, generation 5-year cohort, birth year, local radius, or Open Mix). A cluster forms when a mode reaches eight ready people.
-- **Cluster chat**: realtime messaging with edits, reply threads, @-mentions, emoji reactions, image sharing, and a GIF picker (KLIPY).
-- **Read receipts**: per-message "seen by" detail with the time each member first read it, updated automatically as members scroll.
-- **Cluster calls**: start or join audio/video calls from the room on web and Android, with ringing state and membership gating powered by LiveKit.
+- **Matching**: enter up to five visible queues (exact birth date, birth year and month, generation 5-year cohort, birth year, or Open Mix). Open Mix accepts optional mutual age preferences. Local Radius remains implemented in the backend but is currently hidden from the member UI. A queue cluster forms when a mode reaches eight ready people.
+- **Created clusters**: bring people you have already shared a cluster with into a new cluster of your own. The creator plus invitees activate at three confirmed members and grow to eight.
+- **Cluster chat**: realtime messaging with edits, reply threads, @-mentions, emoji reactions, image sharing, voice notes, and a GIF picker (KLIPY).
+- **Read receipts**: per-message "seen by" detail with the time each member first read it, updated automatically as members scroll. Receipts are kept for 90 days.
+- **Cluster calls**: start or join audio/video calls from the room on web, Android, and iOS, with ringing state and membership gating powered by LiveKit.
+- **Meetups**: propose times, vote on a slot, RSVP, and check in, with reminders and a joinable cluster call while the meetup is live.
 - **Introduction checklist**: a five-question shared intro stays answerable at any time as an optional in-cluster checklist (progress nudge, never a gate, no deadline).
-- **Posts**: a cluster-scoped feed of text, images, and GIFs - optional titles, heart likes, and threaded comments and replies, visible only to the cluster.
+- **Posts**: a cluster-scoped feed of text, images, and GIFs - optional titles, heart likes, and threaded comments and replies (with edits), visible only to the cluster.
 - **Clusters directory**: browse matching modes and preview a mode's non-archived clusters (name, status, member count, formation date).
-- **Signals**: raise a request for help, reply in threads, and track open, in-progress, and resolved states.
+- **Signals**: raise a request for help, reply in threads with @-mentions, and track open, in-progress, and resolved states. Replies and status changes notify the people involved.
 - **Governance**: votes for cluster renames and member replacement, invitation flows, and cooldowns.
-- **Notifications & push**: a per-cluster notification center with per-type preferences, plus Android push notifications delivered through an Expo outbox pipeline.
-- **Moderation, roles & appeals**: member reporting, a moderation queue with moderator/admin workspaces, warnings, temporary suspensions and permanent bans, and an in-app appeal flow with email notifications.
-- **Safety**: per-user muting, a "My Reports" self-status view, and self-service account deletion that departs your clusters and anonymizes moderation records.
+- **Notifications & push**: a per-cluster notification center with per-type preferences, per-cluster push mute, and bundled chat pushes delivered through an Expo outbox pipeline to Android and iOS.
+- **Moderation, roles & appeals**: member reporting, a moderation queue with moderator/admin workspaces, warnings, temporary suspensions and permanent bans, an in-app appeal flow with email notifications, and staff TOTP MFA.
+- **Safety**: per-user muting, mutual blocking that hides content in both directions, a "My Reports" self-status view, and self-service account deletion that departs your clusters, deletes your stored media, and anonymizes moderation records.
 
 ## Tech Stack
 
@@ -55,11 +57,11 @@ Sensorium is an open-source social platform that places you into a group of exac
 | Routing | React Router v8 |
 | Styling | Tailwind CSS v4, tokens from `docs/DESIGN.md` |
 | Server state | TanStack Query + Supabase Realtime |
-| Mobile app | React Native via Expo (`mobile/`), expo-router, expo-notifications, EAS |
+| Mobile app | React Native via Expo (`mobile/`), Android and iOS, expo-router, expo-notifications, EAS |
 | Calls | LiveKit: `@livekit/components-react` (web), `@livekit/react-native` (mobile), tokens minted by the `create-call-token` Edge Function |
 | GIFs | KLIPY, queried directly from the client with `VITE_KLIPY_APP_KEY` |
 | Backend | Supabase (Postgres, Auth, Storage, Realtime) |
-| Edge Functions | Supabase Edge Functions (Deno): `send-emails` (Resend), `send-push` (Expo), `create-call-token` (LiveKit) |
+| Edge Functions | Supabase Edge Functions (Deno): `send-emails` (Resend), `send-push` (Expo), `create-call-token`, `livekit-webhook`, `sync-call-rooms` (LiveKit), `revoke-apple-token`, and `delete-account-storage` |
 | Email | Resend, drained by the `send-emails` Edge Function |
 | Push notifications | Expo Push, drained by the `send-push` Edge Function |
 | Scheduled jobs | pg_cron over database functions |
@@ -71,7 +73,7 @@ See [`docs/TECHNICAL.md`](docs/TECHNICAL.md) for the full, versioned stack.
 
 ### Prerequisites
 
-- Node.js 20+ and npm
+- Node.js 20.19+ or 22.12+ and npm
 - [Supabase CLI](https://supabase.com/docs/guides/cli)
 - Docker (for the local Supabase stack)
 
@@ -107,9 +109,9 @@ npm run seed:demo
 
 > **Local realtime note:** if chat or presence does not flow after changing realtime migrations, run `supabase stop && supabase start` so the realtime server reconnects.
 
-### Mobile app (Android)
+### Mobile app (Android and iOS)
 
-The Android app lives in `mobile/` and shares the web app's Supabase backend and accounts.
+The mobile app lives in `mobile/` and shares the web app's Supabase backend and accounts.
 
 ```bash
 cd mobile
@@ -119,7 +121,7 @@ npm run sync:db-types         # refresh synced db types + shared lib/feature mod
 npx expo start                # scan with Expo Go or run on a device
 ```
 
-Android builds with push enabled require `mobile/google-services.json` and EAS credentials; see [`mobile/README.md`](mobile/README.md) for the full setup.
+Android builds with push enabled require `mobile/google-services.json`; iOS builds use the EAS credentials and Sign in with Apple capability. See [`mobile/README.md`](mobile/README.md) for the full setup.
 
 ### Environment variables
 
@@ -145,24 +147,28 @@ Only the anon key is used in the browser. All privileged operations run through 
 | `npm test` | Run the Vitest and React Testing Library suite once |
 | `npm run test:coverage` | Run the unit suite and enforce the v8 coverage gate |
 | `npm run test:integration` | Run the integration suite against the local Supabase stack |
+| `npm run test:functions` | Run the Edge Function unit tests (Node) |
 | `npm run test:watch` | Run Vitest in watch mode |
 | `npm run test:e2e` | Run the Playwright E2E suite (chromium + mobile-chromium projects) |
 | `npm run check:release` | Dry-run the `develop` → `main` release merge before opening the release PR |
 | `npm run seed:demo` | Idempotently seed the running local stack with demo data |
 | `npm run seed:showcase` | `seed:demo` plus store-screenshot content for the demo login (profile photos, chat, posts, a Signal, a meetup vote, notifications). Rerun to refresh timestamps. `seed:demo` does not remove it: run `supabase db reset` then `seed:demo` to go back. Do not use before E2E |
+| `npm run seed:chat-history` | `seed:demo` plus 400 Aurora chat messages with 66 photos, for long-chat scrolling and paging. Do not use before E2E |
+| `npm run load:chat` | Chat-burst load test (default 25 clusters x 8 users x 5 messages) against local or staging |
 | `npm run sync:legal` | Refresh the legal content pages |
 
 ## Testing
 
-Sensorium has three test layers. `npm test`, `npm run test:coverage`, `npm run test:integration`, and `npm run test:e2e` run them; see [`CONTRIBUTING.md`](CONTRIBUTING.md#testing) for the full matrix and what each layer requires.
+Sensorium has five test layers. `npm test`, `npm run test:coverage`, `npm run test:functions`, `npm run test:integration`, and `npm run test:e2e` run them; see [`CONTRIBUTING.md`](CONTRIBUTING.md#testing) for the full matrix and what each layer requires.
 
-- **Unit and component** (`npm test`): Vitest and React Testing Library run against pure logic (modes, availability, utils, onboarding validation) and components.
+- **Unit and component** (`npm test`): Vitest and React Testing Library run against pure logic (modes, matching helpers, utils, onboarding validation) and components.
 - **Coverage gate** (`npm run test:coverage`): the unit suite measures `src/**` with v8 and enforces minimum thresholds so CI fails if coverage regresses. The gate is an enforced floor, not a target.
+- **Edge Functions** (`npm run test:functions`): Vitest in a Node environment covers the pure modules behind `supabase/functions/`.
 - **Integration** (`npm run test:integration`): exercises the Supabase stack end-to-end (RPC functions, RLS, and `security definer` behavior) with fixtures created via service role and assertions through per-user anonymous clients. Requires a running local stack.
-- **E2E** (`npm run test:e2e`): Playwright specs under `e2e/` walk the golden path, cluster room, posts, notifications, safety, seen-by, and settings. They run on two projects (desktop chromium and a mobile viewport) and expect a seeded local Supabase stack and the two demo accounts.
+- **E2E** (`npm run test:e2e`): Playwright specs under `e2e/` walk the golden path, cluster lifecycle and room, created clusters, unread badges, meetups, posts, notifications, safety, seen-by, settings, and staff MFA. They run on two projects (desktop chromium and a mobile viewport) and expect a seeded local Supabase stack and the two demo accounts.
 - **Mobile**: `mobile/` is linted with oxlint, typechecked with TypeScript, and has its own Vitest runner (currently a small suite covering shared helpers; most behavior is validated on web and in the integration suite).
 
-Mobile scripts live in `mobile/package.json`: `npm start` / `npm run android` / `npm run ios` (Expo), `npm run lint`, `npm test`, and `npm run sync:db-types`.
+Mobile scripts live in `mobile/package.json`: `npm start` / `npm run android` / `npm run ios` (Expo), `npm run lint`, `npm test`, `npm run sync:db-types`, and `npm run sync:db-types:check`.
 
 ## Environments
 
@@ -174,12 +180,12 @@ Mobile scripts live in `mobile/package.json`: `npm start` / `npm run android` / 
 
 Sensorium uses a **staging-driven** Git workflow. All work starts from `develop`; `main` is reserved for production releases. Migrations are applied to staging when a PR merges into `develop`, and to production when `develop` merges into `main`. See [`docs/TECHNICAL.md`](docs/TECHNICAL.md#ci-and-deployment) and [`CONTRIBUTING.md`](CONTRIBUTING.md) for details.
 
-The Android app is built through the EAS/CI release workflows and shares the same production and staging Supabase projects as the web app.
+The mobile app is built through the EAS/CI release workflows (APK/AAB for Android, EAS and TestFlight for iOS) and shares the same production and staging Supabase projects as the web app.
 
 ## Security
 
 - Every table has **Row Level Security enabled**. The frontend never writes tables directly except through RPC functions or RLS-permitted inserts.
-- Chat media, post images, and profile photos are stored in **private buckets** (`chat-images`, `posts-images`, `avatars`) and served through short-lived signed URLs.
+- Chat media, voice notes, post images, and profile photos are stored in **private buckets** (`chat-images`, `voice-notes`, `posts-images`, `avatars`) and served through short-lived signed URLs.
 - Push notifications route through a **database outbox** drained by the cron-woken `send-push` Edge Function (Expo); transactional emails route through `send-emails` (Resend). Both are guarded by secrets and are never reachable from the browser.
 - No secrets ship in the client. Use `VITE_` variables for public values only.
 

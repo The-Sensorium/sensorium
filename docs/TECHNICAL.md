@@ -29,25 +29,25 @@ For a quick start and the front-door overview, see the [README](../README.md).
 | Auth | Supabase Auth (email/password + Google OAuth) |
 | Storage | Supabase Storage (private buckets) |
 | Realtime | Supabase Realtime |
-| Edge Functions | Deno: `send-emails` (Resend), `send-push` (Expo), `create-call-token`, `livekit-webhook`, and `sync-call-rooms` (LiveKit), `revoke-apple-token` (Sign in with Apple revoke on account deletion) |
+| Edge Functions | Deno: `send-emails` (Resend), `send-push` (Expo), `create-call-token`, `livekit-webhook`, and `sync-call-rooms` (LiveKit), `revoke-apple-token` (Sign in with Apple revoke on account deletion), `delete-account-storage` (account media cleanup) |
 | Calls | LiveKit (audio/video rooms per cluster) |
 | Scheduled jobs | pg_cron over database functions |
 | CLI | Supabase CLI (local stack via Docker) |
 
 ### Mobile
 
-The member-only Android app lives in `mobile/` and shares the web backend. See [`../mobile/README.md`](../mobile/README.md) for setup and conventions.
+The member-only Android and iOS app lives in `mobile/` and shares the web backend. See [`../mobile/README.md`](../mobile/README.md) for setup and conventions.
 
 | Layer | Choice |
 |---|---|
 | Runtime | Expo SDK 58, React Native 0.88, React 19 |
 | Router | `expo-router` (file-based, typed routes) |
 | Data fetching | TanStack Query 5 + Supabase Realtime |
-| Auth | Supabase Auth (email/password + Google OAuth via `expo-web-browser`) |
+| Auth | Supabase Auth (email/password + Google OAuth via `expo-web-browser`, plus native Sign in with Apple on iOS) |
 | Calls | `@livekit/react-native` + `@livekit/react-native-webrtc` |
-| Push | `expo-notifications` → Expo Push → FCM on Android (`google-services.json`, gitignored) |
+| Push | `expo-notifications` → Expo Push → FCM on Android (`google-services.json`, gitignored) and APNs on iOS |
 | GIFs | KLIPY |
-| Builds | EAS + the Android APK CI workflow |
+| Builds | EAS + the Android APK/AAB CI workflows; iOS through EAS and TestFlight |
 
 ## Repository Layout
 
@@ -55,23 +55,23 @@ The member-only Android app lives in `mobile/` and shares the web backend. See [
 sensorium/
 ├─ docs/                  # product, design, and architecture documentation
 │  └─ archive/            # design records for shipped features
-├─ mobile/                # Expo/React Native Android app (member-only)
+├─ mobile/                # Expo/React Native Android and iOS app (member-only)
 │  ├─ app/                # expo-router routes
 │  └─ src/                # features, components, lib (mirrors web where shared)
 ├─ supabase/
 │  ├─ config.toml         # local Supabase stack configuration
 │  ├─ migrations/         # order-dependent SQL: schema, RLS, functions, cron
-│  └─ functions/          # Edge Functions (send-emails, send-push, create-call-token, livekit-webhook, sync-call-rooms, revoke-apple-token + shared)
+│  └─ functions/          # Edge Functions (send-emails, send-push, create-call-token, delete-account-storage, livekit-webhook, sync-call-rooms, revoke-apple-token + shared)
 ├─ src/
 │  ├─ app/                # router, providers, guards, auth + session-role context, layouts (AppShell, PublicLayout, ClusterLayout, ModeratorLayout, AdminLayout)
 │  ├─ pages/              # route page components
 │  ├─ components/         # shared and feature components
 │  ├─ features/           # domain hooks, TanStack Query sources, realtime subscriptions
-│  ├─ lib/                # supabase client, typed database, modes, profile status, theme, geo, countries, images, device, error, query-retry, Turnstile, shared hooks, utils
+│  ├─ lib/                # supabase client, typed database, modes, theme, geo, countries, images, audio, links, time zones, device, error, query-retry, Turnstile, shared hooks, utils
 │  └─ test/               # unit test helpers
-├─ e2e/                   # Playwright E2E specs (golden path, cluster room, posts, safety, settings, notifications)
+├─ e2e/                   # Playwright E2E specs (golden path, cluster lifecycle/room/unread, created clusters, meetups, posts, safety, settings, notifications, seen-by, MFA)
 ├─ tests/integration/     # Vitest integration suite against the local Supabase stack
-├─ scripts/               # demo seed, release-merge dry run, legal sync
+├─ scripts/               # demo/showcase/chat-history seeders, chat load test, release-merge dry run, legal sync
 ├─ public/                # favicons and static assets
 ├─ vercel.json            # SPA rewrites for Vercel
 ├─ .env.example           # local environment variables
@@ -84,18 +84,20 @@ The app is organized into feature modules in `src/features/`. Each module owns o
 
 | Module | Responsibility |
 |---|---|
-| `matching.ts` | queue entry, matching status |
+| `matching.ts` | queue entry, matching status, join/leave mutations, local/open-mix age preferences |
+| `created-clusters.ts` | user-created clusters: eligibility, create/invite/accept/decline flows, pending vs active derivation |
 | `introductions.ts` | the five-question shared intro checklist (optional, never gates access) |
 | `cluster.ts` | cluster data, realtime chat, chat-image and voice-note signed URLs, message send/edit/delete/reactions |
 | `cluster-calls.ts` | cluster call state (active call, participants), start/join/leave mutations, LiveKit token fetch |
 | `meetups.ts` | cluster meetup proposals, slot voting, confirmation, join/check-in, reminders, feedback |
 | `realtime.ts` | shared realtime subscription plumbing |
-| `signals.ts` | request-for-help threads |
+| `signals.ts` | request-for-help threads, reply/status notifications, reply mentions |
 | `votes.ts` | governance votes (replace member, rename) and replacement invitations |
-| `notifications.ts` | user notifications |
+| `notifications.ts` | user notifications, per-cluster unread chat counts, push preferences and per-cluster mute |
 | `discovery.ts` | matching-mode directory and public cluster counts |
 | `access.ts` | the caller's platform role and capabilities (staff guards) |
-| `moderation.ts` | reporting, moderation queue and case actions, account restriction status, per-user mute + "My Reports" |
+| `staff-mfa.ts` | staff TOTP assurance level and enrollment/verify helpers |
+| `moderation.ts` | reporting, moderation queue and case actions, account restriction status, per-user mute, mutual blocking, and "My Reports" |
 | `admin-moderation.ts` | admin-only moderation/role administration queries |
 | `avatars.ts` | avatar signed URLs (thumb + full variants) and storage paths |
 | `mentions.ts` | mention parsing and linkification (per-member plus `@everyone` broadcast) |
@@ -103,7 +105,9 @@ The app is organized into feature modules in `src/features/`. Each module owns o
 | `appeals.ts` | in-app appeals (restricted users) and the admin appeal queue |
 | `admin-accounts.ts` | admin account operations surfaced in the staff workspace |
 | `metrics.ts` | admin success-metrics dashboard queries (`/admin/metrics`) |
-| `posts.ts` | standalone cluster-scoped posts feed (`/posts`), optional post title, heart likes (post + comment/reply), threaded replies, post/comment-image signed URLs, comment/reply + like notifications |
+| `voice-notes.ts` | voice-note recording drafts, single-playback focus, upload/send/delete |
+| `posts.ts` | standalone cluster-scoped posts feed (`/posts`), optional post title, heart likes (post + comment/reply), threaded replies, comment edits, post/comment-image signed URLs, comment/reply + like/mention notifications |
+| `posts-badge.ts` | per-cluster "new posts since you last opened this cluster" counts |
 
 ### Email pipeline
 
@@ -111,7 +115,7 @@ Email is outbound-only and queued in the DB. `outbound_emails` rows are written 
 
 ### Push pipeline
 
-Push mirrors the email pipeline on the DB side. A `notifications` INSERT trigger fans out into `push_outbox` (one row per recipient token), gated by the per-cluster notification prefs, account-active state, and token presence. Plain chat writes no notification row, so a second trigger on `messages` INSERT fans out message pushes directly (same gates, author and mentioned members excluded, `@everyone` broadcast recipients count as mentioned, recipients who muted the author skipped, title/body preview mirroring the old center rows); the notification center holds stored rows only while per-cluster unread chat lives on the cluster cards (`get_unread_chat_counts`, 0156). Muted-author suppression (0163) lands at fan-out time: `mention` (including `@everyone`), `reaction`, `post_comment`, and `post_like` rows are never created for recipients who muted the actor, so their push (and any row-keyed email) dies with the row; governance, signals, invitations, cluster lifecycle, and staff/moderation types are unaffected. `send_message` treats a word-boundary `@everyone` token as a mention of every other active member (type `mention`, title `<author> mentioned everyone`). A pg_cron pump POSTs batches to the `send-push` Edge Function (guarded by `SENSORIUM_PUSH_SECRET`), which claims rows under the service-role key, sends through the Expo Push API (using `EXPO_ACCESS_TOKEN` when set), marks rows sent/failed, and deletes tokens Expo reports as `DeviceNotRegistered`. An immediate-wake path nudges the worker when a row lands so delivery is not stuck waiting for the next cron tick. While a room is focused, its pushes arrive banner-free (the messages are on screen). See `docs/archive/PUSH_NOTIFICATIONS_PLAN.md`.
+Push mirrors the email pipeline on the DB side. A `notifications` INSERT trigger fans out into `push_outbox` (one row per recipient token), gated by the per-cluster notification prefs, account-active state, and token presence. Plain chat writes no notification row, so a second trigger on `messages` INSERT fans out message pushes directly (same gates, author and mentioned members excluded, `@everyone` broadcast recipients count as mentioned, recipients who muted the author skipped, title/body preview mirroring the old center rows); the notification center holds stored rows only while per-cluster unread chat lives on the cluster cards (`get_unread_chat_counts`, 0156). Muted-author suppression (0163) lands at fan-out time: `mention` (including `@everyone`), `reaction`, `post_comment`, and `post_like` rows are never created for recipients who muted the actor, so their push (and any row-keyed email) dies with the row; governance, signals, invitations, cluster lifecycle, and staff/moderation types are unaffected. `send_message` treats a word-boundary `@everyone` token as a mention of every other active member (type `mention`, title `<author> mentioned everyone`). A pg_cron pump POSTs batches to the `send-push` Edge Function (guarded by `SENSORIUM_PUSH_SECRET`), which claims rows under the service-role key, sends through the Expo Push API (using `EXPO_ACCESS_TOKEN` when set), marks rows sent/failed, and deletes tokens Expo reports as `DeviceNotRegistered`. An immediate-wake path nudges the worker when a row lands so delivery is not stuck waiting for the next cron tick. Plain-chat pushes are bundled per cluster (`0202-0204`, `0206`): they use the quiet `messages-quiet` Android channel, share a cluster tag so follow-ups replace the shown row, carry the cluster name in the title, and accumulate up to the last five burst lines with an exact count. A per-cluster mute (`0205`) suppresses push rows for that user and cluster with an optional expiry, while the notification center, unread badges, and per-type preferences stay untouched. While a room is focused, its pushes arrive banner-free (the messages are on screen). See `docs/archive/PUSH_NOTIFICATIONS_PLAN.md` and `docs/archive/CHAT_PUSH_BUNDLING_PLAN.md`.
 
 ### Posts
 
@@ -160,6 +164,46 @@ a time.
   `/cluster/:id?message=<id>` and post comment rows to
   `/posts/:postId?comment=<id>`; the room and post detail screens scroll the
   target into view and flash the standard highlight.
+
+### Created clusters
+
+Members can create a cluster from people they have already shared a cluster with, independent of queue matching.
+
+- **Schema and derivation (0168)**: `clusters.origin` is `queue` or `created` and `clusters.created_by` records the creator; `invitations.inviter_id` records who invited whom. Created rows stay `status = 'active'`; Pending vs Active is derived from the member count (fewer than 3 confirmed is Pending, otherwise Active). `matching_mode = 'open_mix'` is only a storage sentinel, with `mode_label = 'Created'` and a `custom:<uuid>` queue key.
+- **Lifecycle**: the creator is member one. Invitations expire after 72 hours; accepting takes the cluster to active at three confirmed members and can continue to eight. Explicit declines are final for that cluster, while expiry and creator cancellation remain re-invitable. Queue machinery (join/status/replacement refills) ignores created-origin rows, and leaving writes no cooldown.
+- **Guards**: eligibility is limited to current or former co-members; creation is capped at 5 per day and top-up invites at 20 per hour. Muting is honored silently (no notification or push, and the invitee is hidden from the pending list) and suspended or banned accounts are ineligible.
+- **Clients**: `/clusters/new` runs the create wizard, `/invites/:invitationId` handles accept/decline, and pending clusters expose only the members and settings surfaces until they activate. The `created-clusters.ts` module is shared with mobile through the sync script.
+
+### Voice notes
+
+Cluster chat accepts voice notes on web and mobile.
+
+- **Schema and storage (0200)**: `messages` gains `audio_url`, `audio_duration_sec`, `audio_waveform`, and `audio_mime`. Audio lives in the private `voice-notes` bucket, keyed `voice-notes/{cluster_id}/{message_id}.m4a`, and is served through signed URLs.
+- **Validation**: `send_message` accepts 1 to 120 second notes, AAC first (`audio/mp4`, `audio/m4a`, `audio/aac`, plus tolerated webm/ogg/mpeg), a path under the cluster, and a waveform of at most 64 points. Audio cannot carry a caption or be edited, and deleting a message removes the stored object.
+- **Clients**: `voice-notes.ts` owns recording drafts, upload, and the single-playback focus so two notes never play at once. Playback is a simple play/pause with elapsed/total time; peaks are stored but not rendered. Mobile keeps a forked send hook because React Native uploads an ArrayBuffer rather than a Blob.
+
+### Blocking
+
+Blocking is mutual and silent, and enforced in the database.
+
+- **Schema and visibility (0214-0216)**: `user_blocks` stores one row per blocker/blocked pair, readable and writable only by the blocker, with a symmetric `is_blocked(a, b)` helper. Read policies for messages, posts, post comments, signals, signal replies, and reactions hide either direction's content, including history. Cached counters exclude hidden rows, notification fan-out drops blocked pairs, and matching refuses to place a blocked pair in the same cluster.
+- **Boundaries**: blocks do not remove cluster membership, hide identity/avatars, affect live calls, or hide anything from staff surfaces. Unblocking restores history; nothing is deleted.
+- **Clients**: `moderation.ts` exposes `useMyBlocks`, `useIsBlocked`, `useBlockUser`, and `useUnblockUser`. Block is offered from a profile, the member menu, and the report confirmation, with the blocked-accounts list under Settings > Safety (`/settings/blocked`). The caller-scoped helper cleanup is in 0219.
+
+### Staff MFA
+
+Staff can enroll Supabase Auth TOTP, and enforcement is opt-in per staff account.
+
+- **Enforcement (0157, 0170)**: `assert_can_moderate` and `assert_can_manage_roles` require an AAL2 session when the caller holds a verified TOTP factor; staff with no factor keep working at AAL1. `has_verified_totp_factor` reads `auth.mfa_factors` through a `security definer` helper because signed-in users cannot read that table directly. 0170 closes role/MFA enumeration oracles.
+- **Clients**: `staff-mfa.ts` reads the assurance level and factors through TanStack Query. `/mfa-setup` enrolls an authenticator and `/mfa-verify` completes the step; the route guards send staff with an enrolled factor to `/mfa-verify` before any staff shell. TOTP is enabled for the local stack in `config.toml`; staging and production enable it in the Supabase dashboard.
+
+### Matching age preferences
+
+Local Radius and Open Mix support an optional mutual age filter.
+
+- **Schema and matching (0190-0192)**: `profiles.local_pref_age_min/max` and `open_mix_pref_age_min/max` are separate so the modes never couple. `age_of` and `local_age_compatible` drive a greedy 8-way mutual clique in `maybe_form_cluster` and a mutual check in `source_candidates`; `set_local_age_prefs` / `set_open_mix_age_prefs` write the ranges and the matching modules render them. Local clusters suppress `birth_year` in `get_member_profiles`.
+- **Location**: Local matching keys off the reverse-geocoded area slug (`local_area` / `local_country_code`) and radius, never raw coordinates. `profiles.latitude/longitude` remain unused and are nulled in 0192.
+- **Current UI**: Local Radius remains fully implemented but is hidden from both clients through `HIDDEN_MODES`; Open Mix stays visible.
 
 ### Cluster calls
 
@@ -225,7 +269,7 @@ dialog updates live - while each member's read time stays frozen at first read.
 
 All schema lives in `supabase/migrations/` and is **order-dependent**. Migrations build on each other and are never edited after they have been applied; changes come as new ordered files on top.
 
-- **Core schema (0001-0010)**: enums, profiles, queues and clusters, chat, signals, status and availability, votes and member replacement, notifications, reports, and demo seed data.
+- **Core schema (0001-0010)**: enums, profiles, queues and clusters, chat, signals, status badges (the availability column was later removed in 0189), votes and member replacement, notifications, reports, and demo seed data.
 - **Functions (0011-0015)**: matching, intro and social helpers, vote and replacement functions, and the pg_cron schedule.
 - **Storage, grants, realtime (0016-0024)**: storage buckets, grants, and realtime publications for chat, signal replies, governance events, and notification payloads. Note: `0018` (`fn_queue_key`) and `0020` (`fn_mode_label`) are matching helpers that landed in this numeric range.
 - **Hardening (0025-0034)**: RLS and privilege tightening, account deletion, private storage buckets, member read access, avatar privacy, and discovery-in-cluster.
@@ -259,7 +303,17 @@ All schema lives in `supabase/migrations/` and is **order-dependent**. Migration
 - **Notification deep links (0162)**: `create_post_comment` adds `comment_id` to both `post_comment` payloads (`post_id` plus the new row id). No RLS, prefs, badge, push, or email change; pre-migration rows fall back to post top.
 - **Muted-author suppression (0163)**: `send_message` skips `mention` rows (direct and `@everyone`) for recipients who muted the sender; `fn_notify_reaction`, `create_post_comment`, and `toggle_post_like` skip their rows the same way; `fan_out_push_for_message` skips plain-chat pushes to recipients who muted the author. History stays visible and unmuting restores future delivery only. No schema, RLS, prefs, badge, or frontend change; verified no separate member-activity email trigger exists (outbound email stays moderation/appeals/staff only).
 - **Shorter cooldowns (0167)**: `fn_cooldown_interval` returns 7 days for date modes and 3 days for `local` and `open_mix` (was 30 and 7). All writers read the function, so `leave_cluster`, vote-removal, and moderation paths move together; web and mobile `cooldownDaysForMode` plus join error copy mirror it.
+- **Staff MFA (0157, 0170)**: opt-in AAL2 enforcement in the two staff asserts (staff with a verified TOTP factor must present AAL2; staff with none keep working at AAL1), the `has_verified_totp_factor` helper over `auth.mfa_factors`, and role/MFA enumeration hardening. See the Staff MFA subsection above.
+- **Created clusters (0168, 0170)**: `clusters.origin` / `created_by`, `invitations.inviter_id`, creator/invitee eligibility, the pending-below-3 lifecycle, 72-hour invites, final declines, creation/top-up caps, silent mute handling, and queue separation. `0170` routes cross-user eligibility checks through a grantless `is_account_active_internal`. See the Created clusters subsection above.
 - **Cluster meetups (0171-0185)**: the `meetups` / `meetup_slots` / `meetup_votes` / `meetup_rsvps` / `meetup_feedback` schema, proposal/vote/RSVP/check-in RPCs with quorum-3 inline confirmation (`submit_meetup_feedback` retained in the backend but no longer collected by any client), creator-only withdrawal, realtime publications, the `expire_meetups` / `pump_meetup_reminders` crons, server-side slot-window enforcement (0179-0180), and the dedicated `meetups` notification preference with a votes backfill (0181). Clients render live from `starts_at` until `ends_at`, then read as finished; `expire_meetups` completes the row on the first tick after `ends_at` unless a cluster call is still live (0185), and proposing again unlocks once expiry completes the old row (`meetup_active` guards until then). See the Cluster meetups subsection above.
+- **Meetup follow-ups (0182-0187)**: confirmed meetups seed their voters as going and let late joiners RSVP, `get_meetup_state` exposes the live going ids, declining clears a stale check-in, and the confirmation/reminder notification copy and 24-hour reminder title were corrected. No schema change.
+- **Availability removed and age preferences (0188-0192)**: `profiles.availability` and its enum were dropped (0189) after the short-lived manual status column landed (0188); both clients had already stopped surfacing the badge. Local and Open Mix gained separate mutual age-preference columns and matching helpers (0190-0191), and Local matching stopped storing or reading raw coordinates (0192). See the Matching age preferences subsection above.
+- **Account storage cleanup and avatar thumbnails (0193-0196)**: posts/comment images moved into the account-deletion cleanup path, `delete-account-storage` deletes owned objects under the service-role key (paged through `get_storage_objects_for_account`), and `profiles.avatar_thumb_url` stores the 256px list variant beside the 1024px full image. See the Storage section.
+- **Signal follow-ups (0197-0199)**: new `signal_reply` and `signal_status` notification types notify the Signal author and distinct repliers, and reply `@`-mentions (including `@everyone`) reuse the chat mention pipeline with a `signal_id` payload.
+- **Voice notes and send rate limit (0200-0201)**: audio columns, the private `voice-notes` bucket, `send_message` duration/MIME/path/waveform validation, voice-aware push previews, and deletion cleanup. The chat send budget rose from 60 to 120 messages per hour. See the Voice notes subsection above.
+- **Chat push polish (0202-0206)**: the quiet `messages-quiet` channel, per-cluster tags and bundling, the cluster name in titles, up to five burst lines, per-token row inheritance, and per-cluster push mute with optional expiry. See the Push pipeline.
+- **Cluster formation email (0210-0211)**: the `cluster_formed` notification INSERT trigger calls `enqueue_email` once per member with the cluster name and `/cluster/{id}` link. It rides the same row as the inbox and push, so queue matching and created-cluster activation share one path.
+- **Blocking (0214-0216)**: `user_blocks`, the symmetric `is_blocked` helper, read-policy and counter exclusions, notification suppression, and matching exclusion. See the Blocking subsection above.
 - **Notification retention (0217)**: an hourly `pg_cron` job (`prune_stale_notifications`, :17) deletes stored notifications older than 3 days in 5,000-row batches (capped at 100k per tick), read or unread. This bounds the table and the staff badges without touching chat, posts, reports, or appeals; service role holds execute for manual maintenance.
 - **FK indexes and policy initplans (0220)**: every public foreign key column has an index with that column leading, and every public RLS policy calls `(select auth.uid())` so it is evaluated once per statement instead of per row. `tests/integration/schema-performance.test.ts` fails if a new FK or policy drifts. On the client, `useNotificationsChannel` subscribes to `messages` and `posts` INSERTs with a `cluster_id=in.(...)` filter built from `useMyClusters`, so Realtime only authorizes a change for members of that cluster instead of for every connected user.
 - **Meetup change signal (0221)**: `meetups.updated_at` is bumped once per statement by triggers on `meetup_slots`, `meetup_votes`, `meetup_rsvps`, and `meetup_feedback`. Cluster channels listen only to `meetups` filtered by `cluster_id`, replacing four unfiltered child-table subscriptions (those tables have no `cluster_id`, and Realtime cannot filter DELETE events). On the web build, LiveKit ships only in the lazy `CallOverlay` chunk; `vite.config.ts` has no manual livekit group because a group pulls its dependencies in recursively and was preloaded at startup.
@@ -267,6 +321,9 @@ All schema lives in `supabase/migrations/` and is **order-dependent**. Migration
 - **Profile limits and atomic Local Radius (0228)**: `profiles.display_name` must be 1 to 60 characters after trimming and `local_area` at most 120, matching the existing caps on `bio`, `pronouns` and `current_status`. Local Radius changes are single transactions: `join_queue('local', radius)` saves the radius it is given with the queue entry (falling back to the saved radius when none is passed), `set_local_area(area, country)` saves a new area and drops the old local queue spot, and `leave_local_queue()` drops the spot and clears the radius. The apps call these through `useJoinQueue`, `useSetLocalArea` and `useLeaveLocalQueue` instead of writing `profiles` and then restoring it from the client on failure.
 - **Read receipt retention (0230)**: an hourly `pg_cron` job (`prune_old_message_reads`, :29) deletes `message_reads` rows older than 90 days by `read_at`, in 5,000-row batches capped at 100k per tick, using a new `read_at` index. A receipt is never older than its message, so only messages at least 90 days old lose receipts; Message info on web and mobile shows a "kept for 90 days" note for those (`readReceiptsExpired` in `seen-by.ts`) instead of listing every member as not seen. Unread counts use the `last_read_message_at` watermark and are unaffected, and pruned receipts are not re-created because `mark_cluster_read` and `mark_all_read` only insert receipts past the watermark. Service role holds execute for manual maintenance.
 - **Queue due order (0224)**: `get_moderation_queue_v2` accepts `order: 'due'`, sorting by `coalesce(due_at, infinity)` then `id` with a matching keyset cursor (`due_at` + `id`; `created_at` stays in the cursor so asc/desc are unchanged). The staff queue uses it by default for open views; the case page uses it to pick the next unclaimed case.
+- **Database advisor fixes (0223)**: the ten plain helpers that resolved names through the caller's `search_path` now pin it, and `rate_limit_events` gained the primary key the advisors flagged.
+- **Report case polish (0225-0227)**: the reporter summary now includes cluster names alongside the reported member, reports require details at the trigger level for every writer, and `user_roles` grants cascade with the account instead of being left ownerless after an out-of-band deletion.
+- **Outbox retention (0229)**: a daily `pg_cron` job (`outbox-retention`, 03:43) deletes finished `push_outbox` and `outbound_emails` rows older than 30 days in bounded batches. Queued and `sending` rows are never touched, so nothing in flight is lost.
 - **Manual profile status removed**: live presence (online dots, "here" counts, typing) and the `profile_status` picker were removed from web and mobile. The `profiles.manual_status` column remains in the DB unused; the room keeps a plain member strip with no status indicators.
 
 - **Function privilege lockdown (0218)**: `EXECUTE` is revoked from `PUBLIC` and `anon` on every public function, and from `authenticated` on internal helpers and cron jobs (`notify_staff`, `start_replacement`, `source_candidates`, `maybe_form_cluster`, `close_expired_votes`, and others). Default privileges no longer grant `PUBLIC` execute on new functions, so **every new client-facing RPC needs an explicit `grant execute ... to authenticated`**. `chat-images`, `posts-images`, and `voice-notes` UPDATE/DELETE are limited to the uploader (`owner_id`). `tests/integration/function-privileges.test.ts` guards this.
@@ -276,7 +333,7 @@ Every table has **Row Level Security enabled**. The frontend never writes tables
 
 ### Scheduled jobs
 
-Database functions run on a pg_cron schedule: closing expired votes, expiring invitations and lapsed suspensions, expiring calls, watching moderation SLAs, rolling up daily metrics, pruning notifications older than 3 days, rebalancing membership via replacement progress, and pumping the email and push outboxes (with recovery jobs for rows stuck in `sending`). The legacy `intro-deadline` schedule is unscheduled and `check_intro_deadlines()` is a no-op since clusters open at formation. Each schedule is defined in a migration and is idempotent.
+Database functions run on a pg_cron schedule: closing expired votes, expiring invitations and lapsed suspensions, expiring calls, watching moderation SLAs, rolling up daily metrics, expiring meetups and pumping meetup reminders, pruning notifications older than 3 days, pruning read receipts older than 90 days, pruning finished email/push outbox rows older than 30 days, rebalancing membership via replacement progress, pumping the email and push outboxes (with recovery jobs for rows stuck in `sending`), and the call-room sync safety net. The legacy `intro-deadline` schedule is unscheduled and `check_intro_deadlines()` is a no-op since clusters open at formation. Each schedule is defined in a migration and is idempotent.
 
 ## Storage
 
@@ -289,11 +346,11 @@ Media is stored in private buckets and served through short-lived signed URLs, n
 | `posts-images` | readable only by active members of the owning cluster (`is_active_member(cluster_id)`) |
 | `voice-notes` | readable only by active members of the owning cluster (`is_active_member(cluster_id)`); 5 MB cap, up to 2 minute notes, AAC-first (`audio/mp4`, `audio/m4a`) with Opus containers tolerated on ingest |
 
-The browser obtains a signed URL with a short TTL, uses it to render the image, and requests a fresh URL before expiry. Uploads store the bare storage path so URLs are never persisted. See `src/features/avatars.ts`, `src/features/cluster.ts`, and `src/features/posts.ts`.
+The browser obtains a signed URL with a short TTL, uses it to render the media, and requests a fresh URL before expiry. Uploads store the bare storage path so URLs are never persisted. See `src/features/avatars.ts`, `src/features/cluster.ts`, `src/features/voice-notes.ts`, and `src/features/posts.ts`.
 
 ## Auth
 
-Authentication uses Supabase Auth with email/password and Google OAuth. Platform access (member vs moderator vs admin) is layered on top via `user_roles` and the `access.ts` capabilities, not via auth itself; staff workspaces are reachable only with the matching role and capability. Account deletion leaves the clusters clean: the deleting user departs each cluster before the profile is removed (migration 0028). Moderation records survive deletion but are anonymized, because `reports`, `moderation_actions`, `account_restrictions`, and `user_roles` reference profiles with `on delete set null` (0052-0053).
+Authentication uses Supabase Auth with email/password and Google OAuth, plus native Sign in with Apple on iOS (the mobile app exchanges the Apple identity token with `signInWithIdToken`). Platform access (member vs moderator vs admin) is layered on top via `user_roles` and the `access.ts` capabilities, not via auth itself; staff workspaces are reachable only with the matching role and capability. Staff can enroll TOTP MFA: once a verified factor exists, the staff asserts require AAL2, while staff without a factor keep working at AAL1 so nobody is locked out. Account deletion leaves the clusters clean: the deleting user departs each cluster before the profile is removed (migration 0028), and `delete-account-storage` removes the caller's stored media under the service-role key. Moderation records survive deletion but are anonymized, because `reports`, `moderation_actions`, and `account_restrictions` reference profiles with `on delete set null` (0052-0053). Role grants cascade with the account instead of being left ownerless (0227).
 
 Bot protection is Supabase Auth CAPTCHA with Cloudflare Turnstile, enforced server-side per project (dashboard Authentication > Bot and Abuse Protection; not in `config.toml`, where `[auth.captcha]` stays disabled for the local stack). Once enabled, every `signUp`/`signInWithPassword`/`resetPasswordForEmail`/`resend` must carry a `captchaToken`. Web sends it from an inline widget (`src/components/TurnstileWidget.tsx`, gated submit, fail-open only when `VITE_TURNSTILE_SITE_KEY` is unset). The native app has no Turnstile SDK, so it solves the challenge in a modal WebView pointed at the public `/auth/mobile-challenge` page (`mobile/src/components/captcha-sheet.tsx`, `EXPO_PUBLIC_WEB_URL` origin) and submits the posted token. The sheet only accepts messages and navigations from the challenge origin, and release builds fail closed when the challenge URL is unset. Design record: [`archive/TURNSTILE_BOT_PROTECTION_PLAN.md`](archive/TURNSTILE_BOT_PROTECTION_PLAN.md).
 
@@ -357,14 +414,16 @@ main
 
 ### GitHub Actions
 
-Six workflows validate and deploy:
+Eight workflows validate and deploy:
 
-- **`ci.yml`** (web CI): runs on push and pull requests to `main` and `develop`, and on push to `feature/**`, `fix/**`, and `docs/**`. It skips changes that only touch markdown or `docs/**`. When it runs, it runs lint, unit tests with the v8 coverage gate, the production build (artifact uploaded), applies migrations to a throwaway local Supabase stack, runs the integration suite, and runs the blocking Playwright E2E suite.
+- **`ci.yml`** (web CI): runs on push and pull requests to `main` and `develop`, and on push to `feature/**`, `fix/**`, and `docs/**`. It skips changes that only touch markdown or `docs/**`. When it runs, it lints, checks legal content and the generated mobile copies, runs unit tests with the v8 coverage gate and the Edge Function tests, builds the web app (artifact uploaded), typechecks mobile, applies migrations to a throwaway local Supabase stack, runs the integration suite, and runs the blocking Playwright E2E suite.
 - **`mobile.yml`** (mobile CI): runs when `mobile/**` changes; lints, typechecks, runs `expo-doctor`, and does a production `expo export` for Android.
-- **`migrate-staging.yml`**: applies pending migrations to the **staging** Supabase project on merge/push to `develop`, then deploys `send-emails` + `send-push` + `create-call-token` + `revoke-apple-token` + `livekit-webhook` + `sync-call-rooms` and sets their secrets (except the Apple ones, set by hand), points the DB crons and the call sync wake at the staging Edge Functions, and seeds `email_settings.app_url`.
+- **`migration-order.yml`**: runs on every PR into `develop` or `main` and fails if a PR adds a migration numbered at or below the base branch's current maximum, or duplicates a number. It has no path filter so it can be a required check.
+- **`migrate-staging.yml`**: applies pending migrations to the **staging** Supabase project on merge/push to `develop`, then deploys `send-emails` + `send-push` + `create-call-token` + `revoke-apple-token` + `livekit-webhook` + `sync-call-rooms` and sets their secrets (except the Apple ones, set by hand), points the DB crons and the call sync wake at the staging Edge Functions, and seeds `email_settings.app_url`. `delete-account-storage` is not deployed by this workflow; deploy it separately when it changes.
 - **`migrate-production.yml`**: applies the same migrations to the **production** Supabase project on merge/push to `main`, and does the same edge-function/secret/cron wiring for production.
-- **`eas-build.yml`** (manual): builds the mobile app through EAS for a chosen profile/platform; requires the `EXPO_TOKEN` secret.
-- **`android-apk-build.yml`** (manual): builds an installable release APK in CI and uploads it as an artifact; reads `EXPO_PUBLIC_*` values per environment from repository variables and restores `google-services.json` from a secret.
+- **`eas-build.yml`** (manual): builds the mobile app through EAS for a chosen profile/platform, including iOS; requires the `EXPO_TOKEN` secret.
+- **`android-apk-build.yml`** (manual): builds an installable release APK in CI and uploads it as an artifact or to Firebase App Distribution; reads `EXPO_PUBLIC_*` values per environment from repository variables and restores `google-services.json` from a secret.
+- **`android-aab-build.yml`** (manual): builds the signed release AAB for Google Play, takes an explicit `version-code`, and only produces the artifact; Play Console upload stays manual.
 
 ### Deployments
 
@@ -402,6 +461,10 @@ The LiveKit project also needs a webhook pointing at `https://<project-ref>.supa
 |---|---|
 | `EXPO_TOKEN` | Expo access token for `eas-build.yml` |
 | `GOOGLE_SERVICES_JSON` | base64-encoded `google-services.json` restored for Android builds |
+| `FIREBASE_SERVICE_ACCOUNT_JSON` | optional; base64 service-account key for Firebase App Distribution uploads |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD` | optional; release keystore for the AAB build |
+
+The APK/AAB workflows read `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_WEB_URL`, and the optional KLIPY/geocoding values from repository variables per environment.
 
 `RESEND_FROM` (`no-reply@thesensoriumapp.com`) is set by the migration workflow, not stored as a secret.
 
@@ -415,11 +478,13 @@ The LiveKit project also needs a webhook pointing at `https://<project-ref>.supa
 | `npm run lint` | run oxlint |
 | `npm test` | run the Vitest suite |
 | `npm run test:coverage` | run the unit suite and enforce the v8 coverage gate |
+| `npm run test:functions` | run the Edge Function unit tests (Node) |
 | `npm run test:integration` | run the integration suite against the local Supabase stack |
 | `npm run test:watch` | run Vitest in watch mode |
 | `npm run test:e2e` | run the Playwright suite |
 | `npm run seed:demo` | seed the local database with demo data |
 | `npm run seed:showcase` | demo data plus store-screenshot content (photos, chat, posts, notifications); opt-in, not for E2E. `seed:demo` does not remove it: `supabase db reset` then `seed:demo` to go back |
+| `npm run seed:chat-history` | demo data plus 400 Aurora chat messages and 66 photos for long-chat scrolling and paging; opt-in, not for E2E |
 | `npm run load:chat` | chat-burst load test (default 25 clusters x 8 users x 5 msgs) against local or staging |
 | `npm run check:release` | dry-run the `develop` → `main` release merge (touches nothing) |
 | `npm run sync:legal` | refresh the legal content pages |
@@ -427,6 +492,6 @@ The LiveKit project also needs a webhook pointing at `https://<project-ref>.supa
 Non-npm helpers live in `scripts/`:
 
 - `scripts/push-local.ps1` - after `supabase db reset`, `push_settings` is re-seeded as inert (`edge_url=null`, `enabled=false`). This script re-points it at the locally served `send-push` Edge Function and starts that worker in the background so the cron pump can drain `push_outbox` again. Only needed when testing push locally. Run from the repo root: `powershell -ExecutionPolicy Bypass -File scripts/push-local.ps1`.
-- `scripts/seed-demo.mjs`, `scripts/sync-legal.mjs`, `scripts/check-release-merge.mjs` - the implementations behind the npm scripts above.
+- `scripts/seed-demo.mjs`, `scripts/seed-showcase.mjs`, `scripts/seed-chat-history.mjs`, `scripts/sync-legal.mjs`, `scripts/check-release-merge.mjs` - the implementations behind the npm scripts above.
 
-Mobile scripts live in `mobile/package.json` (`npm start`, `npm run android`, `npm run ios`, `npm test`, `npm run lint`, `npm run sync:db-types`). See [`../mobile/README.md`](../mobile/README.md).
+Mobile scripts live in `mobile/package.json` (`npm start`, `npm run android`, `npm run ios`, `npm test`, `npm run lint`, `npm run sync:db-types`, `npm run sync:db-types:check`). See [`../mobile/README.md`](../mobile/README.md).

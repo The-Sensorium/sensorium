@@ -16,7 +16,7 @@ import {
 } from '../features/matching'
 import { useProfile } from '../lib/use-profile'
 import { toErrorMessage } from '../lib/error'
-import { radii } from '../lib/theme-tokens'
+import { radii, withAlpha } from '../lib/theme-tokens'
 import { useResolvedScheme } from '../lib/theme-choice'
 import { STATUS_PALETTE } from '../lib/status-palette'
 import { useTheme } from '../lib/use-theme'
@@ -49,7 +49,7 @@ export function MatchPreferencesSheet({
       statusBarTranslucent
       accessibilityViewIsModal
     >
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: t.scrim }}>
         <Pressable
           accessibilityLabel="Dismiss match preferences"
           onPress={onClose}
@@ -58,7 +58,7 @@ export function MatchPreferencesSheet({
         <View
           accessibilityLabel="Match preferences"
           style={{
-            backgroundColor: t.surfaceLowest,
+            backgroundColor: t.surfaceRaised,
             borderTopLeftRadius: radii.xl,
             borderTopRightRadius: radii.xl,
             paddingHorizontal: 16,
@@ -109,7 +109,7 @@ function MatchPreferencesForm({
   // light, amber-400 dark, with a 10% tinted wash behind it.
   const scheme = useResolvedScheme()
   const amber = STATUS_PALETTE.amber[scheme]
-  const amberWash = scheme === 'dark' ? '#fbbf241a' : '#b453091a'
+  const amberWash = withAlpha(amber, 0.1)
 
   const savedMin =
     mode === 'local'

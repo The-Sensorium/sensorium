@@ -24,7 +24,7 @@ import { useClusterBack } from '../../../../src/lib/use-cluster-back'
 function paletteFor(
   id: ClusterAppearanceId,
   scheme: 'light' | 'dark',
-  base: { background: string; surfaceContainer: string; chatOutgoing: string; primary: string; onPrimary: string; surface: string; surfacePost: string; outlineVariant: string },
+  base: { background: string; surfaceContainer: string; chatOutgoing: string; primary: string; onPrimary: string; surface: string; surfaceRaised: string; outlineVariant: string },
 ): ClusterPalette {
   return resolveClusterPalette(id, scheme, base)
 }
@@ -92,7 +92,7 @@ function ClusterAppearanceScreenContent() {
     }
   }
 
-  const base = { background: g.background, surfaceContainer: g.surfaceContainer, chatOutgoing: g.chatOutgoing, primary: g.primary, onPrimary: g.onPrimary, surface: g.surface, surfacePost: g.surfacePost, outlineVariant: g.outlineVariant }
+  const base = { background: g.background, surfaceContainer: g.surfaceContainer, chatOutgoing: g.chatOutgoing, primary: g.primary, onPrimary: g.onPrimary, surface: g.surface, surfaceRaised: g.surfaceRaised, outlineVariant: g.outlineVariant }
 
   return (
     <Screen>

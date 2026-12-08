@@ -64,7 +64,7 @@ export function AuthShell({
           <View
             style={{
               marginTop: spacing.gutter,
-              backgroundColor: t.surfacePost,
+              backgroundColor: t.surfaceRaised,
               borderRadius: radii.xl,
               padding: spacing.containerMargin,
               ...shadowShape,
@@ -525,12 +525,13 @@ export function Screen({
   )
 }
 
-/** `raised` lifts the card off the page like a post card (white in light,
- * near-black in dark) unless a cluster appearance is applied. */
-export function Card({ children, plain, raised }: { children: ReactNode; plain?: boolean; raised?: boolean }) {
+/** Content cards and panels share one raised role (white in light, near-black
+ * in dark). A cluster appearance tints that role, so those cards keep a
+ * hairline border to stay defined against the tinted page. `plain` is the
+ * dashed tonal card for empty and low-emphasis states. */
+export function Card({ children, plain }: { children: ReactNode; plain?: boolean }) {
   const t = useTheme()
-  const appearanceId = useProvidedAppearanceId()
-  const lifted = raised && appearanceId === 'default'
+  const themed = useProvidedAppearanceId() !== 'default'
   return (
     <View
       style={
@@ -545,9 +546,9 @@ export function Card({ children, plain, raised }: { children: ReactNode; plain?:
               marginBottom: 16,
             }
           : {
-              backgroundColor: lifted ? t.surfacePost : t.surface,
-              borderWidth: 1,
-              borderColor: lifted ? 'transparent' : t.outlineVariant,
+              backgroundColor: t.surfaceRaised,
+              borderWidth: themed ? 1 : 0,
+              borderColor: t.outlineVariant,
               borderRadius: radii.xl,
               padding: 16,
               marginBottom: 16,
@@ -655,7 +656,7 @@ const SHIMMER_BAND = 0.6
 export function ImageLoadingPulse() {
   const t = useTheme()
   const scheme = useResolvedScheme()
-  const highlight = scheme === 'dark' ? { color: t.onSurface, peak: 0.1 } : { color: t.surfacePost, peak: 0.7 }
+  const highlight = scheme === 'dark' ? { color: t.onSurface, peak: 0.1 } : { color: t.surfaceRaised, peak: 0.7 }
   const reduceMotion = useReducedMotion()
   const gradientId = useId()
   const [width, setWidth] = useState(0)
@@ -708,7 +709,7 @@ function PostCardSkeleton({ shortLast }: { shortLast?: boolean }) {
   const t = useTheme()
   return (
     <View
-      style={{ backgroundColor: t.surfacePost, borderRadius: radii.xl, marginBottom: 12, padding: 16, ...shadowShape, shadowColor: t.shadowColor }}
+      style={{ backgroundColor: t.surfaceRaised, borderRadius: radii.xl, marginBottom: 12, padding: 16, ...shadowShape, shadowColor: t.shadowColor }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingRight: 36 }}>
         <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surfaceHighest }} />
@@ -929,7 +930,7 @@ export function IconButton({
               borderRadius: tinted ? (size - 4) / 2 : size / 2,
               alignItems: 'center',
               justifyContent: 'center',
-              backgroundColor: pressed ? t.surfaceHighest : tinted ? t.cardAction : 'transparent',
+              backgroundColor: pressed ? t.surfaceHighest : tinted ? t.surfaceRaised : 'transparent',
             }}
           >
             {icon}

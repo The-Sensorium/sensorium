@@ -68,7 +68,7 @@ function PickerPill({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
-        backgroundColor: t.surfacePost,
+        backgroundColor: t.surfaceRaised,
         borderRadius: radii.md,
         paddingHorizontal: 16,
         minHeight: 48,
@@ -239,13 +239,9 @@ function NewMeetupScreenContent() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>Propose times</Text>
-              <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>Agreed on times in chat? Put them on the ballot.</Text>
             </View>
           </View>
-          <Text style={{ marginTop: 16, fontSize: 14, lineHeight: 20, color: t.onSurface }}>
-            Add at least 2 times so the cluster has a choice.
-          </Text>
-          <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+          <View style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <GlobeIcon size={14} color={t.onSurfaceVariant} />
             <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: t.onSurfaceVariant }}>
               Meeting timezone
@@ -372,7 +368,7 @@ function NewMeetupScreenContent() {
           ) : null}
           {picker && Platform.OS === 'ios' ? (
             <RNModal visible transparent animationType="fade" onRequestClose={() => setPicker(null)}>
-              <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' }}>
+              <View style={{ flex: 1, backgroundColor: t.scrim, justifyContent: 'flex-end' }}>
                 <Pressable
                   accessibilityLabel="Close picker"
                   onPress={() => setPicker(null)}
@@ -380,7 +376,7 @@ function NewMeetupScreenContent() {
                 />
                 <View
                   style={{
-                    backgroundColor: t.surfaceLowest,
+                    backgroundColor: t.surfaceRaised,
                     borderTopLeftRadius: radii.xl,
                     borderTopRightRadius: radii.xl,
                     paddingHorizontal: 20,
@@ -447,13 +443,7 @@ function NewMeetupScreenContent() {
           </Text>
           <View style={{ marginTop: 16, gap: 12 }}>
             <PrimaryButton
-              title={
-                validSlots.length === 0
-                  ? 'Add at least two more times'
-                  : validSlots.length === 1
-                    ? 'Add at least one more time'
-                    : `Propose ${validSlots.length} times`
-              }
+              title={validSlots.length >= 2 ? `Propose ${validSlots.length} times` : 'Propose times'}
               loading={create.isPending}
               disabled={!canPropose}
               onPress={() => void handlePropose()}
@@ -484,7 +474,7 @@ function NewMeetupScreenContent() {
                 position: 'absolute',
                 ...menuPosition(menu.x, menu.y),
                 width: MENU_WIDTH,
-                backgroundColor: t.surfaceLowest,
+                backgroundColor: t.surfaceRaised,
                 borderWidth: 1,
                 borderColor: t.outlineVariant,
                 borderRadius: radii.xl,

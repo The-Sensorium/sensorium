@@ -67,10 +67,10 @@ export function ClusterMenu({ clusterId, active }: { clusterId: string; active: 
               top: 64,
               end: 16,
               width: 208,
-              backgroundColor: t.surfaceLowest,
+              backgroundColor: t.surfaceRaised,
               borderWidth: 1,
-              // Same fill as the room background, so the border and shadow
-              // are what set the menu apart (matches MemberCardMenu).
+              // The raised fill, border and shadow set the menu apart from
+              // the room (matches MemberCardMenu).
               borderColor: t.outlineVariant,
               borderRadius: radii.xl,
               padding: 8,

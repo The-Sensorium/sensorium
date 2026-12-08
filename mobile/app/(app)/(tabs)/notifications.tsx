@@ -235,7 +235,7 @@ export default function NotificationsScreen() {
                 top: menuAt.top,
                 left: menuAt.left,
                 width: MENU_WIDTH,
-                backgroundColor: t.surfaceLowest,
+                backgroundColor: t.surfaceRaised,
                 borderWidth: 1,
                 borderColor: t.outlineVariant,
                 borderRadius: radii.xl,
@@ -300,7 +300,7 @@ function NotificationRow({
       style={{
         flexDirection: 'row',
         gap: 16,
-        backgroundColor: isUnread ? t.surfaceContainer : t.notificationRead,
+        backgroundColor: isUnread ? t.surfaceContainer : t.surfaceRaised,
         borderRadius: radii.xl,
         padding: 16,
         marginBottom: 8,

@@ -110,7 +110,7 @@ export function ClusterThemeProvider({
       resolveClusterPalette(
         appearanceId,
         scheme,
-            { background: base.background, surfaceContainer: base.surfaceContainer, chatOutgoing: base.chatOutgoing, primary: base.primary, onPrimary: base.onPrimary, surface: base.surface, surfacePost: base.surfacePost, outlineVariant: base.outlineVariant },
+            { background: base.background, surfaceContainer: base.surfaceContainer, chatOutgoing: base.chatOutgoing, primary: base.primary, onPrimary: base.onPrimary, surface: base.surface, surfaceRaised: base.surfaceRaised, outlineVariant: base.outlineVariant },
       ),
     [appearanceId, base, scheme],
   )
@@ -123,9 +123,10 @@ export function ClusterThemeProvider({
       chatOutgoing: palette.sent,
       primary: palette.accent,
       surface: palette.surface,
+      surfaceRaised: appearanceId === 'default' ? base.surfaceRaised : palette.surface,
       outlineVariant: palette.border,
     }),
-    [palette, base],
+    [palette, base, appearanceId],
   )
 
   const value = useMemo<ClusterThemeValue>(

@@ -82,7 +82,7 @@ export function Composer({
   onCancelEdit(): void
 }) {
   const t = useTheme()
-  const inputSurface = surfaceColor ?? t.surface
+  const inputSurface = surfaceColor ?? t.surfaceRaised
   const onAccent = useClusterOnAccent() ?? t.onPrimary
   const accentText = useClusterAccentText() ?? t.primary
   const [draft, setDraft] = useState('')
@@ -324,7 +324,7 @@ export function Composer({
             flexDirection: 'row',
             alignItems: 'center',
             gap: 8,
-            backgroundColor: t.surface,
+            backgroundColor: t.surfaceRaised,
             borderRadius: radii.md,
             paddingHorizontal: 12,
             paddingVertical: 8,
@@ -356,7 +356,7 @@ export function Composer({
             flexDirection: 'row',
             alignItems: 'center',
             gap: 8,
-            backgroundColor: t.surface,
+            backgroundColor: t.surfaceRaised,
             borderRadius: radii.md,
             paddingHorizontal: 12,
             paddingVertical: 8,
@@ -420,9 +420,8 @@ export function Composer({
         <View
           style={{
             alignSelf: 'flex-start',
-            backgroundColor: t.surface,
-            // The fill can match the room, so the outline and shadow set the
-            // menu apart (same as ClusterMenu).
+            backgroundColor: t.surfaceRaised,
+            // The outline and shadow set the menu apart from the room.
             borderWidth: 1,
             borderColor: t.outlineVariant,
             borderRadius: radii.xl,

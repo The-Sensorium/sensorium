@@ -137,7 +137,7 @@ export function PostCard({
 
   return (
     <View
-      style={{ backgroundColor: t.surfacePost, borderRadius: radii.xl, marginBottom: 12, ...shadowShape, shadowColor: t.shadowColor }}
+      style={{ backgroundColor: t.surfaceRaised, borderRadius: radii.xl, marginBottom: 12, ...shadowShape, shadowColor: t.shadowColor }}
     >
       {/* The card's padding lives on the Pressable so the action row can pull
           its 48px buttons into it (aligning icons with the text edge) while

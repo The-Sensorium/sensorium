@@ -2,10 +2,13 @@ import type { ReactNode } from 'react'
 import { ActivityIndicator, KeyboardAvoidingView, Modal as RNModal, Platform, Pressable, Text, View } from 'react-native'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
+import { useClusterOnAccent } from '../lib/cluster-theme'
 import { lightHaptic } from '../lib/haptics'
 
-/** Centered confirmation dialog with stacked full-width actions, mirroring the
- * native camera delete prompt: title, body, then confirm above cancel. */
+/** Centered confirmation dialog with stacked actions: title, body, then the
+ * confirming action above a plain text Cancel. Only the confirming action
+ * carries a style (filled primary, or outlined destructive), so a destructive
+ * action is never the filled primary. */
 export function ConfirmDialog({
   open,
   onClose,
@@ -36,8 +39,11 @@ export function ConfirmDialog({
   children?: ReactNode
 }) {
   const t = useTheme()
+  const clusterOnAccent = useClusterOnAccent()
   const inactive = Boolean(loading || disabled)
-  const confirmColor = tone === 'error' ? t.destructive : t.primary
+  const destructive = tone === 'error'
+  const filledContent = clusterOnAccent ?? t.onPrimary
+  const confirmContent = destructive ? t.destructive : filledContent
   return (
     <RNModal
       visible={open}
@@ -48,7 +54,7 @@ export function ConfirmDialog({
       statusBarTranslucent
       accessibilityViewIsModal
     >
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 16 }}>
+      <View style={{ flex: 1, backgroundColor: t.scrim, justifyContent: 'center', padding: 16 }}>
         <Pressable
           accessibilityLabel={`Dismiss: ${title}`}
           onPress={onClose}
@@ -62,7 +68,7 @@ export function ConfirmDialog({
           <View
             accessibilityLabel={title}
             style={{
-              backgroundColor: t.surfaceLowest,
+              backgroundColor: t.surfaceRaised,
               borderRadius: radii.xl,
               padding: 20,
               width: '100%',
@@ -103,7 +109,9 @@ export function ConfirmDialog({
                 style={{
                   minHeight: 52,
                   borderRadius: radii.lg,
-                  backgroundColor: t.surfaceHigh,
+                  borderWidth: destructive ? 1 : 0,
+                  borderColor: t.destructive,
+                  backgroundColor: destructive ? 'transparent' : t.primary,
                   flexDirection: 'row',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -111,8 +119,8 @@ export function ConfirmDialog({
                   opacity: inactive ? 0.6 : 1,
                 }}
               >
-                {loading ? <ActivityIndicator size="small" color={confirmColor} /> : null}
-                <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: confirmColor }}>
+                {loading ? <ActivityIndicator size="small" color={confirmContent} /> : null}
+                <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: confirmContent }}>
                   {loading ? (confirmLoadingTitle ?? 'Please wait…') : confirmTitle}
                 </Text>
               </Pressable>
@@ -123,8 +131,6 @@ export function ConfirmDialog({
                 disabled={loading}
                 style={{
                   minHeight: 52,
-                  borderRadius: radii.lg,
-                  backgroundColor: t.surfaceHigh,
                   alignItems: 'center',
                   justifyContent: 'center',
                   opacity: loading ? 0.6 : 1,
