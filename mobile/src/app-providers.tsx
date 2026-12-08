@@ -6,6 +6,7 @@ import { clearPushBadge, refreshPushToken, registerPushToken } from './lib/push'
 import { setupQueryFocusManager, setupQueryOnlineManager } from './lib/query-online'
 import { isPermanentQueryError } from './lib/query-retry'
 import { createAuthUserTracker } from './lib/auth-user-tracker'
+import { clearAuthLinkCache } from './lib/deep-links'
 import { AuthContext, type AuthStatus } from './auth-context'
 import { ThemeChoiceProvider } from './lib/theme-choice'
 import { ensureLiveKitGlobals } from './lib/livekit'
@@ -45,7 +46,10 @@ export function AppProviders({ children }: { children: ReactNode }) {
     }
     // Only onAuthStateChange feeds the tracker: it emits INITIAL_SESSION, and
     // a late getSession() result must not reorder the user sequence.
-    const observeAuthUser = createAuthUserTracker(() => queryClient.clear())
+    const observeAuthUser = createAuthUserTracker(() => {
+      queryClient.clear()
+      clearAuthLinkCache()
+    })
     supabase.auth.getSession().then(({ data }) => {
       const s = data.session
       if (s?.user) {

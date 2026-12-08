@@ -135,16 +135,41 @@ for building an installable APK without EAS.
   per the Expo Supabase guide); non-secret flags (signup email, theme choice,
   intro dismissals, last push token) stay in AsyncStorage.
 - Email/password and resend flows carry a Turnstile `captchaToken` when the project enforces bot protection: the app opens a `CaptchaSheet` WebView on the web `/auth/mobile-challenge` page (`EXPO_PUBLIC_WEB_URL`) and submits the posted token. Empty URL means verification is skipped (local dev only); release builds fail closed with an explicit error.
-- OAuth and password-recovery redirects come back to the app's `sensorium://`
-  deep link and are completed in `app/_layout.tsx` (`useAuthDeepLinks` +
-  `Linking` listener, via `src/lib/google-auth.ts` `handleAuthCallback`).
-  `app/auth/callback.tsx` replays the same handler as a cold-start backstop.
-  URL handling lives in [`src/lib/deep-links.ts`](src/lib/deep-links.ts).
-  Both PKCE (`code`, `token_hash`) and implicit hash (`access_token`) links
-  are accepted: supabase-js still defaults to the implicit flow.
+- The Supabase client uses the PKCE flow. Google OAuth comes back to the exact
+  custom-scheme redirect `sensorium://auth/callback` with a one-time `code`,
+  which is useless without this device's code verifier, so another app that
+  claims the scheme cannot take the session. It is completed in `app/_layout.tsx`
+  (`useAuthDeepLinks` + `Linking` listener) and `app/auth/callback.tsx`
+  (cold-start backstop). URL handling lives in
+  [`src/lib/deep-links.ts`](src/lib/deep-links.ts), which also dedupes
+  single-use codes and token hashes.
+- Email confirmation and password reset links are verified https links,
+  `{{ .SiteURL }}/auth/confirm?token_hash=...&type=email` (or `type=recovery`),
+  from the templates in `supabase/templates/`. With the app installed, Android
+  App Links and iOS Universal Links open `app/auth/confirm.tsx`, which calls
+  `verifyOtp`; otherwise the web `/auth/confirm` page handles the link. The app
+  claims only `/auth/confirm` on `www.thesensorium.online` and
+  `preview.thesensorium.online` (`associatedDomains` and `intentFilters` in
+  [`app.json`](app.json)); the web serves `/.well-known/assetlinks.json` and
+  `/.well-known/apple-app-site-association` from `public/`. Changing these needs
+  a new native build, not an OTA update.
+- Implicit hash links (`access_token`) and PKCE codes on the old
+  `sensorium://verify-email` and `sensorium://reset-password` redirects are
+  still accepted for emails sent before the switch; that path is due for removal.
 - The URL scheme (`sensorium`) and app id (`online.thesensorium.app`) are declared
-  in [`app.json`](app.json). The Google provider must allow the mobile redirect in
-  the Supabase dashboard.
+  in [`app.json`](app.json). Each hosted Supabase project's Site URL must be the
+  web host the app claims, and its redirect allowlist holds exact entries only
+  (no `sensorium://**` or `exp://` wildcards outside local dev), because Supabase
+  checks the `redirectTo` / `emailRedirectTo` the clients send even though the
+  templates use `{{ .SiteURL }}`:
+  - mobile: `sensorium://auth/callback`, plus `sensorium://verify-email` and
+    `sensorium://reset-password` until the legacy email redirects are removed
+  - web, on the project's own host: `/entry` (Google OAuth),
+    `/auth/verify-email` (sign-up and resend), `/auth/reset-password` (forgot
+    password)
+- A device build claims both `www` and `preview` links but only talks to its
+  own Supabase project. Test `preview` email links with a staging build; a
+  production build opening a staging link fails with an expired-link error.
 
 ## Cluster calls
 

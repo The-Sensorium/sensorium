@@ -73,6 +73,7 @@ const SignUpPage = lazy(() => import('../pages/auth/SignUpPage').then((m) => ({ 
 const LoginPage = lazy(() => import('../pages/auth/LoginPage').then((m) => ({ default: m.LoginPage })))
 const VerifyEmailPage = lazy(() => import('../pages/auth/VerifyEmailPage').then((m) => ({ default: m.VerifyEmailPage })))
 const ForgotPasswordPage = lazy(() => import('../pages/auth/ForgotPasswordPage').then((m) => ({ default: m.ForgotPasswordPage })))
+const ConfirmEmailLinkPage = lazy(() => import('../pages/auth/ConfirmEmailLinkPage').then((m) => ({ default: m.ConfirmEmailLinkPage })))
 const ResetPasswordPage = lazy(() => import('../pages/auth/ResetPasswordPage').then((m) => ({ default: m.ResetPasswordPage })))
 const MobileChallengePage = lazy(() => import('../pages/auth/MobileChallengePage').then((m) => ({ default: m.MobileChallengePage })))
 const MfaSetupPage = lazy(() => import('../pages/MfaSetupPage').then((m) => ({ default: m.MfaSetupPage })))
@@ -139,6 +140,7 @@ export function AppRouter() {
           />
           <Route path="/auth/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/auth/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/auth/confirm" element={<ConfirmEmailLinkPage />} />
           {/* Staff two-step setup/verify share the public auth chrome (logo, theme toggle). */}
           <Route
             path="/mfa-setup"

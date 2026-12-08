@@ -12,6 +12,10 @@
       "bundleIdentifier": "online.thesensorium.app",
       "buildNumber": "4",
       "usesAppleSignIn": true,
+      "associatedDomains": [
+        "applinks:www.thesensorium.online",
+        "applinks:preview.thesensorium.online"
+      ],
       "config": {
         "usesNonExemptEncryption": false
       },
@@ -46,6 +50,17 @@
         "android.permission.FOREGROUND_SERVICE_MICROPHONE"
       ],
       "googleServicesFile": "./google-services.json",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            { "scheme": "https", "host": "www.thesensorium.online", "pathPrefix": "/auth/confirm" },
+            { "scheme": "https", "host": "preview.thesensorium.online", "pathPrefix": "/auth/confirm" }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "permissions": [
         "NOTIFICATIONS",
         "android.permission.CAMERA",

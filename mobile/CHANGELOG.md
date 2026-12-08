@@ -22,6 +22,7 @@ release) for the release ritual.
 
 ### Fixed
 
+- Email confirmation and password reset links now open the app directly when it is installed, and work on any device. If a link has expired or was already used, you see a clear message with a way to request a new one. Google sign-in is better protected against other apps intercepting it.
 - The login, sign-up, password, onboarding, appeal and account restricted screens show their content on a white card again in light mode, instead of blending into the page.
 - The @mention list in chat now has an outline and shadow, so it stands apart from the messages behind it.
 - The @mention list in chat, comments and Signal replies scrolls on Android again, so you can reach every member, not just the first few.

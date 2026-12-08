@@ -25,7 +25,7 @@ vi.mock('expo-linking', () => ({
   },
 }))
 
-import { handleAuthCallback } from './deep-links'
+import { clearAuthLinkCache, confirmEmailLink, handleAuthCallback } from './deep-links'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -49,6 +49,13 @@ describe('handleAuthCallback with PKCE code links', () => {
       handleAuthCallback('sensorium://auth/callback?code=code-recovery-1&type=recovery'),
     ).resolves.toBe('recovery')
     expect(exchangeCodeForSession).toHaveBeenCalledWith('code-recovery-1')
+  })
+
+  it('treats a PKCE code on the reset-password redirect as recovery', async () => {
+    await expect(handleAuthCallback('sensorium://reset-password?code=code-reset-1')).resolves.toBe('recovery')
+    await expect(
+      handleAuthCallback('exp://192.168.1.2:8081/--/reset-password?code=code-reset-2'),
+    ).resolves.toBe('recovery')
   })
 
   it('dedupes concurrent exchanges of the same single-use code', async () => {
@@ -93,6 +100,45 @@ describe('handleAuthCallback with token_hash links', () => {
     expect(setSession).not.toHaveBeenCalled()
   })
 
+  it('verifies an email confirmation link as a session', async () => {
+    await expect(
+      handleAuthCallback('https://www.thesensorium.online/auth/confirm?token_hash=hash-email-1&type=email'),
+    ).resolves.toBe('session')
+    expect(verifyOtp).toHaveBeenCalledWith({ token_hash: 'hash-email-1', type: 'email' })
+  })
+
+  it('verifies the same token hash only once', async () => {
+    const url = 'sensorium://auth/confirm?token_hash=hash-shared-1&type=email'
+    await Promise.all([handleAuthCallback(url), confirmEmailLink('hash-shared-1', 'email')])
+    await handleAuthCallback(url)
+    expect(verifyOtp).toHaveBeenCalledTimes(1)
+  })
+
+  it('verifies a replayed link again after the cache is cleared on sign-out', async () => {
+    const url = 'https://www.thesensorium.online/auth/confirm?token_hash=hash-replay-1&type=email'
+    await handleAuthCallback(url)
+    clearAuthLinkCache()
+    verifyOtp.mockResolvedValueOnce({ error: { code: 'otp_expired', message: 'expired' } })
+    await expect(handleAuthCallback(url)).rejects.toEqual({ code: 'otp_expired', message: 'expired' })
+    expect(verifyOtp).toHaveBeenCalledTimes(2)
+  })
+
+  it('forgets a completed link after a minute', async () => {
+    vi.useFakeTimers()
+    try {
+      const url = 'https://www.thesensorium.online/auth/confirm?token_hash=hash-ttl-1&type=email'
+      await handleAuthCallback(url)
+      vi.advanceTimersByTime(59 * 1000)
+      await handleAuthCallback(url)
+      expect(verifyOtp).toHaveBeenCalledTimes(1)
+      vi.advanceTimersByTime(2 * 1000)
+      await handleAuthCallback(url)
+      expect(verifyOtp).toHaveBeenCalledTimes(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('verifies a signup link as a session', async () => {
     await expect(
       handleAuthCallback('sensorium://verify-email?token_hash=hash-signup-1&type=signup'),
@@ -132,6 +178,12 @@ describe('handleAuthCallback with implicit hash links', () => {
       ),
     ).resolves.toBe('recovery')
     expect(setSession).toHaveBeenCalledWith({ access_token: 'at-2', refresh_token: 'rt-2' })
+  })
+
+  it('sets the session once for a duplicate hash link delivery', async () => {
+    const url = 'sensorium://auth/callback#access_token=at-dup&refresh_token=rt-dup'
+    await Promise.all([handleAuthCallback(url), handleAuthCallback(url)])
+    expect(setSession).toHaveBeenCalledTimes(1)
   })
 
   it('throws when establishing the session fails', async () => {
