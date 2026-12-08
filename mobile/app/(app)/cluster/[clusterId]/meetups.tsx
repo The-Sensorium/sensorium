@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
-import { CalendarDotsIcon, CheckIcon, ClockIcon, TrashIcon, UsersIcon } from 'phosphor-react-native'
+import { CalendarDotsIcon, CheckIcon, ClockIcon, TrashIcon } from 'phosphor-react-native'
 import { useAuth } from '../../../../src/auth-context'
 import { useClusterMembers } from '../../../../src/features/matching'
 import { useClusterChannel } from '../../../../src/features/realtime'
@@ -34,6 +34,26 @@ import { useClusterBack } from '../../../../src/lib/use-cluster-back'
 import { MEETUP_ENABLED, MEETUP_JOIN_LEAD_MS, MEETUP_QUORUM, canJoinMeetup, formatSlotCompact24, hasEnded, hasStarted, isLive, pluralize } from '../../../../src/lib/meetup'
 
 const ACTIVE_STATUSES = ['proposed', 'voting', 'confirmed', 'starting', 'active']
+
+/** Slot labels use a forced 24-hour clock for density. Devices that show a
+ * 12-hour clock get the locale time on a second line, but 24-hour devices
+ * otherwise see the same time twice. */
+function uses12HourClock(): boolean {
+  try {
+    const cycle = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle
+    if (cycle === 'h11' || cycle === 'h12') return true
+    if (cycle === 'h23' || cycle === 'h24') return false
+  } catch {
+    // Fall through to the rendered check.
+  }
+  try {
+    return /[ap]\.?m/i.test(new Date(2000, 0, 1, 13).toLocaleTimeString(undefined, { hour: 'numeric' }))
+  } catch {
+    return true
+  }
+}
+
+const SHOW_LOCALE_CLOCK = uses12HourClock()
 
 export default function MeetupsScreen() {
   const { clusterId = '' } = useLocalSearchParams<{ clusterId: string }>()
@@ -149,7 +169,6 @@ function MeetupDetail({
   members: Array<{ id: string; display_name: string | null; avatar_url: string | null; avatar_thumb_url?: string | null }>
   onRetryMembers: () => void
 }) {
-  const memberCount = members.length
   const t = useTheme()
   const onAccent = useClusterOnAccent() ?? t.onPrimary
   const auth = useAuth()
@@ -204,7 +223,6 @@ function MeetupDetail({
   const isCreator = userId !== null && row.created_by === userId
   const hasVoted = detail.my_slot_id !== null
   const showBallot = !hasVoted || editing
-  const votedShown = Math.max(0, Math.min(detail.votes_cast, memberCount))
   const quorum = detail.quorum ?? MEETUP_QUORUM
 
   async function handleVote() {
@@ -500,57 +518,30 @@ function MeetupDetail({
   return (
     <View style={{ gap: 16 }}>
       <Card>
-        <Text style={{ fontSize: 18, lineHeight: 26, fontWeight: '600', color: t.onSurface }}>
-          {showBallot ? 'When should we meet?' : 'Finding a time'}
-        </Text>
-        <Text style={{ marginTop: 4, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
-          {showBallot
-            ? editing
-              ? 'Choose a new time for the meetup.'
-              : 'Choose a time that works for you.'
-            : `${votedShown} of ${memberCount} members have voted`}
-        </Text>
-        {editing && row.voting_closes_at ? (
-          <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <ClockIcon size={16} color={t.onSurfaceVariant} />
-            <Text style={{ flex: 1, flexShrink: 1, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
-              Voting closes in <CountdownTimer deadline={row.voting_closes_at} />
-            </Text>
-          </View>
-        ) : null}
-        {!showBallot ? (
-          <>
+        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <Text style={{ flexShrink: 1, fontSize: 18, lineHeight: 26, fontWeight: '600', color: t.onSurface }}>
+            {showBallot ? 'Pick a time' : 'Finding a time'}
+          </Text>
+          {row.voting_closes_at ? (
             <View
-              style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 }}
-              accessibilityRole="image"
-              accessibilityLabel={`${votedShown} of ${memberCount} members have voted`}
+              style={{
+                marginLeft: 'auto',
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: 4,
+                backgroundColor: t.surfaceContainer,
+                borderRadius: radii.pill,
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+              }}
             >
-              {Array.from({ length: memberCount }, (_, i) => (
-                <View
-                  key={i}
-                  style={{
-                    width: 12,
-                    height: 12,
-                    borderRadius: 6,
-                    backgroundColor: i < votedShown ? t.primary : t.outlineVariant,
-                    opacity: i < votedShown ? 1 : 0.5,
-                  }}
-                />
-              ))}
-              <Text style={{ marginLeft: 8, fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant, fontVariant: ['tabular-nums'] }}>
-                {votedShown} / {memberCount}
+              <ClockIcon size={14} color={t.onSurfaceVariant} />
+              <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurfaceVariant }}>
+                <CountdownTimer deadline={row.voting_closes_at} /> left
               </Text>
             </View>
-            {row.voting_closes_at ? (
-              <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                <ClockIcon size={16} color={t.onSurfaceVariant} />
-                <Text style={{ flex: 1, flexShrink: 1, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
-                  Voting closes in <CountdownTimer deadline={row.voting_closes_at} />
-                </Text>
-              </View>
-            ) : null}
-          </>
-        ) : null}
+          ) : null}
+        </View>
         <ErrorText message={error} />
         {showBallot ? (
           <>
@@ -600,7 +591,7 @@ function MeetupDetail({
                     </View>
                     <View style={{ flex: 1 }}>
                       <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}>{formatSlotCompact24(s.starts_at)}</Text>
-                      {!editing ? (
+                      {!editing && SHOW_LOCALE_CLOCK ? (
                         <Text style={{ fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant }}>
                           Your time: {new Date(s.starts_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
                         </Text>
@@ -641,6 +632,7 @@ function MeetupDetail({
             <View style={{ marginTop: 12, gap: 8 }}>
               {detail.slots.map((s) => {
                 const isMine = s.id === detail.my_slot_id
+                const votesNeeded = Math.max(0, quorum - s.vote_count)
                 return (
                   <View
                     key={s.id}
@@ -669,6 +661,7 @@ function MeetupDetail({
                           </View>
                           <Text style={{ fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant }}>
                             {s.vote_count} {s.vote_count === 1 ? 'vote' : 'votes'}
+                            {isMine && votesNeeded > 0 ? ` · ${votesNeeded} more to confirm` : ''}
                           </Text>
                         </View>
                       </View>
@@ -676,28 +669,11 @@ function MeetupDetail({
                   )
                 })}
               </View>
-            <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
-              <View style={{ marginTop: 2 }}>
-                <UsersIcon size={16} color={t.onSurfaceVariant} />
-              </View>
-              <Text style={{ flex: 1, flexShrink: 1, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
-                A meetup is set when {quorum} members choose the same time.
-              </Text>
-            </View>
-            <View style={{ marginTop: 12, gap: 8 }}>
+            <View style={{ marginTop: 12 }}>
               <PrimaryButton title="Change my vote" onPress={startEditing} />
-              <SecondaryButton
-                title="Back to room"
-                onPress={() => router.push({ pathname: '/cluster/[clusterId]/room', params: { clusterId } })}
-              />
             </View>
           </>
         )}
-        {showBallot && !editing && row.voting_closes_at ? (
-          <Text style={{ marginTop: 12, fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant }}>
-            Voting closes in <CountdownTimer deadline={row.voting_closes_at} />
-          </Text>
-        ) : null}
         {isCreator && !editing && <CancelRow clusterId={clusterId} meetupId={row.id} onError={setError} />}
       </Card>
     </View>
