@@ -31,6 +31,22 @@ describe('verified app links', () => {
     }
   })
 
+  it('never trusts the public React Native debug key', () => {
+    const [link] = read('public/.well-known/assetlinks.json') as AssetLink[]
+    expect(link!.target.sha256_cert_fingerprints).not.toContain(
+      'FA:C6:17:45:DC:09:03:78:6F:B9:ED:E6:2A:96:2B:39:9F:73:48:F0:BB:6F:89:9B:83:32:66:75:91:03:3B:9C',
+    )
+  })
+
+  it('checks CI APKs against a key the asset links trust', () => {
+    const workflow = readFileSync(resolve(root, '.github/workflows/android-apk-build.yml'), 'utf8')
+    const expected = workflow.match(/EXPECTED_SHA256: ([0-9a-f]{64})/)?.[1]
+    expect(expected).toBeDefined()
+    const [link] = read('public/.well-known/assetlinks.json') as AssetLink[]
+    const trusted = link!.target.sha256_cert_fingerprints.map((fp) => fp.replaceAll(':', '').toLowerCase())
+    expect(trusted).toContain(expected)
+  })
+
   it('publishes the Apple association for the confirm path only', () => {
     const aasa = read('public/.well-known/apple-app-site-association') as Aasa
     const [detail] = aasa.applinks.details

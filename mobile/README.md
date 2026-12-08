@@ -275,13 +275,27 @@ npm test
   secret in CI.
 - **Android APK CI workflow**: builds a release APK artifact on a Linux runner,
   reading `EXPO_PUBLIC_*` values per environment from repo variables and restoring
-  `google-services.json` from the `GOOGLE_SERVICES_JSON` secret.
+  `google-services.json` from the `GOOGLE_SERVICES_JSON` secret. It signs with
+  the EAS upload keystore from the `ANDROID_KEYSTORE_*` secrets
+  ([`scripts/configure-release-signing.py`](scripts/configure-release-signing.py)),
+  fails when they are missing, and checks the APK certificate against the EAS key
+  in `public/.well-known/assetlinks.json`. The template's fallback is the public
+  React Native debug key: anyone can sign an "update" with it, and it must never
+  go in `assetlinks.json`, so App Links do not verify for debug-signed builds
+  (including `scripts/android-build.ps1` output).
+- **Getting the keystore into the secrets** (one time): in `mobile/`, run
+  `npx eas-cli credentials -p android`, pick a profile, then
+  credentials.json > Download, which writes `credentials.json` (passwords, alias)
+  and the keystore file. Store the keystore base64-encoded as
+  `ANDROID_KEYSTORE_BASE64` and the three values as `ANDROID_STORE_PASSWORD`,
+  `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, then delete both local files.
+  Never commit them.
 - **Android AAB CI workflow** (`android-aab-build.yml`): same approach but runs
   `bundleRelease` for Google Play, with R8 minify/shrink from
   `expo-build-properties`. Takes an explicit `version-code` (must exceed the
-  last Play upload) and signs with the upload keystore when the
-  `ANDROID_KEYSTORE_*` secrets exist (debug-signed otherwise, for DEX
-  measurement only). It only produces the AAB artifact; Play Console upload
+  last Play upload) and signs with the same upload keystore when the
+  `ANDROID_KEYSTORE_*` secrets exist (debug-signed with a warning otherwise,
+  for DEX measurement only). It only produces the AAB artifact; Play Console upload
   is always manual. This is the default path for Play releases so the
   limited EAS quota is spared.
 - **R8 and WebRTC**: `app.json` adds `-dontwarn livekit.org.jni_zero.**`
