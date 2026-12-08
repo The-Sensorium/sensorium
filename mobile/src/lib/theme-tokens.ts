@@ -47,7 +47,9 @@ export const colors = {
   background: '#fff8f6',
   onBackground: '#211a17',
   shadowColor: '#9d3d1c',
-  scrim: 'rgba(0,0,0,0.4)',
+  // Warm deep brown at a lower alpha: a neutral black at 40% turns the cream
+  // page muddy grey, so light scrims keep the page warm while it recedes.
+  scrim: 'rgba(58,11,0,0.32)',
 } as const
 
 export const darkColors: Record<keyof typeof colors, string> = {

@@ -14,6 +14,20 @@ describe('surface roles', () => {
   })
 })
 
+describe('scrim roles', () => {
+  function rgb(value: string) {
+    const match = value.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+    if (!match) throw new Error(`Not an rgb color: ${value}`)
+    return { r: Number(match[1]), g: Number(match[2]), b: Number(match[3]) }
+  }
+
+  it('dims the light page with a warm scrim and keeps the dark scrim neutral', () => {
+    const light = rgb(colors.scrim)
+    expect(light.r).toBeGreaterThan(light.b)
+    expect(rgb(darkColors.scrim)).toEqual({ r: 0, g: 0, b: 0 })
+  })
+})
+
 describe('withAlpha', () => {
   it('appends an 8-bit alpha channel to a hex token', () => {
     expect(withAlpha('#93000a', 0.4)).toBe('#93000a66')
