@@ -11,7 +11,7 @@ This index maps the Sensorium documentation and gives a recommended reading orde
 | [`DESIGN.md`](DESIGN.md) | Visual design system and design tokens | When you build UI. No new colors, typefaces, or radii outside these tokens. |
 | [`TECHNICAL.md`](TECHNICAL.md) | Deep technical reference: stack, schema, migrations, storage, realtime, deployment | When you start working in the code or need implementation detail. |
 | [`CONTRIBUTING.md`](../CONTRIBUTING.md) | How to contribute: Git workflow, conventions, testing, pull requests | Before opening an issue or a pull request. |
-| [`mobile/README.md`](../mobile/README.md) | The Expo/React Native companion app | When working on the Android app. |
+| [`mobile/README.md`](../mobile/README.md) | The Expo/React Native companion app | When working on the Android or iOS app. |
 | [`archive/`](archive/README.md) | Design records for shipped features (implementation plans) | Only when you want the *why* behind a specific feature. Not required reading. |
 
 ## Recommended reading order

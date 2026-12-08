@@ -30,7 +30,7 @@ Design records for shipped features live in [`docs/archive/`](docs/archive/READM
 
 ## Project overview
 
-Sensorium places each user into a permanent cluster of exactly eight people, matched by birth date or location. Clusters get realtime chat, a posts feed, an introduction phase, availability check-ins, Signals (requests for help), and community governance through votes. The web frontend is a React 19 SPA (Vite + TypeScript + Tailwind v4) and the Android app is an Expo/React Native companion (`mobile/`); both are backed by Supabase (Postgres, Auth, Storage, Realtime). See the [README](README.md) for the full feature list and quick start.
+Sensorium places each user into a lasting cluster. Queue matching forms a group of exactly eight, and members can also create a cluster from people they have already met (three confirmed members to activate, up to eight). Clusters get realtime chat (including voice notes), a posts feed, calls, meetups, an optional introduction checklist, Signals (requests for help), and community governance through votes. The web frontend is a React 19 SPA (Vite + TypeScript + Tailwind v4); the Android and iOS app is an Expo/React Native companion (`mobile/`). Both are backed by Supabase (Postgres, Auth, Storage, Realtime). See the [README](README.md) for the full feature list and quick start.
 
 ## Setting up a development environment
 
@@ -115,8 +115,11 @@ A scope is welcome for larger areas, e.g. `feat(cluster): ...`. Keep each commit
 ```bash
 npm run lint
 npm run test:coverage
+npm run test:functions
 npm run build
 ```
+
+Skip `test:coverage` only when no new functionality is added (docs, comments, copy, styles, themes); `lint`, the affected tests, and `build` are enough. Docs-only changes also skip `build`, since CI skips markdown/docs-only changes.
 
 If you changed migrations, also run:
 
@@ -124,6 +127,14 @@ If you changed migrations, also run:
 supabase db reset          # confirm a clean, lint-free database build
 npm run test:integration   # integration suite against the fresh stack
 ```
+
+If you changed a web file that `mobile/scripts/sync-db-types.mjs` copies, also run:
+
+```bash
+node mobile/scripts/sync-db-types.mjs --check
+```
+
+Commit the regenerated mobile copies if the check fails.
 
 If you changed mobile code, also run from `mobile/`:
 
@@ -135,7 +146,7 @@ npm test
 
 > **Mobile gotcha:** `npm run sync:db-types` generates many `mobile/src/lib` and `mobile/src/features` files from the web `src/`; do not hand-edit those, or they will be overwritten. `mobile/src/features/realtime.ts` is pinned and reconciled by hand. See [`mobile/README.md`](mobile/README.md).
 
-E2E changes are validated in CI; you can run them locally with `npm run test:e2e` after `supabase start` and `npm run seed:demo` on a database that has not had `npm run seed:showcase` (reset with `supabase db reset` if it has; it runs two Playwright projects: desktop chromium and a mobile viewport).
+E2E changes are validated in CI; you can run them locally with `npm run test:e2e` after `supabase start` and `npm run seed:demo` on a database that has not had `npm run seed:showcase` or `npm run seed:chat-history` (reset with `supabase db reset` if it has; it runs two Playwright projects: desktop chromium and a mobile viewport).
 
 ## Preview environment
 
@@ -145,7 +156,7 @@ The shared preview environment lives at **https://preview.thesensorium.online** 
 
 Releases are the only time work moves into `main`. Only maintainers merge into `main`.
 
-Once the changes on `develop` have passed team/QA testing, open a pull request from `develop` into `main` and have it reviewed. Merging it deploys the production app and applies pending migrations to the production Supabase project.
+Once the changes on `develop` have passed team/QA testing, run `npm run check:release` (it dry-runs the merge and touches nothing), then open a pull request from `develop` into `main` and have it reviewed. Merge releases with **Create a merge commit**, never squash: squashing on `main` severs the shared history and makes every later release re-merge everything. Merging deploys the production app and applies pending migrations to the production Supabase project.
 
 ```
 develop
@@ -159,6 +170,7 @@ Migrations are applied to staging when a PR merges into `develop`, and to produc
 
 - **`main`** is protected - production. Only maintainers merge into it, always via a pull request from `develop` with green CI. Direct pushes are prohibited.
 - **`develop`** is the shared preview branch. Core maintainers may commit directly; external changes land via pull requests into `develop`. It automatically deploys to https://preview.thesensorium.online, so keep it green.
+- The **Migration order** check runs on every PR into `develop` or `main`. Every migration file a PR adds must be numbered above the target branch's current maximum, and duplicate numbers fail the check. Rebase and renumber before merging if another PR landed migrations first.
 
 ## Code style and conventions
 
@@ -185,11 +197,12 @@ Because migrations are order-dependent and applied on merge, coordinate migratio
 
 ## Testing
 
-The project has four layers (web unit/component, integration, E2E, and mobile lint/typecheck):
+The project has five layers (web unit/component, Edge Functions, integration, E2E, and mobile lint/typecheck):
 
 | Layer | Command | Requires |
 |---|---|---|
 | Unit and component (web) | `npm test` / `npm run test:coverage` | Nothing |
+| Edge Functions | `npm run test:functions` | Nothing |
 | Integration | `npm run test:integration` | `supabase start` |
 | E2E | `npm run test:e2e` | `supabase start` + `npm run seed:demo` + `npx playwright install chromium` |
 | Mobile lint/typecheck/test | `cd mobile && npm run lint` + `npx tsc --noEmit` + `npm test` | Nothing (small mobile suite) |
@@ -199,7 +212,7 @@ The coverage gate in `vite.config.ts` is an enforced floor - CI fails if it regr
 ## Pull requests
 
 1. Push your feature branch and open a PR **targeting `develop`**. Use the pull request template and fill it out.
-2. The CI workflows run on every PR: lint, coverage, build, migration apply, integration suite, and the blocking E2E suite. All must pass.
+2. The CI workflows run on every PR: lint, legal and mobile sync checks, coverage, Edge Function tests, build, migration order, migration apply, integration suite, and the blocking E2E suite. All must pass.
 3. Request review from a maintainer. Respond to feedback; it's part of the process.
 4. Once approved and green, a maintainer merges your branch into `develop`. This updates the shared preview environment - keep it green.
 5. Core maintainers may also commit to `develop` directly instead of going through a PR.

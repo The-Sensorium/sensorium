@@ -1,6 +1,6 @@
 # Generation Cluster — Implementation Plan
 
-**Status:** Draft (not started)
+**Status:** Shipped in `0146`-`0147`; the `generation` mode is live and `birth_month` is retired.
 **Goal:** Replace the `birth_month` matching mode with a new `generation` mode: static 0-anchored 5-year birth cohorts (e.g. `1995-1999`, `2000-2004`). Same permanent 8-person clusters, same lifecycle, no new PII, years-only labels.
 **Non-goals:** Named generations (Millennial/Gen Z) as keys, rolling/personalized age windows, sex/sexuality/location filters, changing cluster size (still exactly 8), changing intro/chat/governance lifecycle.
 

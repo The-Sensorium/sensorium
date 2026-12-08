@@ -1,6 +1,6 @@
 # Staff MFA Plan (Supabase Auth TOTP, Staff-Only)
 
-> Status: approved, ready for implementation.
+> Status: shipped (`0157`, with enumeration hardening in `0170`).
 > Scope: TOTP MFA for web staff roles (`moderator`, `admin`) only. Supabase Auth native TOTP on free tier. Web SPA + Postgres enforcement. Mobile out of scope (staff surfaces are web-only).
 > Non-goals: member MFA, phone/SMS MFA (paid add-on), SSO/SAML, changing RLS table policies, changing matching/chat/calls behavior.
 
