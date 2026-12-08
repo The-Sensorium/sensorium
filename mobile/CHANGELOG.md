@@ -23,6 +23,7 @@ release) for the release ritual.
 
 ### Fixed
 
+- Forgot password, sign-up and Google sign-in no longer fail with "Something went wrong" in test builds.
 - Email confirmation and password reset links now open the app directly when it is installed, and work on any device. If a link has expired or was already used, you see a clear message with a way to request a new one. Google sign-in is better protected against other apps intercepting it.
 - The login, sign-up, password, onboarding, appeal and account restricted screens show their content on a white card again in light mode, instead of blending into the page.
 - The @mention list in chat now has an outline and shadow, so it stands apart from the messages behind it.
