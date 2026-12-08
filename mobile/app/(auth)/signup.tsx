@@ -3,7 +3,7 @@ import { View } from 'react-native'
 import { router } from 'expo-router'
 import { goHome } from '../../src/lib/auth-navigation'
 import { requireSupabase } from '../../src/lib/supabase'
-import { toErrorMessage } from '../../src/lib/error'
+import { authErrorMessage, toErrorMessage } from '../../src/lib/error'
 import { useCaptchaChallenge } from '../../src/lib/use-captcha-challenge'
 import { captchaBypassAllowed } from '../../src/lib/captcha'
 import { CaptchaSheet } from '../../src/components/captcha-sheet'
@@ -40,7 +40,7 @@ export default function SignupScreen() {
       await setSignupEmail(email.trim())
       router.replace('/(auth)/verify-email')
     } catch (err) {
-      setError(toErrorMessage(err, 'Something went wrong.'))
+      setError(authErrorMessage(err))
     } finally {
       setSubmitting(false)
     }

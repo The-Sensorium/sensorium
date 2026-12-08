@@ -3,6 +3,8 @@ import { Link } from 'react-router'
 import { Sparkles, X } from 'lucide-react'
 import { useMyMembership, useIntroProgress } from '../features/introductions'
 
+// TODO: scope by user id so a second account on the same device does not
+// inherit this dismissal (sign-out clears the query cache, not localStorage).
 const DISMISS_PREFIX = 'intro-nudge-dismissed:'
 
 function wasDismissed(clusterId: string): boolean {

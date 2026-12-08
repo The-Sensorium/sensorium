@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { View } from 'react-native'
 import { requireSupabase } from '../../src/lib/supabase'
-import { toErrorMessage } from '../../src/lib/error'
+import { authErrorMessage } from '../../src/lib/error'
 import { useCaptchaChallenge } from '../../src/lib/use-captcha-challenge'
 import { captchaBypassAllowed } from '../../src/lib/captcha'
 import { CaptchaSheet } from '../../src/components/captcha-sheet'
@@ -27,7 +27,7 @@ export default function ForgotPasswordScreen() {
       if (error) throw error
       setSent(true)
     } catch (err) {
-      setError(toErrorMessage(err, 'Something went wrong.'))
+      setError(authErrorMessage(err))
     } finally {
       setSubmitting(false)
     }

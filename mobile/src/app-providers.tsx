@@ -5,6 +5,7 @@ import { startSupabaseAutoRefresh, stopSupabaseAutoRefresh, supabase, teardownRe
 import { clearPushBadge, refreshPushToken, registerPushToken } from './lib/push'
 import { setupQueryFocusManager, setupQueryOnlineManager } from './lib/query-online'
 import { isPermanentQueryError } from './lib/query-retry'
+import { createAuthUserTracker } from './lib/auth-user-tracker'
 import { AuthContext, type AuthStatus } from './auth-context'
 import { ThemeChoiceProvider } from './lib/theme-choice'
 import { ensureLiveKitGlobals } from './lib/livekit'
@@ -42,6 +43,9 @@ export function AppProviders({ children }: { children: ReactNode }) {
         teardownFocus()
       }
     }
+    // Only onAuthStateChange feeds the tracker: it emits INITIAL_SESSION, and
+    // a late getSession() result must not reorder the user sequence.
+    const observeAuthUser = createAuthUserTracker(() => queryClient.clear())
     supabase.auth.getSession().then(({ data }) => {
       const s = data.session
       if (s?.user) {
@@ -52,6 +56,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       }
     })
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      observeAuthUser(session?.user?.id ?? null)
       if (session?.user) {
         setAuth({ state: 'signedIn', userId: session.user.id, email: session.user.email })
         void registerPushToken()

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
 import { useDocumentTitle } from '../../lib/use-document-title'
 import { requireSupabase } from '../../lib/supabase'
-import { toErrorMessage } from '../../lib/error'
+import { authErrorMessage, isAuthSessionMissing } from '../../lib/error'
 import { PasswordInput } from '../../components/PasswordInput'
 
 export function ResetPasswordPage() {
@@ -30,7 +30,9 @@ export function ResetPasswordPage() {
       if (signOutError) throw signOutError
       setDone(true)
     } catch (err) {
-      setError(toErrorMessage(err, 'Something went wrong.'))
+      setError(
+        isAuthSessionMissing(err) ? 'Your reset link expired. Request a new one.' : authErrorMessage(err),
+      )
     } finally {
       setSubmitting(false)
     }
