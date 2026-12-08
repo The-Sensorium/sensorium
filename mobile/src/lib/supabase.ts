@@ -1,5 +1,6 @@
 import 'react-native-url-polyfill/auto'
 import 'expo-sqlite/localStorage/install'
+import './web-crypto'
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from './database.types'
 

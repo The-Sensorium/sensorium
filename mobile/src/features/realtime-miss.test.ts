@@ -5,6 +5,7 @@ vi.mock('react-native', () => ({
   AppState: { addEventListener: () => ({ remove: () => undefined }) },
 }))
 vi.mock('react-native-url-polyfill/auto', () => ({}))
+vi.mock('expo-crypto', () => ({}))
 vi.mock('@react-native-async-storage/async-storage', () => ({
   default: {
     getItem: async () => null,
