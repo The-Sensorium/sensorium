@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { View } from 'react-native'
 import { router } from 'expo-router'
 import { requireSupabase } from '../../src/lib/supabase'
-import { toErrorMessage } from '../../src/lib/error'
+import { authErrorMessage, isAuthSessionMissing } from '../../src/lib/error'
 import { AuthLink, AuthShell, ErrorText, MutedCenter, PasswordField, PrimaryButton } from '../../src/components/ui'
 
 export default function ResetPasswordScreen() {
@@ -27,7 +27,9 @@ export default function ResetPasswordScreen() {
       if (signOutError) throw signOutError
       router.replace('/(auth)/login')
     } catch (err) {
-      setError(toErrorMessage(err, 'Something went wrong.'))
+      setError(
+        isAuthSessionMissing(err) ? 'Your reset link expired. Request a new one.' : authErrorMessage(err),
+      )
     } finally {
       setSubmitting(false)
     }

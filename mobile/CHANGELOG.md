@@ -29,6 +29,8 @@ release) for the release ritual.
 - Joining a call on a second device no longer drops you from the call. The first device closes its call screen and the second keeps your place.
 - Someone whose app closes, crashes, or loses its connection mid-call now leaves the call within moments instead of showing as in it for up to 30 minutes. A call left with no one in it ends for everyone.
 - Hanging up and starting a new call right away no longer bounces you back to the room.
+- Signing out from any screen, or being signed out remotely, now clears cached clusters, chats, posts and profiles, so the next account on the same phone never sees the previous account's content.
+- Email and password errors on the login, sign-up, forgot password and reset password screens now use clear, consistent wording instead of raw server messages.
 - A call that briefly loses its connection keeps your place once it reconnects, instead of closing the call screen.
 
 ## [1.3.0]

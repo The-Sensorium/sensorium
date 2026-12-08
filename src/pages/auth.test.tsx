@@ -70,11 +70,11 @@ beforeEach(() => {
 })
 
 describe('LoginPage', () => {
-  it('submits credentials and shows an error from supabase', async () => {
+  it('submits credentials and shows neutral copy for a supabase auth error', async () => {
     const { client, auth } = stubClient({
       signInWithPassword: vi.fn(async () => ({
         data: null,
-        error: new Error('Invalid login credentials'),
+        error: Object.assign(new Error('Invalid login credentials'), { code: 'invalid_credentials' }),
       })),
     })
     requireSupabaseMock.mockReturnValue(client as never)
@@ -91,7 +91,8 @@ describe('LoginPage', () => {
         password: 'password123',
       }),
     )
-    expect(screen.getByText('Invalid login credentials')).toBeInTheDocument()
+    expect(screen.getByText('Incorrect email or password.')).toBeInTheDocument()
+    expect(screen.queryByText('Invalid login credentials')).not.toBeInTheDocument()
   })
 
   it('links to signup and forgot password', () => {
@@ -404,6 +405,27 @@ describe('ResetPasswordPage', () => {
     await user.click(screen.getByRole('button', { name: 'Update password' }))
 
     await waitFor(() => expect(auth.signOut).toHaveBeenCalledWith({ scope: 'others' }))
-    expect(screen.getByText('revocation failed')).toBeInTheDocument()
+    expect(await screen.findByText('Something went wrong. Please try again.')).toBeInTheDocument()
+    expect(screen.queryByText('revocation failed')).not.toBeInTheDocument()
+  })
+
+  it('tells the user an expired or used reset link needs a new one', async () => {
+    const sessionMissing = Object.assign(new Error('Auth session missing!'), {
+      name: 'AuthSessionMissingError',
+      status: 400,
+      code: undefined,
+    })
+    const { client, auth } = stubClient({
+      updateUser: vi.fn(async () => ({ data: { user: null }, error: sessionMissing })),
+    })
+    requireSupabaseMock.mockReturnValue(client as never)
+    const user = userEvent.setup()
+
+    renderRoute(<ResetPasswordPage />)
+    await user.type(screen.getByLabelText('New Password'), 'newpassword123')
+    await user.click(screen.getByRole('button', { name: 'Update password' }))
+
+    expect(await screen.findByText('Your reset link expired. Request a new one.')).toBeInTheDocument()
+    expect(auth.signOut).not.toHaveBeenCalled()
   })
 })
