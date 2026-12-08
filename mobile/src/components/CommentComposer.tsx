@@ -146,7 +146,7 @@ export function CommentComposer({
   useEffect(() => {
     if (!replyId) return
     // The composer is a single always-mounted input (Instagram pattern), so
-    // the ref is stable — but focus must still wait a frame for the
+    // the ref is stable, but focus must still wait a frame for the
     // "Replying to" chip layout to commit, otherwise Android drops the
     // keyboard open request made against a stale layout frame. A delayed
     // retry covers the cases where the first request still loses the race
@@ -285,7 +285,7 @@ export function CommentComposer({
   return (
     <View>
       {isEditing ? (
-        <View style={{ marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.surfaceLowest, borderRadius: radii.md, paddingHorizontal: 12, paddingVertical: 4 }}>
+        <View style={{ marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.surfaceRaised, borderRadius: radii.md, paddingHorizontal: 12, paddingVertical: 4 }}>
           <PencilSimpleIcon size={14} color={t.onSurfaceVariant} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurface }}>Editing comment</Text>
@@ -303,7 +303,7 @@ export function CommentComposer({
           </Pressable>
         </View>
       ) : replyTo ? (
-        <View style={{ marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.surfaceLowest, borderRadius: radii.md, paddingHorizontal: 12, paddingVertical: 4 }}>
+        <View style={{ marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.surfaceRaised, borderRadius: radii.md, paddingHorizontal: 12, paddingVertical: 4 }}>
           <ArrowBendUpLeftIcon size={14} color={t.onSurfaceVariant} />
           <Text style={{ flex: 1, fontSize: 12, color: t.onSurfaceVariant }} numberOfLines={1}>
             Replying to <Text style={{ fontWeight: '600', color: t.onSurface }}>{replyTo.authorName}</Text>
@@ -372,7 +372,7 @@ export function CommentComposer({
             alignItems: 'center',
             gap: 4,
             // Same input surface as the cluster chat composer in both modes.
-            backgroundColor: t.surfaceLowest,
+            backgroundColor: t.surfaceRaised,
             borderWidth: 1,
             borderColor: t.outline,
             borderRadius: radii.md,

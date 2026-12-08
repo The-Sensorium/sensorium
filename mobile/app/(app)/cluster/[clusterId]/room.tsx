@@ -72,7 +72,7 @@ import { buildTimeline } from '../../../../src/lib/room-timeline'
 import { openReport } from '../../../../src/lib/report-navigation'
 import { ConfirmDialog } from '../../../../src/components/ConfirmDialog'
 import { CreatedPendingGate } from '../../../../src/components/created/CreatedPendingGate'
-import { ClusterThemeProvider, useProvidedAppearanceId, useClusterComposerSurface, useClusterOnAccent, useClusterAccentText } from '../../../../src/lib/cluster-theme'
+import { ClusterThemeProvider, useClusterComposerSurface, useClusterOnAccent, useClusterAccentText } from '../../../../src/lib/cluster-theme'
 import { radii } from '../../../../src/lib/theme-tokens'
 import { useTheme } from '../../../../src/lib/use-theme'
 
@@ -156,14 +156,11 @@ function RoomScreenContent() {
   // request fails RLS (permanent error, no retry) and a pre-session channel
   // receives nothing, leaving a push-tapped room stuck without its message.
   const authedClusterId = authed ? clusterId || null : null
-  // Single theme source: t already carries the provider override. Only the
-  // main background needs a gate, since the provider leaves surfaceLowest
-  // (cards, menus) on the global theme.
-  const themed = useProvidedAppearanceId() !== 'default'
+  // Single theme source: t already carries the provider override, including
+  // the room background.
   const composerSurface = useClusterComposerSurface()
   const onAccent = useClusterOnAccent() ?? t.onPrimary
   const accentText = useClusterAccentText() ?? t.primary
-  const roomBg = themed ? t.background : t.surfaceLowest
 
   useClusterChannel(authedClusterId)
   useFocusEffect(
@@ -628,7 +625,7 @@ function RoomScreenContent() {
   }
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: roomBg }}>
+    <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.background }}>
       <View style={{ flex: 1 }}>
         <RoomHeader clusterId={clusterId} name={cluster.data.name} subtitle={`${memberCount} members`} accentText={accentText} />
 
@@ -701,7 +698,7 @@ function RoomScreenContent() {
                       alignSelf: 'center',
                       borderWidth: 1,
                       borderColor: t.outlineVariant,
-                      backgroundColor: t.surfaceLowest,
+                      backgroundColor: t.surfaceRaised,
                       borderRadius: radii.pill,
                       paddingHorizontal: 20,
                       paddingVertical: 12,
@@ -842,7 +839,7 @@ function RoomScreenContent() {
           // could desync from the IME and strand the composer in place.
           offset={{ closed: 0, opened: bottom }}
           style={{
-            backgroundColor: roomBg,
+            backgroundColor: t.background,
             paddingHorizontal: 16,
             paddingTop: 8,
             paddingBottom: 8 + bottom,

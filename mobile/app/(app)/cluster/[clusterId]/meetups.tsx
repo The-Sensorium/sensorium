@@ -367,7 +367,7 @@ function MeetupDetail({
                     style={{
                       marginLeft: i === 0 ? 0 : -8,
                       borderWidth: 2,
-                      borderColor: t.surface,
+                      borderColor: t.surfaceRaised,
                       borderRadius: 16,
                     }}
                   >
@@ -383,7 +383,7 @@ function MeetupDetail({
                       borderRadius: 14,
                       backgroundColor: t.surfaceContainer,
                       borderWidth: 2,
-                      borderColor: t.surface,
+                      borderColor: t.surfaceRaised,
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}

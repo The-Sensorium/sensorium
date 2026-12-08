@@ -14,6 +14,8 @@ release) for the release ritual.
 ### Changed
 
 - The call screen no longer has a chat. Use the cluster room's chat instead.
+- Content cards now use the same raised surface on every screen in both light and dark mode, so Settings, Home, Meetups, Votes and Queues no longer show cards that blend into the page. Cream stays the light page background, dark mode keeps its near-black cards, and cluster and mode cards keep their soft tonal color.
+- Votes and Signals in cluster chat now use the same raised card style as the rest of the app, with rounded corners and a soft shadow.
 
 ### Fixed
 

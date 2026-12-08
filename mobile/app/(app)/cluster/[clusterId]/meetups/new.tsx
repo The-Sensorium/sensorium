@@ -68,7 +68,7 @@ function PickerPill({
         flexDirection: 'row',
         alignItems: 'center',
         gap: 10,
-        backgroundColor: t.surfacePost,
+        backgroundColor: t.surfaceRaised,
         borderRadius: radii.md,
         paddingHorizontal: 16,
         minHeight: 48,
@@ -372,7 +372,7 @@ function NewMeetupScreenContent() {
           ) : null}
           {picker && Platform.OS === 'ios' ? (
             <RNModal visible transparent animationType="fade" onRequestClose={() => setPicker(null)}>
-              <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' }}>
+              <View style={{ flex: 1, backgroundColor: t.scrim, justifyContent: 'flex-end' }}>
                 <Pressable
                   accessibilityLabel="Close picker"
                   onPress={() => setPicker(null)}
@@ -380,7 +380,7 @@ function NewMeetupScreenContent() {
                 />
                 <View
                   style={{
-                    backgroundColor: t.surfaceLowest,
+                    backgroundColor: t.surfaceRaised,
                     borderTopLeftRadius: radii.xl,
                     borderTopRightRadius: radii.xl,
                     paddingHorizontal: 20,
@@ -484,7 +484,7 @@ function NewMeetupScreenContent() {
                 position: 'absolute',
                 ...menuPosition(menu.x, menu.y),
                 width: MENU_WIDTH,
-                backgroundColor: t.surfaceLowest,
+                backgroundColor: t.surfaceRaised,
                 borderWidth: 1,
                 borderColor: t.outlineVariant,
                 borderRadius: radii.xl,

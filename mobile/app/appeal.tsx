@@ -69,7 +69,7 @@ export default function AppealScreen() {
         contentContainerStyle={{ padding: spacing.containerMargin }}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={{ backgroundColor: t.surfacePost, borderRadius: radii.xl, padding: 24, ...shadowShape, shadowColor: t.shadowColor }}>
+        <View style={{ backgroundColor: t.surfaceRaised, borderRadius: radii.xl, padding: 24, ...shadowShape, shadowColor: t.shadowColor }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
             <View
               style={{ width: 44, height: 44, borderRadius: 16, backgroundColor: t.surfaceContainer, alignItems: 'center', justifyContent: 'center' }}
@@ -147,7 +147,7 @@ export default function AppealScreen() {
                 returnKeyType="done"
                 style={{
                   marginTop: 8,
-                  backgroundColor: t.surface,
+                  backgroundColor: t.surfaceContainer,
                   borderWidth: 1,
                   borderColor: t.outline,
                   borderRadius: radii.xl,

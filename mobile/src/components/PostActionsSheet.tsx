@@ -33,7 +33,7 @@ export function PostActionsSheet({
       statusBarTranslucent
       accessibilityViewIsModal
     >
-      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
+      <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: t.scrim }}>
         <Pressable
           accessibilityLabel="Dismiss menu"
           onPress={onClose}
@@ -42,7 +42,7 @@ export function PostActionsSheet({
         <View
           accessibilityLabel={label}
           style={{
-            backgroundColor: t.surfaceLowest,
+            backgroundColor: t.surfaceRaised,
             borderTopLeftRadius: radii.xl,
             borderTopRightRadius: radii.xl,
             paddingHorizontal: 8,

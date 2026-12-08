@@ -192,7 +192,7 @@ export function AgeRangeSlider({
                 width: 28,
                 height: 28,
                 borderRadius: 14,
-                backgroundColor: t.surfaceLowest,
+                backgroundColor: t.surfaceRaised,
                 borderWidth: 2,
                 borderColor: t.primary,
               }}
@@ -214,7 +214,7 @@ export function AgeRangeSlider({
                 width: 28,
                 height: 28,
                 borderRadius: 14,
-                backgroundColor: t.surfaceLowest,
+                backgroundColor: t.surfaceRaised,
                 borderWidth: 2,
                 borderColor: t.primary,
               }}

@@ -49,7 +49,7 @@ describe('cluster-appearance', () => {
   })
 
   it('resolves Default from the base tokens, with a white message box in light', () => {
-    const base = { background: '#fff8f6', surfaceContainer: '#faebe6', chatOutgoing: '#B5573A', primary: '#9d3d1c', onPrimary: '#ffffff', surface: '#fff8f6', surfacePost: '#ffffff', outlineVariant: '#ddc0b8' }
+    const base = { background: '#fff8f6', surfaceContainer: '#faebe6', chatOutgoing: '#B5573A', primary: '#9d3d1c', onPrimary: '#ffffff', surface: '#fff8f6', surfaceRaised: '#ffffff', outlineVariant: '#ddc0b8' }
     expect(resolveClusterPalette('default', 'light', base)).toEqual({
       background: '#fff8f6',
       incoming: '#faebe6',
@@ -63,8 +63,8 @@ describe('cluster-appearance', () => {
     })
   })
 
-  it('keeps Default dark pixel-identical to the base tokens', () => {
-    const base = { background: '#181818', surfaceContainer: '#222222', chatOutgoing: '#3568C9', primary: '#3568C9', onPrimary: '#ffffff', surface: '#181818', surfacePost: '#111111', outlineVariant: '#404040' }
+  it('resolves Default dark from the base tokens, with a raised message box', () => {
+    const base = { background: '#181818', surfaceContainer: '#222222', chatOutgoing: '#3568C9', primary: '#3568C9', onPrimary: '#ffffff', surface: '#181818', surfaceRaised: '#111111', outlineVariant: '#404040' }
     expect(resolveClusterPalette('default', 'dark', base)).toEqual({
       background: '#181818',
       incoming: '#222222',
@@ -73,13 +73,13 @@ describe('cluster-appearance', () => {
       accentText: '#3568C9',
       onAccent: '#ffffff',
       surface: '#181818',
-      composerSurface: '#181818',
+      composerSurface: '#111111',
       border: '#404040',
     })
   })
 
   it('resolves the current-mode palette for non-default themes', () => {
-    const base = { background: '#fff8f6', surfaceContainer: '#faebe6', chatOutgoing: '#B5573A', primary: '#9d3d1c', onPrimary: '#ffffff', surface: '#fff8f6', surfacePost: '#ffffff', outlineVariant: '#ddc0b8' }
+    const base = { background: '#fff8f6', surfaceContainer: '#faebe6', chatOutgoing: '#B5573A', primary: '#9d3d1c', onPrimary: '#ffffff', surface: '#fff8f6', surfaceRaised: '#ffffff', outlineVariant: '#ddc0b8' }
     expect(resolveClusterPalette('lavender', 'light', base)).toEqual({
       background: '#FAF8FF',
       incoming: '#EDE7F7',
@@ -109,7 +109,7 @@ describe('cluster-appearance', () => {
   })
 
   it('derives member strip and composer surfaces per theme in light mode', () => {
-    const base = { background: '#fff8f6', surfaceContainer: '#faebe6', chatOutgoing: '#B5573A', primary: '#9d3d1c', onPrimary: '#ffffff', surface: '#fff8f6', surfacePost: '#ffffff', outlineVariant: '#ddc0b8' }
+    const base = { background: '#fff8f6', surfaceContainer: '#faebe6', chatOutgoing: '#B5573A', primary: '#9d3d1c', onPrimary: '#ffffff', surface: '#fff8f6', surfaceRaised: '#ffffff', outlineVariant: '#ddc0b8' }
     expect(resolveClusterPalette('sage', 'light', base)).toMatchObject({
       background: '#F7FAF7',
       surface: '#EFF4EF',

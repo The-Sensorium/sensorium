@@ -48,7 +48,7 @@ export function ConfirmDialog({
       statusBarTranslucent
       accessibilityViewIsModal
     >
-      <View style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'center', padding: 16 }}>
+      <View style={{ flex: 1, backgroundColor: t.scrim, justifyContent: 'center', padding: 16 }}>
         <Pressable
           accessibilityLabel={`Dismiss: ${title}`}
           onPress={onClose}
@@ -62,7 +62,7 @@ export function ConfirmDialog({
           <View
             accessibilityLabel={title}
             style={{
-              backgroundColor: t.surfaceLowest,
+              backgroundColor: t.surfaceRaised,
               borderRadius: radii.xl,
               padding: 20,
               width: '100%',

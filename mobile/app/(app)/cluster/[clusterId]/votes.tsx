@@ -542,7 +542,7 @@ function PastVoteRow({
 }) {
   const t = useTheme()
   const themed = useProvidedAppearanceId() !== 'default'
-  const chip = themed ? t.surface : t.surfacePost
+  const chip = t.surfaceRaised
   const target = vote.target_member_id ? memberById.get(vote.target_member_id) : null
   const { title, status, outcome, yes, no, cast, tally } = pastVoteSummary(vote, parseVoteResult(vote.result), {
     castCount,

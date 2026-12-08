@@ -96,7 +96,7 @@ export function MemberMenuPopover({
             left,
             top,
             width: MENU_WIDTH,
-            backgroundColor: t.surfaceLowest,
+            backgroundColor: t.surfaceRaised,
             borderWidth: 1,
             borderColor: t.outlineVariant,
             borderRadius: radii.xl,
