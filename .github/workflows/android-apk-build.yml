@@ -126,9 +126,12 @@ jobs:
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
           certs="$("$apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk)"
           echo "$certs" | grep "SHA-256" || true
-          actual="$(echo "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          # The signer label varies by apksigner version and scheme
+          # ("Signer #1", "V2 Signer"), so read every certificate digest line
+          # and require each one to be the EAS key.
+          actual="$(echo "$certs" | sed -n 's/^.*[Ss]igner.* certificate SHA-256 digest: //p' | sort -u)"
           if [ "$actual" != "$EXPECTED_SHA256" ]; then
-            echo "::error::APK is signed with $actual, expected the EAS upload key $EXPECTED_SHA256."
+            echo "::error::APK is signed with '${actual:-no certificate found}', expected only the EAS upload key $EXPECTED_SHA256."
             exit 1
           fi
         shell: bash
