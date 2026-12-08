@@ -19,6 +19,9 @@ function createSupabaseClient(url: string, anonKey: string) {
         autoRefreshToken: true,
         persistSession: true,
         detectSessionInUrl: false,
+        // The sensorium:// OAuth callback can be claimed by any app; PKCE
+        // makes an intercepted code useless without this device's verifier.
+        flowType: 'pkce',
       },
     })
   } catch {

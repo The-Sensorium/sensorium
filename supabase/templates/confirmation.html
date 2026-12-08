@@ -46,7 +46,7 @@
                   <tr>
                     <td align="center" style="padding:4px 0 8px;">
                       <a
-                        href="{{ .ConfirmationURL }}"
+                        href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email"
                         style="display:inline-block;background-color:#9d3d1c;color:#ffffff;font-family:'Plus Jakarta Sans',-apple-system,'Segoe UI',Arial,sans-serif;font-size:15px;font-weight:700;line-height:20px;text-decoration:none;padding:14px 36px;border-radius:9999px;mso-padding-alt:0;"
                       >Confirm my email</a>
                     </td>
@@ -55,7 +55,7 @@
                 <div style="margin:20px 0 0;background-color:#fff1ec;border:1px solid #eedfda;border-radius:16px;padding:16px 18px;">
                   <p style="margin:0;font-family:'Plus Jakarta Sans',-apple-system,'Segoe UI',Arial,sans-serif;font-size:13px;line-height:20px;color:#8a726b;">
                     Button not working? Paste this link into your browser:<br />
-                    <a href="{{ .ConfirmationURL }}" style="color:#9d3d1c;text-decoration:underline;word-break:break-all;">{{ .ConfirmationURL }}</a>
+                    <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email" style="color:#9d3d1c;text-decoration:underline;word-break:break-all;">{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=email</a>
                   </p>
                 </div>
                 <div style="margin:24px 0 0;border-top:1px solid #eedfda;padding-top:20px;">

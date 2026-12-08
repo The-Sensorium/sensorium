@@ -37,6 +37,7 @@ const AUTH_ERROR_COPY: Record<string, string> = {
   email_exists: 'We could not complete that request. Try signing in or resetting your password.',
   same_password: 'Choose a password different from your current one.',
   signup_disabled: 'Sign-ups are currently closed.',
+  otp_expired: 'This link has expired or was already used. Request a new one.',
 }
 
 /**

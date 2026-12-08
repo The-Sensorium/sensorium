@@ -150,6 +150,12 @@ describe('authErrorMessage', () => {
     expect(authErrorMessage({ code: 'over_request_rate_limit', message: 'x' })).toMatch(/Too many attempts/)
   })
 
+  it('maps an expired or used email link to fixed copy', () => {
+    expect(authErrorMessage({ code: 'otp_expired', message: 'Email link is invalid or has expired' })).toBe(
+      'This link has expired or was already used. Request a new one.',
+    )
+  })
+
   it('gives a duplicate email the same copy as any other failed request', () => {
     const copy = 'We could not complete that request. Try signing in or resetting your password.'
     expect(authErrorMessage({ code: 'user_already_exists', message: 'User already registered' })).toBe(copy)

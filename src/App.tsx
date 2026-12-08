@@ -1,4 +1,5 @@
 import { Analytics } from '@vercel/analytics/react'
+import { dropEmailLinkEvents } from './lib/analytics'
 import { AppProviders } from './app/providers'
 import { AppRouter } from './app/router'
 import { ErrorBoundary } from './components/ErrorBoundary'
@@ -11,7 +12,8 @@ export default function App() {
         <OfflineBanner />
         <AppRouter />
       </AppProviders>
-      <Analytics />
+      <Analytics beforeSend={dropEmailLinkEvents} />
     </ErrorBoundary>
   )
 }
+
