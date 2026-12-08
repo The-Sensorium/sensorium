@@ -117,62 +117,15 @@ jobs:
         # The Expo template signs release builds with the public debug key.
         # With upload-keystore secrets present, point the release build type
         # at them; without, keep debug signing (artifact is fine for DEX
-        # measurement and sideloading, Play will reject it).
+        # measurement only, Play will reject it). Shared with the APK build:
+        # scripts/configure-release-signing.py.
         working-directory: mobile
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-        run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "::warning::No upload keystore secret (ANDROID_KEYSTORE_BASE64). Building debug-signed: use it to measure DEX size, do not upload it to Play."
-            exit 0
-          fi
-          for v in ANDROID_STORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            if [ -z "${!v}" ]; then
-              echo "ANDROID_KEYSTORE_BASE64 is set but $v is missing."
-              exit 1
-            fi
-          done
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/upload.keystore
-          python3 - <<'EOF'
-          p = 'android/app/build.gradle'
-          s = open(p).read()
-          debug_block = """    signingConfigs {
-                  debug {
-                      storeFile file('debug.keystore')
-                      storePassword 'android'
-                      keyAlias 'androiddebugkey'
-                      keyPassword 'android'
-                  }
-          """
-          release_signing = """    signingConfigs {
-                  debug {
-                      storeFile file('debug.keystore')
-                      storePassword 'android'
-                      keyAlias 'androiddebugkey'
-                      keyPassword 'android'
-                  }
-                  release {
-                      storeFile file('upload.keystore')
-                      storePassword System.getenv('ANDROID_STORE_PASSWORD')
-                      keyAlias System.getenv('ANDROID_KEY_ALIAS')
-                      keyPassword System.getenv('ANDROID_KEY_PASSWORD')
-                  }
-          """
-          assert debug_block in s, 'signingConfigs debug block not found, template changed'
-          s = s.replace(debug_block, release_signing, 1)
-          old = """            // see https://reactnative.dev/docs/signed-apk-android.
-                      signingConfig signingConfigs.debug"""
-          new = """            // see https://reactnative.dev/docs/signed-apk-android.
-                      signingConfig signingConfigs.release"""
-          assert old in s, 'release buildType signing line not found, template changed'
-          s = s.replace(old, new, 1)
-          open(p, 'w').write(s)
-          print('release signing configured')
-          EOF
-        shell: bash
+        run: python3 scripts/configure-release-signing.py
 
       - name: Install project NDK
         run: yes | sdkmanager "ndk;27.1.12297006" 2>/dev/null || true

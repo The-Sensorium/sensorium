@@ -1,9 +1,16 @@
 name: Android APK (CI build)
 
-# Builds an installable debug-signed release APK in CI (no EAS, no local
-# machine). Runs prebuild + Gradle on a Linux runner, which sidesteps the
-# Windows CMake/ninja instability entirely, then uploads the APK as an
-# artifact you can download and side-load on a phone.
+# Builds an installable release APK in CI (no EAS, no local machine). Runs
+# prebuild + Gradle on a Linux runner, which sidesteps the Windows
+# CMake/ninja instability entirely, then uploads the APK as an artifact you
+# can download and side-load on a phone.
+#
+# Signed with the EAS upload keystore (ANDROID_KEYSTORE_BASE64 +
+# ANDROID_STORE_PASSWORD + ANDROID_KEY_ALIAS + ANDROID_KEY_PASSWORD secrets,
+# shared with the AAB workflow). The run fails without them: the template's
+# fallback is the public React Native debug key, which anyone can sign an
+# "update" with, and which public/.well-known/assetlinks.json must never
+# list, so App Links would not verify either.
 #
 # One reusable workflow, two environments: pick `staging` or `production`
 # when you run it. The EXPO_PUBLIC_* env vars are read per-environment from
@@ -91,12 +98,40 @@ jobs:
           cat gradle.properties
         shell: bash
 
+      - name: Configure release signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: python3 scripts/configure-release-signing.py --required
+
       - name: Install project NDK
         run: yes | sdkmanager "ndk;27.1.12297006" 2>/dev/null || true
 
       - name: Build release APK
         working-directory: mobile/android
+        env:
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: ./gradlew app:assembleRelease -x lint --no-daemon --stacktrace
+
+      - name: Verify APK signing certificate
+        # Must match the EAS keystore fingerprint listed in
+        # public/.well-known/assetlinks.json, or App Links will not verify.
+        env:
+          EXPECTED_SHA256: f458e8f55f6aeb143cb493dc94d7cf14f7bb04642ced67268cf36ac3fd31d62e
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"
+          certs="$("$apksigner" verify --print-certs android/app/build/outputs/apk/release/app-release.apk)"
+          echo "$certs" | grep "SHA-256" || true
+          actual="$(echo "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
+          if [ "$actual" != "$EXPECTED_SHA256" ]; then
+            echo "::error::APK is signed with $actual, expected the EAS upload key $EXPECTED_SHA256."
+            exit 1
+          fi
+        shell: bash
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

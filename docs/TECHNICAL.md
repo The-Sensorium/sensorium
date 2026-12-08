@@ -464,7 +464,7 @@ The LiveKit project also needs a webhook pointing at `https://<project-ref>.supa
 | `EXPO_TOKEN` | Expo access token for `eas-build.yml` |
 | `GOOGLE_SERVICES_JSON` | base64-encoded `google-services.json` restored for Android builds |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | optional; base64 service-account key for Firebase App Distribution uploads |
-| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD` | optional; release keystore for the AAB build |
+| `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD` | EAS upload keystore; required for the APK build (which also checks the APK certificate against `public/.well-known/assetlinks.json`), optional for the AAB build (debug-signed with a warning without it) |
 
 The APK/AAB workflows read `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_WEB_URL`, and the optional KLIPY/geocoding values from repository variables per environment.
 
