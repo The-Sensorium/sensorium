@@ -1,6 +1,6 @@
 # Blocking: implementation plan
 
-**Status:** proposed, not shipped. Move to `docs/archive/` once it lands.
+**Status:** shipped. `0214_user_blocks.sql` adds the table, RLS, and helper; `0215_block_visibility.sql` and `0216_block_notifications_and_matching.sql` add visibility, counter, notification, and matching enforcement. The web and mobile clients expose block/unblock from profiles, member menus, report confirmations, and Settings > Safety.
 
 ## Why
 

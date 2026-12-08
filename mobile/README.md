@@ -1,15 +1,16 @@
 # Sensorium Mobile (Expo, member-only)
 
-The **Android** companion app for Sensorium, built with Expo / React Native and
-`expo-router`. It ships the member experience - auth and onboarding, matching,
-clusters, realtime chat, audio/video calls, posts, signals, votes, meetups,
-notifications, profile/settings, reporting, and appeals. The **moderator and
-admin workspaces are web-only** and have no mobile equivalent.
+The **Android and iOS** companion app for Sensorium, built with Expo / React Native
+and `expo-router`. It ships the member experience - auth and onboarding, matching,
+clusters, realtime chat (including voice notes), audio/video calls, posts, signals,
+votes, meetups, notifications, profile/settings, reporting, blocking, and appeals.
+The **moderator and admin workspaces are web-only** and have no mobile equivalent.
 
 It shares the web app's Supabase backend and accounts 1:1: the same project, the
 same schema/RLS/RPC functions, and the same private storage buckets. There is no
 separate backend, and it is not served by Vercel - it is distributed through EAS
-and the Android APK CI workflows.
+and the Android APK/AAB CI workflows, with iOS builds going through EAS and
+TestFlight.
 
 - Design record (why it is built this way): [`../docs/archive/MOBILE_APP_PLAN.md`](../docs/archive/MOBILE_APP_PLAN.md)
 - Deep backend reference: [`../docs/TECHNICAL.md`](../docs/TECHNICAL.md)
@@ -24,11 +25,11 @@ and the Android APK CI workflows.
 | Backend | Supabase (Postgres, Auth, Storage, Realtime) - shared with web |
 | Auth | Supabase Auth: email/password, Google OAuth (via `expo-web-browser` + a deep-link callback), and native Sign in with Apple on iOS (`expo-apple-authentication` + `signInWithIdToken`, in `src/lib/apple-auth.ts`). Deleting an Apple account first revokes it through the `revoke-apple-token` Edge Function |
 | Calls | LiveKit (`@livekit/react-native` + `@livekit/react-native-webrtc`); WebRTC globals registered in `src/lib/livekit.ts`; tokens minted by the `create-call-token` Edge Function |
-| Push | `expo-notifications` → Expo Push → FCM on Android |
+| Push | `expo-notifications` → Expo Push → FCM on Android and APNs on iOS |
 | GIFs | KLIPY (`EXPO_PUBLIC_KLIPY_*`) |
 | Media & location | `expo-image-picker` / `expo-image-manipulator`, `expo-camera`, `expo-location`, `expo-audio` (voice notes) |
 | Styling | React Native `StyleSheet` with tokens from `src/lib/theme-tokens.ts` (ported from [`../docs/DESIGN.md`](../docs/DESIGN.md)) |
-| Builds | EAS (`eas.json`: `development`, `preview`, `production` APK profiles) and the Android APK CI workflow |
+| Builds | EAS (`eas.json`: `development`, `preview`, `production`) and the Android APK/AAB CI workflows; iOS through EAS and TestFlight |
 
 ### Firebase / FCM
 
@@ -50,7 +51,7 @@ mobile/
 │  ├─ (onboarding)/        # single index.tsx, 5 steps: profile, customization, modes, local, review
 │  ├─ (app)/               # member shell: native Stack above the tabs
 │  │  ├─ (tabs)/           # home, posts, notifications, clusters, settings
-│  │  ├─ cluster-created.tsx, mode/, posts/, profile/, queue/, settings/
+│  │  ├─ cluster-created.tsx, crop.tsx, mode/, posts/, profile/, queue/, report.tsx, settings/
 │  │  └─ cluster/[clusterId]/   # room, members, meetups (+ meetups/new), signals (+ signals/[signalId]), votes, settings, call, introductions, waiting
 │  ├─ appeal.tsx           # restricted-account appeal
 │  ├─ restricted.tsx       # suspended/banned landing
@@ -75,9 +76,10 @@ detail still has Home underneath it.
 
 ## Setup
 
-Prerequisites: Node.js 20+ and npm. Expo Go is enough for most UI work, but
+Prerequisites: Node.js 20.19+ or 22.12+ and npm. Expo Go is enough for most UI work, but
 **calls and push notifications require a development build or a real device**.
-Native Android builds also need the Android SDK/emulator (or `eas build`).
+Native Android builds need the Android SDK/emulator (or `eas build`); native iOS
+builds need Xcode and a Mac (or `eas build`).
 
 Expo Go only supports the current SDK, and iOS clients cannot be downgraded, so
 keep `expo` in step with the store build (`npx expo-doctor` warns on drift). The
@@ -163,13 +165,15 @@ Calls are LiveKit rooms scoped to a cluster, started from the room.
 
 ## Push notifications
 
-- `expo-notifications` obtains an **Expo push token** (FCM-backed on Android) and
-  registers it via the `register_push_token` / `unregister_push_token` RPCs on
-  sign-in; it is refreshed on foreground and removed on sign-out
-  ([`src/lib/push.ts`](src/lib/push.ts)).
-- Android channels: `messages`, `mentions`, `invites`, `governance`, `calls`.
-  `messages` and `mentions` use private lockscreen visibility; `invites` and
-  `governance` stay public.
+- `expo-notifications` obtains an **Expo push token** (FCM-backed on Android,
+  APNs-backed on iOS) and registers it via the `register_push_token` /
+  `unregister_push_token` RPCs on sign-in; it is refreshed on foreground and
+  removed on sign-out ([`src/lib/push.ts`](src/lib/push.ts)).
+- Android channels: `messages`, `messages-quiet`, `mentions`, `invites`,
+  `governance`, `calls`. `messages` and `mentions` use private lockscreen
+  visibility; `invites` and `governance` stay public. Plain-chat pushes use
+  `messages-quiet` and are bundled per cluster; per-cluster mute suppresses
+  them without touching the in-app center or unread badge.
 - Cold-start taps are routed via `getLaunchPushData()` in
   [`src/lib/push.ts`](src/lib/push.ts); warm taps via a response
   listener. Push-to-route mapping lives in
@@ -242,7 +246,8 @@ npm test
 
 - **EAS** ([`eas.json`](eas.json)): `development` (dev client), `preview` (internal
   APK distribution) and `production` (store build, no `distribution` field).
-  Requires the `EXPO_TOKEN` secret in CI.
+  iOS production builds go through EAS and TestFlight. Requires the `EXPO_TOKEN`
+  secret in CI.
 - **Android APK CI workflow**: builds a release APK artifact on a Linux runner,
   reading `EXPO_PUBLIC_*` values per environment from repo variables and restoring
   `google-services.json` from the `GOOGLE_SERVICES_JSON` secret.

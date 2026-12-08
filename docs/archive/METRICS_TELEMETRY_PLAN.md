@@ -1,6 +1,6 @@
 # Success-Metrics Telemetry — Implementation Plan
 
-**Status:** Draft (not started)
+**Status:** Shipped in `0148`-`0152`; the `/admin/metrics` dashboard reads the rollups.
 **Goal:** Measure the PRD success metrics (`docs/PRD.md:522`) plus mode popularity, in-house in Postgres, surfaced on an admin-only dashboard. No third-party vendor, no per-user event rows, no client instrumentation.
 **Non-goals:** Third-party product analytics (PostHug/Mixpanel/Plausible), client-side event SDKs, realtime dashboards, public stats pages, per-user funnels, mobile work (admin surfaces are web-only).
 
