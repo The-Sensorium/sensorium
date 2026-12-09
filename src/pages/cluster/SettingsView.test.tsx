@@ -31,6 +31,15 @@ const cluster = {
 const leave = vi.fn()
 const defaultMembers = [{ id: 'm1' }, { id: 'm2' }, { id: 'm3' }]
 
+// The view formats with the runtime default locale, which differs between a
+// developer machine (5 Jan 2026) and CI (Jan 5, 2026). Derive the expected
+// label the same way so the assertion checks the date wiring, not the locale.
+const formedLabel = new Intl.DateTimeFormat(undefined, {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+}).format(new Date(cluster.created_at))
+
 function renderView(clusterId = 'c1') {
   params.clusterId = clusterId
   return render(
@@ -59,7 +68,7 @@ describe('SettingsView details', () => {
     expect(screen.getByText('Aurora')).toBeVisible()
     expect(screen.getByText('Open Mix')).toBeVisible()
     expect(screen.getByText('3 / 8')).toBeVisible()
-    expect(screen.getByText('5 Jan 2026')).toBeVisible()
+    expect(screen.getByText(formedLabel)).toBeVisible()
   })
 
   it('uses placeholders and a default cooldown when the cluster is missing', () => {
