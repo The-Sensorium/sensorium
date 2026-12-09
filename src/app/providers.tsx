@@ -1,10 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query'
 import { supabase } from '../lib/supabase'
 import { ThemeProvider } from '../lib/theme-provider'
 import { AuthContext, type AuthStatus } from './auth-context'
 import { SessionRoleProvider } from './session-role-provider'
 import { isPermanentQueryError } from '../lib/query-retry'
+import { createAuthUserTracker } from '../lib/auth-user-tracker'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -23,8 +24,9 @@ const queryClient = new QueryClient({
   },
 })
 
-function SupabaseProvider({ children }: { children: ReactNode }) {
+export function SupabaseProvider({ children }: { children: ReactNode }) {
   const [auth, setAuth] = useState<AuthStatus>({ state: 'unconfigured' })
+  const queryClient = useQueryClient()
 
   useEffect(() => {
     if (!supabase) {
@@ -33,6 +35,10 @@ function SupabaseProvider({ children }: { children: ReactNode }) {
     }
 
     setAuth({ state: 'loading' })
+
+    // Only onAuthStateChange feeds the tracker: it emits INITIAL_SESSION, and
+    // a late getSession() result must not reorder the user sequence.
+    const observeAuthUser = createAuthUserTracker(() => queryClient.clear())
 
     supabase.auth.getSession().then(({ data }) => {
       const s = data.session
@@ -48,6 +54,7 @@ function SupabaseProvider({ children }: { children: ReactNode }) {
     })
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      observeAuthUser(session?.user?.id ?? null)
       if (session?.user) {
         setAuth({
           state: 'signedIn',
@@ -60,7 +67,7 @@ function SupabaseProvider({ children }: { children: ReactNode }) {
     })
 
     return () => sub.subscription.unsubscribe()
-  }, [])
+  }, [queryClient])
 
   return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>
 }

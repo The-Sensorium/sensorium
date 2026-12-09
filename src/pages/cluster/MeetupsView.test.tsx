@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { MeetupsView } from './MeetupsView'
 
@@ -50,6 +50,16 @@ vi.mock('../../features/meetups', async (importOriginal) => {
 })
 vi.mock('../../components/CountdownTimer', () => ({
   CountdownTimer: () => <span>2h 0m</span>,
+}))
+vi.mock('./room/CallOverlay', () => ({
+  CallOverlay: ({ callId, onHangUp }: { callId: string; onHangUp: () => void }) => (
+    <div data-testid="call-overlay-stub">
+      {callId}
+      <button type="button" onClick={onHangUp}>
+        stub hang up
+      </button>
+    </div>
+  ),
 }))
 
 const members = [
@@ -788,5 +798,285 @@ describe('MeetupsView', () => {
     expect(row.textContent).toContain('A')
     expect(row.textContent).toContain('B')
     expect(row.textContent).not.toContain('C')
+  })
+})
+
+function confirmedState(overrides: Record<string, unknown> = {}) {
+  return {
+    ...votingState(),
+    meetup: {
+      id: 'm1',
+      cluster_id: 'c1',
+      created_by: 'u2',
+      status: 'confirmed',
+      starts_at: new Date(Date.now() + 5 * 60_000).toISOString(),
+      confirmed_slot_id: 's1',
+      voting_closes_at: new Date(Date.now() + 24 * 3600_000).toISOString(),
+    },
+    my_slot_id: 's1',
+    my_rsvp: 'going',
+    votes_cast: 3,
+    going_count: 3,
+    ...overrides,
+  }
+}
+
+describe('MeetupsView loading, error and retry', () => {
+  it('shows the page loading state while meetups load', () => {
+    hooks.useClusterMeetups.mockReturnValue({ data: undefined, isPending: true, isError: false })
+    hooks.useClusterMembers.mockReturnValue({ data: undefined, isPending: true })
+    renderPage()
+    expect(screen.getByText(/Loading meetups/)).toBeTruthy()
+  })
+
+  it('retries both queries from the page error banner', () => {
+    const refetchMeetups = vi.fn()
+    const refetchMembers = vi.fn()
+    hooks.useClusterMeetups.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      refetch: refetchMeetups,
+    })
+    hooks.useClusterMembers.mockReturnValue({ data: [], isPending: false, refetch: refetchMembers })
+    renderPage()
+    const alert = screen.getByRole('alert')
+    expect(alert.textContent).toContain('Could not load meetups. Please try again.')
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }))
+    expect(refetchMeetups).toHaveBeenCalledTimes(1)
+    expect(refetchMembers).toHaveBeenCalledTimes(1)
+  })
+
+  it('shows the detail loading state', () => {
+    hooks.useClusterMeetups.mockReturnValue({
+      data: [{ id: 'm1', status: 'voting' }],
+      isPending: false,
+      isError: false,
+    })
+    hooks.useMeetupState.mockReturnValue({ data: undefined, isPending: true, isError: false })
+    renderPage()
+    expect(screen.getByText(/Loading meetup/)).toBeTruthy()
+  })
+
+  it('retries the meetup and members from the detail error banner', () => {
+    const refetchState = vi.fn()
+    const refetchMembers = vi.fn()
+    hooks.useClusterMeetups.mockReturnValue({
+      data: [{ id: 'm1', status: 'voting' }],
+      isPending: false,
+      isError: false,
+    })
+    hooks.useClusterMembers.mockReturnValue({ data: members, isPending: false, refetch: refetchMembers })
+    hooks.useMeetupState.mockReturnValue({
+      data: undefined,
+      isPending: false,
+      isError: true,
+      refetch: refetchState,
+    })
+    renderPage()
+    const alert = screen.getByRole('alert')
+    expect(alert.textContent).toContain('Could not load this meetup. Please try again.')
+    fireEvent.click(within(alert).getByRole('button', { name: 'Try again' }))
+    expect(refetchState).toHaveBeenCalledTimes(1)
+    expect(refetchMembers).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('MeetupsView voting actions', () => {
+  function votingPage() {
+    hooks.useClusterMeetups.mockReturnValue({
+      data: [{ id: 'm1', status: 'voting' }],
+      isPending: false,
+      isError: false,
+    })
+    hooks.useMeetupState.mockReturnValue({ data: votingState(), isPending: false, isError: false })
+  }
+
+  it('keeps Submit vote disabled until a slot is selected', () => {
+    votingPage()
+    renderPage()
+    const submit = screen.getByRole('button', { name: 'Submit vote' })
+    expect(submit).toBeDisabled()
+    fireEvent.click(screen.getAllByRole('radio')[1])
+    expect(submit).toBeEnabled()
+  })
+
+  it('submits a changed vote and returns to the results list', async () => {
+    hooks.useClusterMeetups.mockReturnValue({
+      data: [{ id: 'm1', status: 'voting' }],
+      isPending: false,
+      isError: false,
+    })
+    hooks.useMeetupState.mockReturnValue({
+      data: { ...votingState(), my_slot_id: 's1' },
+      isPending: false,
+      isError: false,
+    })
+    const vote = vi.fn().mockResolvedValue(undefined)
+    hooks.useVoteMeetupSlot.mockReturnValue({ mutateAsync: vote, isPending: false })
+    renderPage()
+    fireEvent.click(screen.getByText('Change my vote'))
+    fireEvent.click(screen.getAllByRole('radio')[1])
+    fireEvent.click(screen.getByText('Update my vote'))
+    await waitFor(() => expect(vote).toHaveBeenCalledWith('s2'))
+    expect(screen.getByText('Finding a time')).toBeTruthy()
+  })
+
+  it('surfaces a failed vote and stays on the ballot', async () => {
+    votingPage()
+    const vote = vi.fn().mockRejectedValue(new Error('vote boom'))
+    hooks.useVoteMeetupSlot.mockReturnValue({ mutateAsync: vote, isPending: false })
+    renderPage()
+    fireEvent.click(screen.getAllByRole('radio')[0])
+    fireEvent.click(screen.getByText('Submit vote'))
+    expect(await screen.findByText('vote boom')).toBeTruthy()
+    expect(screen.getByText('When should we meet?')).toBeTruthy()
+  })
+
+  it('disables the vote button while the mutation is pending', () => {
+    votingPage()
+    hooks.useVoteMeetupSlot.mockReturnValue({ mutateAsync: vi.fn(), isPending: true })
+    renderPage()
+    fireEvent.click(screen.getAllByRole('radio')[0])
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled()
+  })
+
+  it('withdraws the proposal for the creator', async () => {
+    hooks.useAuth.mockReturnValue({ state: 'signedIn', userId: 'u2', email: 'a@b.test' })
+    votingPage()
+    const cancel = vi.fn().mockResolvedValue(undefined)
+    hooks.useCancelMeetup.mockReturnValue({ mutateAsync: cancel, isPending: false })
+    renderPage()
+    fireEvent.click(screen.getByText('Withdraw proposal'))
+    const dialog = screen.getByRole('dialog', { name: 'Withdraw proposal' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Withdraw proposal' }))
+    await waitFor(() => expect(cancel).toHaveBeenCalledTimes(1))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Withdraw proposal' })).toBeNull(),
+    )
+  })
+
+  it('keeps the withdraw dialog open with the failure message', async () => {
+    hooks.useAuth.mockReturnValue({ state: 'signedIn', userId: 'u2', email: 'a@b.test' })
+    votingPage()
+    const cancel = vi.fn().mockRejectedValue(new Error('cancel boom'))
+    hooks.useCancelMeetup.mockReturnValue({ mutateAsync: cancel, isPending: false })
+    renderPage()
+    fireEvent.click(screen.getByText('Withdraw proposal'))
+    const dialog = screen.getByRole('dialog', { name: 'Withdraw proposal' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Withdraw proposal' }))
+    expect(await screen.findByText('cancel boom')).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Withdraw proposal' })).toBeTruthy()
+  })
+
+  it('disables the withdraw button while the mutation is pending', () => {
+    hooks.useAuth.mockReturnValue({ state: 'signedIn', userId: 'u2', email: 'a@b.test' })
+    votingPage()
+    hooks.useCancelMeetup.mockReturnValue({ mutateAsync: vi.fn(), isPending: true })
+    renderPage()
+    fireEvent.click(screen.getByText('Withdraw proposal'))
+    const dialog = screen.getByRole('dialog', { name: 'Withdraw proposal' })
+    expect(within(dialog).getByRole('button', { name: 'Withdrawing…' })).toBeDisabled()
+  })
+})
+
+describe('MeetupsView RSVP and join', () => {
+  function confirmedPage(state = confirmedState()) {
+    hooks.useClusterMeetups.mockReturnValue({
+      data: [{ id: 'm1', status: 'confirmed' }],
+      isPending: false,
+      isError: false,
+    })
+    hooks.useMeetupState.mockReturnValue({ data: state, isPending: false, isError: false })
+  }
+
+  it('surfaces a failed RSVP and closes the dialog', async () => {
+    confirmedPage(confirmedState({ my_slot_id: null, my_rsvp: null }))
+    const rsvp = vi.fn().mockRejectedValue(new Error('rsvp boom'))
+    hooks.useRsvpMeetup.mockReturnValue({ mutateAsync: rsvp, isPending: false })
+    renderPage()
+    fireEvent.click(screen.getByText('Count me in'))
+    const dialog = screen.getByRole('dialog', { name: 'Count me in?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Count me in' }))
+    expect(await screen.findByText('rsvp boom')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Count me in?' })).toBeNull())
+  })
+
+  it('starts a call, checks in, and opens the overlay', async () => {
+    confirmedPage()
+    const startCall = vi.fn().mockResolvedValue('call-new')
+    const checkIn = vi.fn().mockResolvedValue(undefined)
+    hooks.useStartCall.mockReturnValue({ mutateAsync: startCall, isPending: false })
+    hooks.useCheckInMeetup.mockReturnValue({ mutateAsync: checkIn, isPending: false })
+    renderPage()
+    fireEvent.click(screen.getByText('Join Meetup'))
+    const dialog = screen.getByRole('dialog', { name: 'Join the call' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Join call' }))
+    await waitFor(() => expect(checkIn).toHaveBeenCalledTimes(1))
+    expect(startCall).toHaveBeenCalledTimes(1)
+    expect(await screen.findByTestId('call-overlay-stub')).toHaveTextContent('call-new')
+  })
+
+  it('joins an existing call instead of starting a new one', async () => {
+    confirmedPage()
+    hooks.useActiveCall.mockReturnValue({
+      data: { id: 'call-1', created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 30 * 60_000).toISOString() },
+    })
+    const joinCall = vi.fn().mockResolvedValue('call-1')
+    const startCall = vi.fn().mockResolvedValue('call-new')
+    const checkIn = vi.fn().mockResolvedValue(undefined)
+    hooks.useStartCall.mockReturnValue({ mutateAsync: startCall, isPending: false })
+    hooks.useJoinCall.mockReturnValue({ mutateAsync: joinCall, isPending: false })
+    hooks.useCheckInMeetup.mockReturnValue({ mutateAsync: checkIn, isPending: false })
+    renderPage()
+    fireEvent.click(screen.getByText('Join Meetup'))
+    const dialog = screen.getByRole('dialog', { name: 'Join the call' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Join call' }))
+    await waitFor(() => expect(joinCall).toHaveBeenCalledWith('call-1'))
+    expect(startCall).not.toHaveBeenCalled()
+    expect(checkIn).toHaveBeenCalledTimes(1)
+    expect(await screen.findByTestId('call-overlay-stub')).toHaveTextContent('call-1')
+  })
+
+  it('still opens the call when the best-effort check-in fails', async () => {
+    confirmedPage()
+    hooks.useStartCall.mockReturnValue({ mutateAsync: vi.fn().mockResolvedValue('call-new'), isPending: false })
+    hooks.useCheckInMeetup.mockReturnValue({
+      mutateAsync: vi.fn().mockRejectedValue(new Error('checkin boom')),
+      isPending: false,
+    })
+    renderPage()
+    fireEvent.click(screen.getByText('Join Meetup'))
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Join the call' })).getByRole('button', {
+        name: 'Join call',
+      }),
+    )
+    expect(await screen.findByTestId('call-overlay-stub')).toHaveTextContent('call-new')
+    expect(screen.queryByText('checkin boom')).toBeNull()
+  })
+
+  it('surfaces a failed join without opening the overlay', async () => {
+    confirmedPage()
+    hooks.useStartCall.mockReturnValue({
+      mutateAsync: vi.fn().mockRejectedValue(new Error('call_full')),
+      isPending: false,
+    })
+    renderPage()
+    fireEvent.click(screen.getByText('Join Meetup'))
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Join the call' })).getByRole('button', {
+        name: 'Join call',
+      }),
+    )
+    expect(await screen.findByText('call_full')).toBeTruthy()
+    expect(screen.queryByTestId('call-overlay-stub')).toBeNull()
+  })
+
+  it('disables Join Meetup while a call mutation is pending', () => {
+    confirmedPage()
+    hooks.useStartCall.mockReturnValue({ mutateAsync: vi.fn(), isPending: true })
+    renderPage()
+    expect(screen.getByText('Join Meetup').closest('button')?.disabled).toBe(true)
   })
 })

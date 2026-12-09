@@ -1,4 +1,5 @@
 import * as Linking from 'expo-linking'
+import type { EmailOtpType } from '@supabase/supabase-js'
 import { requireSupabase } from './supabase'
 
 export type AuthCallback = 'session' | 'recovery'
@@ -7,29 +8,72 @@ export function authRedirect(path: string): string {
   return Linking.createURL(path)
 }
 
-const inflightCodes = new Map<string, Promise<AuthCallback>>()
-const completedCodes = new Map<string, { result: AuthCallback; expires: number }>()
-const MAX_COMPLETED_CODES = 50
-const COMPLETED_TTL_MS = 10 * 60 * 1000
+// Codes and token hashes are single use: the global link listener, the route
+// that receives the same link, and dev double effects must share one attempt.
+const inflight = new Map<string, Promise<AuthCallback>>()
+const completed = new Map<string, { result: AuthCallback; expires: number }>()
+const MAX_COMPLETED = 50
+// Duplicate deliveries arrive within moments. The cache holds a routing
+// result, not a session, so a long TTL would report success for a replayed
+// link after the session it created is gone.
+const COMPLETED_TTL_MS = 60 * 1000
 
-function pruneCompletedCodes(): void {
+function pruneCompleted(): void {
   const now = Date.now()
-  for (const [key, value] of completedCodes) {
-    if (value.expires <= now) completedCodes.delete(key)
+  for (const [key, value] of completed) {
+    if (value.expires <= now) completed.delete(key)
   }
-  while (completedCodes.size > MAX_COMPLETED_CODES) {
-    const oldest = completedCodes.keys().next().value
+  while (completed.size > MAX_COMPLETED) {
+    const oldest = completed.keys().next().value
     if (!oldest) break
-    completedCodes.delete(oldest)
+    completed.delete(oldest)
   }
 }
 
-const ALLOWED_OTP_TYPES = new Set(['signup', 'recovery', 'email_change', 'invite', 'magiclink'])
+/** Forgets completed links so a replay after sign-out is verified again. */
+export function clearAuthLinkCache(): void {
+  completed.clear()
+}
+
+async function once(key: string, run: () => Promise<AuthCallback>): Promise<AuthCallback> {
+  pruneCompleted()
+  const done = completed.get(key)
+  if (done) return done.result
+  const ongoing = inflight.get(key)
+  if (ongoing) return ongoing
+  const task = run()
+  inflight.set(key, task)
+  try {
+    const result = await task
+    completed.set(key, { result, expires: Date.now() + COMPLETED_TTL_MS })
+    return result
+  } finally {
+    inflight.delete(key)
+    pruneCompleted()
+  }
+}
+
+const EMAIL_LINK_TYPES = new Set<EmailOtpType>(['email', 'signup', 'recovery', 'email_change', 'invite', 'magiclink'])
 
 function first(value: unknown): string | null {
   if (typeof value === 'string' && value) return value
   if (Array.isArray(value) && typeof value[0] === 'string' && value[0]) return value[0]
   return null
+}
+
+/** Verifies a token_hash email link once and reports where to go next. */
+export function confirmEmailLink(tokenHash: string, type: string): Promise<AuthCallback> {
+  if (!EMAIL_LINK_TYPES.has(type as EmailOtpType)) {
+    return Promise.reject(new Error('Unsupported link type.'))
+  }
+  return once(`token_hash:${tokenHash}`, async () => {
+    const { error } = await requireSupabase().auth.verifyOtp({
+      token_hash: tokenHash,
+      type: type as EmailOtpType,
+    })
+    if (error) throw error
+    return type === 'recovery' ? 'recovery' : 'session'
+  })
 }
 
 export async function handleAuthCallback(url: string): Promise<AuthCallback | null> {
@@ -52,49 +96,28 @@ export async function handleAuthCallback(url: string): Promise<AuthCallback | nu
 
   const supabase = requireSupabase()
   if (code) {
-    pruneCompletedCodes()
-    const done = completedCodes.get(code)
-    if (done) return done.result
-    const ongoing = inflightCodes.get(code)
-    if (ongoing) return ongoing
-    const task = (async (): Promise<AuthCallback> => {
+    // PKCE recovery redirects carry no type; the reset-password redirect path
+    // is what marks them as recovery.
+    const recovery = type === 'recovery' || /\/reset-password$/.test(url.split(/[?#]/)[0] ?? '')
+    return once(`code:${code}`, async () => {
       const { error } = await supabase.auth.exchangeCodeForSession(code)
       if (error) throw error
-      return first(params.type) === 'recovery' ? 'recovery' : 'session'
-    })()
-    inflightCodes.set(code, task)
-    try {
-      const result = await task
-      completedCodes.set(code, { result, expires: Date.now() + COMPLETED_TTL_MS })
-      return result
-    } finally {
-      inflightCodes.delete(code)
-      pruneCompletedCodes()
-    }
+      return recovery ? 'recovery' : 'session'
+    })
   }
 
-  if (tokenHash && type) {
-    if (!ALLOWED_OTP_TYPES.has(type)) {
-      throw new Error('Unsupported link type.')
-    }
-    const { error } = await supabase.auth.verifyOtp({
-      token_hash: tokenHash,
-      type: type as 'signup' | 'recovery' | 'email_change' | 'invite' | 'magiclink',
-    })
-    if (error) throw error
-    return type === 'recovery' ? 'recovery' : 'session'
-  }
+  if (tokenHash && type) return confirmEmailLink(tokenHash, type)
 
   if (hasHashSession) {
-    // Implicit flow: supabase-js defaults to it and the email templates use
-    // ConfirmationURL, so OAuth and recovery links carry tokens in the hash.
-    // PKCE-only handling dropped these sessions entirely.
-    const { error } = await supabase.auth.setSession({
-      access_token: pairs!.access_token,
-      refresh_token: pairs!.refresh_token,
+    // Implicit-flow links sent before the switch to PKCE and token_hash email
+    // templates still carry tokens in the hash. Remove once they have expired
+    // and no supported build sends implicit links.
+    const { access_token, refresh_token, type: hashType } = pairs!
+    return once(`hash:${refresh_token}`, async () => {
+      const { error } = await supabase.auth.setSession({ access_token: access_token!, refresh_token: refresh_token! })
+      if (error) throw error
+      return hashType === 'recovery' ? 'recovery' : 'session'
     })
-    if (error) throw error
-    return pairs!.type === 'recovery' ? 'recovery' : 'session'
   }
 
   return null

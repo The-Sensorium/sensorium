@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { PostCard } from './PostCard'
 import type { Post } from '../features/posts'
 
@@ -312,5 +312,187 @@ describe('PostCard', () => {
     expect(screen.getByRole('menuitem', { name: 'Report' })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Report' }))
     expect(screen.getByTestId('report-modal')).toBeInTheDocument()
+  })
+})
+
+function prepare(overrides: Partial<Post> = {}) {
+  const post = fixture(overrides)
+  vi.mocked(useAuth).mockReturnValue({ state: 'signedIn', userId: 'u1' } as never)
+  vi.mocked(useAvatarUrl).mockReturnValue({ data: undefined } as never)
+  vi.mocked(useEditPost).mockReturnValue({ mutateAsync: editMutate, isPending: false } as never)
+  vi.mocked(useDeletePost).mockReturnValue({ mutateAsync: deleteMutate, isPending: false } as never)
+  return post
+}
+
+function LocationProbe() {
+  const location = useLocation()
+  return <div data-testid="path">{location.pathname}</div>
+}
+
+function renderInRouter(post: Post, extras: { onDeleted?: () => void; likeCount?: number } = {}) {
+  return render(
+    <MemoryRouter initialEntries={['/feed']}>
+      <PostCard
+        post={post}
+        clusterId="c1"
+        author={{ id: post.author_id, display_name: 'Rio', avatar_url: null }}
+        likeCount={extras.likeCount ?? 0}
+        likedByMe={false}
+        commentCount={2}
+        onLike={vi.fn()}
+        onDeleted={extras.onDeleted}
+      />
+      <LocationProbe />
+    </MemoryRouter>,
+  )
+}
+
+describe('PostCard menus and errors', () => {
+  beforeEach(() => {
+    editMutate.mockReset()
+    editMutate.mockResolvedValue(undefined)
+    deleteMutate.mockReset()
+    deleteMutate.mockResolvedValue(undefined)
+  })
+
+  it('copies the post link and confirms with a Copied label', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Post actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }))
+
+    await waitFor(() =>
+      expect(writeText).toHaveBeenCalledWith(`${window.location.origin}/posts/p1`),
+    )
+    expect(screen.getByRole('menuitem', { name: 'Copied!' })).toBeInTheDocument()
+  })
+
+  it('still confirms the copy when the clipboard API rejects', async () => {
+    const writeText = vi.fn().mockRejectedValue(new Error('denied'))
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Post actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }))
+
+    expect(await screen.findByRole('menuitem', { name: 'Copied!' })).toBeInTheDocument()
+  })
+
+  it('surfaces a delete failure and keeps the confirmation open', async () => {
+    deleteMutate.mockRejectedValueOnce(new Error('Cannot delete this post'))
+    prepare()
+    renderInRouter(fixture())
+    fireEvent.click(screen.getByRole('button', { name: 'Post actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    const confirm = await screen.findByRole('dialog', { name: 'Delete post?' })
+    fireEvent.click(within(confirm).getByRole('button', { name: 'Delete' }))
+
+    expect(await within(confirm).findByRole('alert')).toHaveTextContent('Cannot delete this post')
+    expect(screen.getByRole('dialog', { name: 'Delete post?' })).toBeInTheDocument()
+  })
+
+  it('calls onDeleted after a successful delete', async () => {
+    const onDeleted = vi.fn()
+    const post = prepare()
+    renderInRouter(post, { onDeleted })
+    fireEvent.click(screen.getByRole('button', { name: 'Post actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    fireEvent.click(
+      within(screen.getByRole('dialog', { name: 'Delete post?' })).getByRole('button', {
+        name: 'Delete',
+      }),
+    )
+
+    await waitFor(() => expect(onDeleted).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('dialog', { name: 'Delete post?' })).not.toBeInTheDocument()
+  })
+
+  it('surfaces an edit failure and keeps the editor open', async () => {
+    editMutate.mockRejectedValueOnce(new Error('Cannot edit right now'))
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Post actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }))
+    const editor = await screen.findByRole('dialog', { name: 'Edit post' })
+    fireEvent.change(within(editor).getByRole('textbox', { name: 'Edit post' }), {
+      target: { value: 'Changed' },
+    })
+    fireEvent.click(within(editor).getByRole('button', { name: 'Save' }))
+
+    expect(await within(editor).findByRole('alert')).toHaveTextContent('Cannot edit right now')
+    expect(screen.getByRole('dialog', { name: 'Edit post' })).toBeInTheDocument()
+  })
+
+  it('disables Save when the edited body is blank', async () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Post actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }))
+    const editor = await screen.findByRole('dialog', { name: 'Edit post' })
+    fireEvent.change(within(editor).getByRole('textbox', { name: 'Edit post' }), {
+      target: { value: '   ' },
+    })
+
+    expect(within(editor).getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(editMutate).not.toHaveBeenCalled()
+  })
+
+  it('sends the trimmed body and title when saving an edit', async () => {
+    setup()
+    fireEvent.click(screen.getByRole('button', { name: 'Post actions' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit' }))
+    const editor = await screen.findByRole('dialog', { name: 'Edit post' })
+    fireEvent.change(within(editor).getByRole('textbox', { name: 'Edit post title' }), {
+      target: { value: '  New title  ' },
+    })
+    fireEvent.change(within(editor).getByRole('textbox', { name: 'Edit post' }), {
+      target: { value: '  Updated body  ' },
+    })
+    fireEvent.click(within(editor).getByRole('button', { name: 'Save' }))
+
+    await waitFor(() =>
+      expect(editMutate).toHaveBeenCalledWith({
+        postId: 'p1',
+        content: 'Updated body',
+        title: 'New title',
+      }),
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Edit post' })).not.toBeInTheDocument(),
+    )
+  })
+
+  it('opens the post when the card background is clicked', async () => {
+    prepare()
+    renderInRouter(fixture())
+    fireEvent.click(screen.getByRole('article'))
+
+    await waitFor(() => expect(screen.getByTestId('path')).toHaveTextContent('/posts/p1'))
+  })
+
+  it('does not navigate when a control inside the card is clicked', async () => {
+    prepare()
+    renderInRouter(fixture())
+    fireEvent.click(screen.getByRole('button', { name: 'Post actions' }))
+    expect(screen.getByTestId('path')).toHaveTextContent('/feed')
+  })
+
+  it('labels the comment count for assistive tech and shows the edited marker', () => {
+    prepare({ edited_at: '2026-01-02T00:00:00Z' })
+    renderInRouter(fixture({ edited_at: '2026-01-02T00:00:00Z' }))
+
+    expect(screen.getByLabelText('2 comments')).toBeVisible()
+    expect(screen.getByText(/edited/)).toBeVisible()
+  })
+
+  it('exposes the exact creation time on the time element', () => {
+    prepare()
+    const { container } = renderInRouter(fixture())
+
+    expect(container.querySelector('time')).toHaveAttribute('dateTime', '2026-01-01T00:00:00Z')
   })
 })

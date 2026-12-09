@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useDocumentTitle } from '../../lib/use-document-title'
 import { requireSupabase } from '../../lib/supabase'
-import { toErrorMessage } from '../../lib/error'
+import { authErrorMessage, toErrorMessage } from '../../lib/error'
 import { GoogleIcon } from '../../components/GoogleIcon'
 import { PasswordInput } from '../../components/PasswordInput'
 import { CaptchaSection } from '../../components/TurnstileWidget'
@@ -31,7 +31,7 @@ export function LoginPage() {
       if (error) throw error
       // RequireGuest redirects to /home once the session is set.
     } catch (err) {
-      setError(toErrorMessage(err, 'Something went wrong.'))
+      setError(authErrorMessage(err))
     } finally {
       setCaptchaToken(null)
       setCaptchaFailed(false)

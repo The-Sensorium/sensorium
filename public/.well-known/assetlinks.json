@@ -1,0 +1,13 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "online.thesensorium.app",
+      "sha256_cert_fingerprints": [
+        "95:34:3A:67:01:69:B8:77:37:64:21:95:76:CF:92:C9:A2:AB:08:AA:E5:79:4D:D2:9C:E4:10:5F:C9:B8:28:9E",
+        "F4:58:E8:F5:5F:6A:EB:14:3C:B4:93:DC:94:D7:CF:14:F7:BB:04:64:2C:ED:67:26:8C:F3:6A:C3:FD:31:D6:2E"
+      ]
+    }
+  }
+]

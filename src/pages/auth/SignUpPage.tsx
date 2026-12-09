@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link, Navigate } from 'react-router'
 import { useDocumentTitle } from '../../lib/use-document-title'
 import { requireSupabase } from '../../lib/supabase'
-import { toErrorMessage } from '../../lib/error'
+import { authErrorMessage, toErrorMessage } from '../../lib/error'
 import { GoogleIcon } from '../../components/GoogleIcon'
 import { PasswordInput } from '../../components/PasswordInput'
 import { CaptchaSection } from '../../components/TurnstileWidget'
@@ -48,7 +48,7 @@ export function SignUpPage() {
       sessionStorage.setItem('sensorium:signup-email', email)
       setDone(true)
     } catch (err) {
-      setError(toErrorMessage(err, 'Something went wrong.'))
+      setError(authErrorMessage(err))
     } finally {
       setCaptchaToken(null)
       setCaptchaFailed(false)

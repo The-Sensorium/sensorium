@@ -13,6 +13,8 @@ release) for the release ritual.
 
 ### Changed
 
+- Your sign-in is now stored encrypted, with its key kept in the phone's secure keychain. You need to sign in once after this update.
+- Test builds shared through Firebase App Distribution are now signed with the app's own release key. Uninstall your current Sensorium test build once before installing the next one; Android will not install it over the old build. You will need to sign in again.
 - The call screen no longer has a chat. Use the cluster room's chat instead.
 - Content cards now use the same raised surface on every screen in both light and dark mode, so Settings, Home, Meetups, Votes and Queues no longer show cards that blend into the page. Cream stays the light page background, dark mode keeps its near-black cards, and cluster and mode cards keep their soft tonal color.
 - Votes and Signals in cluster chat now use the same raised card style as the rest of the app, with rounded corners and a soft shadow.
@@ -22,6 +24,8 @@ release) for the release ritual.
 
 ### Fixed
 
+- Forgot password, sign-up and Google sign-in no longer fail with "Something went wrong" in test builds.
+- Email confirmation and password reset links now open the app directly when it is installed, and work on any device. If a link has expired or was already used, you see a clear message with a way to request a new one. Google sign-in is better protected against other apps intercepting it.
 - The login, sign-up, password, onboarding, appeal and account restricted screens show their content on a white card again in light mode, instead of blending into the page.
 - The @mention list in chat now has an outline and shadow, so it stands apart from the messages behind it.
 - The @mention list in chat, comments and Signal replies scrolls on Android again, so you can reach every member, not just the first few.
@@ -29,7 +33,10 @@ release) for the release ritual.
 - Joining a call on a second device no longer drops you from the call. The first device closes its call screen and the second keeps your place.
 - Someone whose app closes, crashes, or loses its connection mid-call now leaves the call within moments instead of showing as in it for up to 30 minutes. A call left with no one in it ends for everyone.
 - Hanging up and starting a new call right away no longer bounces you back to the room.
+- Signing out from any screen, or being signed out remotely, now clears cached clusters, chats, posts and profiles, so the next account on the same phone never sees the previous account's content.
+- Email and password errors on the login, sign-up, forgot password and reset password screens now use clear, consistent wording instead of raw server messages.
 - A call that briefly loses its connection keeps your place once it reconnects, instead of closing the call screen.
+- Upload errors now show the real reason instead of being mistaken for a connection problem.
 
 ## [1.3.0]
 

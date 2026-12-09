@@ -1,7 +1,7 @@
 type MessageLike = { message?: unknown }
 
 const NETWORK_ERROR_PATTERN =
-  /network request failed|failed to fetch|fetch failed|load failed|networkerror|network error|connection failure|failed to connect|couldn't connect|could not connect|unable to connect|connection refused|no internet|internet connection|connectexception|econnrefused|econnreset|etimedout|socketexception|offline/i
+  /network request failed|failed to fetch|fetch failed|\bload failed\b|networkerror|network error|connection failure|failed to connect|couldn't connect|could not connect|unable to connect|connection refused|no internet|internet connection|connectexception|econnrefused|econnreset|etimedout|socketexception|offline/i
 
 export function isNetworkError(error: unknown): boolean {
   if (typeof error === 'string') return NETWORK_ERROR_PATTERN.test(error)
@@ -22,6 +22,49 @@ export function toErrorMessage(error: unknown, fallback: string): string {
     if (typeof raw === 'string' && raw.trim()) return raw.trim()
   }
   return fallback
+}
+
+const AUTH_ERROR_COPY: Record<string, string> = {
+  invalid_credentials: 'Incorrect email or password.',
+  email_not_confirmed: 'Confirm your email first. Check your inbox for the link.',
+  weak_password: 'That password is too weak. Try a longer one with a mix of letters, numbers, and symbols.',
+  email_address_invalid: 'Enter a valid email address.',
+  validation_failed: 'Check the details you entered and try again.',
+  captcha_failed: 'Human verification failed. Please try again.',
+  over_request_rate_limit: 'Too many attempts. Please wait a bit and try again.',
+  over_email_send_rate_limit: 'Too many attempts. Please wait a bit and try again.',
+  user_already_exists: 'We could not complete that request. Try signing in or resetting your password.',
+  email_exists: 'We could not complete that request. Try signing in or resetting your password.',
+  same_password: 'Choose a password different from your current one.',
+  signup_disabled: 'Sign-ups are currently closed.',
+  otp_expired: 'This link has expired or was already used. Request a new one.',
+}
+
+/**
+ * Neutral copy for email/password auth errors. Maps Supabase Auth error codes
+ * to fixed strings and never shows the provider's raw message.
+ */
+export function authErrorMessage(error: unknown): string {
+  const fallback = 'Something went wrong. Please try again.'
+  if (isNetworkError(error)) return 'Could not reach the server. Check your connection and try again.'
+  if (error && typeof error === 'object' && 'code' in error) {
+    const code = (error as { code?: unknown }).code
+    if (typeof code === 'string' && Object.prototype.hasOwnProperty.call(AUTH_ERROR_COPY, code)) return AUTH_ERROR_COPY[code]!
+  }
+  return fallback
+}
+
+/**
+ * True for supabase-js's AuthSessionMissingError, thrown with no `code` when
+ * there is no session or the server reports session_not_found (an expired or
+ * already used reset link).
+ */
+export function isAuthSessionMissing(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    (error as { name?: unknown }).name === 'AuthSessionMissingError'
+  )
 }
 
 export function isRateLimited(error: unknown): boolean {

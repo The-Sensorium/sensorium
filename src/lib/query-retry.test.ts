@@ -63,3 +63,45 @@ describe('isPermanentQueryError', () => {
     expect(isPermanentQueryError('boom')).toBe(false)
   })
 })
+
+describe('isJwtExpiredError extra coverage', () => {
+  it('recognizes token wording in both orders and any PGRST3xx code', () => {
+    expect(isJwtExpiredError({ message: 'token expired', code: 'PGRST303' })).toBe(true)
+    expect(isJwtExpiredError({ message: 'Your token has expired', code: 'PGRST301' })).toBe(true)
+    expect(isJwtExpiredError({ message: 'Expired JWT credential', code: 'PGRST399' })).toBe(true)
+  })
+
+  it('requires both a string code and a string message', () => {
+    expect(isJwtExpiredError({ code: 'PGRST301' })).toBe(false)
+    expect(isJwtExpiredError({ message: 'JWT expired', code: 301 })).toBe(false)
+    expect(isJwtExpiredError(null)).toBe(false)
+    expect(isJwtExpiredError('PGRST301 JWT expired')).toBe(false)
+  })
+
+  it('is case-insensitive about the expiry wording', () => {
+    expect(isJwtExpiredError({ message: 'JWT EXPIRED', code: 'PGRST301' })).toBe(true)
+  })
+})
+
+describe('isPermanentQueryError extra coverage', () => {
+  it('treats any non-expiry PGRST3xx code as permanent', () => {
+    expect(isPermanentQueryError({ code: 'PGRST300' })).toBe(true)
+    expect(isPermanentQueryError({ code: 'PGRST302' })).toBe(true)
+    expect(isPermanentQueryError({ code: 'PGRST399' })).toBe(true)
+  })
+
+  it('treats non-PGRST3 PostgREST codes as transient', () => {
+    expect(isPermanentQueryError({ code: 'PGRST400' })).toBe(false)
+    expect(isPermanentQueryError({ code: 'PGRST2xx' })).toBe(false)
+  })
+
+  it('keeps 42501 permanent regardless of message', () => {
+    expect(isPermanentQueryError({ message: 'JWT expired', code: '42501' })).toBe(true)
+  })
+
+  it('returns false when the code is not a string', () => {
+    expect(isPermanentQueryError({ code: 42501 })).toBe(false)
+    expect(isPermanentQueryError({ message: 'denied' })).toBe(false)
+    expect(isPermanentQueryError(null)).toBe(false)
+  })
+})

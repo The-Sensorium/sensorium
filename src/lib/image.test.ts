@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   AVATAR_FULL_MAX_DIMENSION,
   AVATAR_THUMB_MAX_DIMENSION,
+  cropAvatarImage,
   prepareAvatarVariants,
   prepareImage,
   validateAvatarFile,
@@ -171,6 +172,11 @@ describe('validateAvatarFile', () => {
     const big = new File([new ArrayBuffer(5 * 1024 * 1024 + 1)], 'big.png', { type: 'image/png' })
     expect(validateAvatarFile(big)).toBe('That image is larger than 5 MB.')
   })
+
+  it('accepts a file exactly at the 5 MB limit', () => {
+    const atLimit = new File([new ArrayBuffer(5 * 1024 * 1024)], 'limit.png', { type: 'image/png' })
+    expect(validateAvatarFile(atLimit)).toBeNull()
+  })
 })
 
 describe('prepareAvatarVariants', () => {
@@ -257,5 +263,280 @@ describe('prepareAvatarVariants', () => {
     expect([drawImage.mock.calls[0][3], drawImage.mock.calls[0][4]]).toEqual([1024, 512])
     expect([drawImage.mock.calls[1][3], drawImage.mock.calls[1][4]]).toEqual([256, 128])
     expect(close).toHaveBeenCalledTimes(1)
+  })
+
+  it('returns the original for both variants when decoding fails', async () => {
+    vi.stubGlobal('createImageBitmap', vi.fn().mockRejectedValue(new Error('bad image')))
+    const file = makeFile('photo.jpg', 'image/jpeg')
+    await expect(prepareAvatarVariants(file)).resolves.toEqual({ full: file, thumb: file })
+  })
+
+  it('returns non-resizable formats untouched for both variants', async () => {
+    const file = makeFile('art.svg', 'image/svg+xml')
+    await expect(prepareAvatarVariants(file)).resolves.toEqual({ full: file, thumb: file })
+  })
+
+  it('leaves images at exactly the thumb boundary untouched', async () => {
+    const close = vi.fn()
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 256, height: 128, close }),
+    )
+    const file = makeFile('photo.png', 'image/png')
+    await expect(prepareAvatarVariants(file)).resolves.toEqual({ full: file, thumb: file })
+    expect(close).toHaveBeenCalledTimes(1)
+  })
+
+  it('falls back to the original when the mid-size thumb encode fails', async () => {
+    const close = vi.fn()
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 800, height: 600, close }),
+    )
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      imageSmoothingEnabled: false,
+      imageSmoothingQuality: '',
+      drawImage: vi.fn(),
+    } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
+      this: HTMLCanvasElement,
+      cb: BlobCallback,
+    ) {
+      cb(null)
+      return undefined as unknown as Blob
+    })
+
+    const file = makeFile('photo.jpg', 'image/jpeg')
+    await expect(prepareAvatarVariants(file)).resolves.toEqual({ full: file, thumb: file })
+    expect(close).toHaveBeenCalledTimes(1)
+  })
+
+  it('falls back to the original when the full canvas has no context', async () => {
+    const close = vi.fn()
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 2048, height: 1024, close }),
+    )
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+
+    const file = makeFile('photo.jpg', 'image/jpeg')
+    await expect(prepareAvatarVariants(file)).resolves.toEqual({ full: file, thumb: file })
+    expect(close).toHaveBeenCalledTimes(1)
+  })
+
+  it('falls back to the original when the full encode fails', async () => {
+    const close = vi.fn()
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 2048, height: 1024, close }),
+    )
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      imageSmoothingEnabled: false,
+      imageSmoothingQuality: '',
+      drawImage: vi.fn(),
+    } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
+      this: HTMLCanvasElement,
+      cb: BlobCallback,
+    ) {
+      cb(null)
+      return undefined as unknown as Blob
+    })
+
+    const file = makeFile('photo.jpg', 'image/jpeg')
+    await expect(prepareAvatarVariants(file)).resolves.toEqual({ full: file, thumb: file })
+    expect(close).toHaveBeenCalledTimes(1)
+  })
+
+  it('reuses the full file as the thumb when the thumb encode fails', async () => {
+    const close = vi.fn()
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 2048, height: 1024, close }),
+    )
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      imageSmoothingEnabled: false,
+      imageSmoothingQuality: '',
+      drawImage: vi.fn(),
+    } as unknown as CanvasRenderingContext2D)
+    let call = 0
+    const toBlob = vi
+      .spyOn(HTMLCanvasElement.prototype, 'toBlob')
+      .mockImplementation(function (this: HTMLCanvasElement, cb: BlobCallback) {
+        call += 1
+        cb(call === 1 ? new Blob(['webp'], { type: 'image/webp' }) : null)
+        return undefined as unknown as Blob
+      })
+    toBlob.mockClear()
+
+    const file = makeFile('photo.jpg', 'image/jpeg')
+    const { full, thumb } = await prepareAvatarVariants(file, { quality: 0.5 })
+
+    expect(full.type).toBe('image/webp')
+    expect(full.name).toContain('_full.webp')
+    expect(thumb).toBe(full)
+    expect(toBlob).toHaveBeenCalledTimes(2)
+    expect(toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/webp', 0.5)
+    expect(close).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('prepareImage extra branches', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  function makeFile(name: string, type: string, size = 100): File {
+    return new File([new Uint8Array(size)], name, { type })
+  }
+
+  it('treats an image at exactly maxDimension as already small enough', async () => {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 512, height: 512, close: vi.fn() }),
+    )
+    const file = makeFile('square.png', 'image/png')
+    await expect(prepareImage(file, { maxDimension: 512 })).resolves.toBe(file)
+  })
+
+  it('clamps a very thin image to at least one pixel wide', async () => {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 1, height: 3000, close: vi.fn() }),
+    )
+    const drawImage = vi.fn()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      imageSmoothingEnabled: false,
+      imageSmoothingQuality: '',
+      drawImage,
+    } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
+      this: HTMLCanvasElement,
+      cb: BlobCallback,
+    ) {
+      cb(new Blob(['webp'], { type: 'image/webp' }))
+      return undefined as unknown as Blob
+    })
+
+    const file = makeFile('thin.png', 'image/png')
+    await prepareImage(file, { maxDimension: 512 })
+    expect([drawImage.mock.calls[0][3], drawImage.mock.calls[0][4]]).toEqual([1, 512])
+  })
+
+  it('passes the requested quality through to the WebP encoder', async () => {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 2048, height: 1024, close: vi.fn() }),
+    )
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      imageSmoothingEnabled: false,
+      imageSmoothingQuality: '',
+      drawImage: vi.fn(),
+    } as unknown as CanvasRenderingContext2D)
+    const toBlob = vi
+      .spyOn(HTMLCanvasElement.prototype, 'toBlob')
+      .mockImplementation(function (this: HTMLCanvasElement, cb: BlobCallback) {
+        cb(new Blob(['webp'], { type: 'image/webp' }))
+        return undefined as unknown as Blob
+      })
+
+    await prepareImage(makeFile('photo.jpg', 'image/jpeg'), { quality: 0.6 })
+    expect(toBlob).toHaveBeenCalledWith(expect.any(Function), 'image/webp', 0.6)
+  })
+})
+
+describe('cropAvatarImage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  function stubImage(outcome: 'load' | 'error') {
+    class FakeImage {
+      onload: (() => void) | null = null
+      onerror: (() => void) | null = null
+      set src(_value: string) {
+        if (outcome === 'load') this.onload?.()
+        else this.onerror?.()
+      }
+    }
+    vi.stubGlobal('Image', FakeImage)
+  }
+
+  function stubCanvas(blob: Blob | null) {
+    const drawImage = vi.fn()
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({
+      imageSmoothingEnabled: false,
+      imageSmoothingQuality: '',
+      drawImage,
+    } as unknown as CanvasRenderingContext2D)
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(function (
+      this: HTMLCanvasElement,
+      cb: BlobCallback,
+    ) {
+      cb(blob)
+      return undefined as unknown as Blob
+    })
+    return drawImage
+  }
+
+  it('crops the rounded region into a square JPEG with the requested name', async () => {
+    stubImage('load')
+    const drawImage = stubCanvas(new Blob(['jpeg'], { type: 'image/jpeg' }))
+
+    const file = await cropAvatarImage(
+      'blob:preview',
+      { x: -5, y: 3.6, width: 100.4, height: 80 },
+      'crop.jpg',
+    )
+
+    expect(file.type).toBe('image/jpeg')
+    expect(file.name).toBe('crop.jpg')
+    expect(drawImage).toHaveBeenCalledWith(
+      expect.anything(),
+      0,
+      4,
+      100,
+      80,
+      0,
+      0,
+      80,
+      80,
+    )
+  })
+
+  it('clamps tiny crop dimensions to a one-pixel square', async () => {
+    stubImage('load')
+    const drawImage = stubCanvas(new Blob(['jpeg'], { type: 'image/jpeg' }))
+
+    await cropAvatarImage('blob:preview', { x: 0, y: 0, width: 0.4, height: 0.2 })
+
+    const canvas = drawImage.mock.calls[0]
+    expect(canvas[7]).toBe(1)
+    expect(canvas[8]).toBe(1)
+  })
+
+  it('rejects when the image cannot be loaded', async () => {
+    stubImage('error')
+    await expect(
+      cropAvatarImage('blob:preview', { x: 0, y: 0, width: 100, height: 100 }),
+    ).rejects.toThrow('Could not read that image. Try another photo.')
+  })
+
+  it('rejects when the canvas has no 2d context', async () => {
+    stubImage('load')
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    await expect(
+      cropAvatarImage('blob:preview', { x: 0, y: 0, width: 100, height: 100 }),
+    ).rejects.toThrow('Could not read that image. Try another photo.')
+  })
+
+  it('rejects when the JPEG encode yields nothing', async () => {
+    stubImage('load')
+    stubCanvas(null)
+    await expect(
+      cropAvatarImage('blob:preview', { x: 0, y: 0, width: 100, height: 100 }),
+    ).rejects.toThrow('Could not read that image. Try another photo.')
   })
 })

@@ -9,6 +9,8 @@ import { useTheme } from '../lib/use-theme'
 import { useClusterOnAccent } from '../lib/cluster-theme'
 import { Card } from './ui'
 
+// TODO: scope by user id so a second account on the same device does not
+// inherit this dismissal (sign-out clears the query cache, not local storage).
 const DISMISS_PREFIX = 'intro-nudge-dismissed:'
 
 /**

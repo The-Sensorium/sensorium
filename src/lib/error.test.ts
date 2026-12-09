@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isNetworkError, isRateLimited, inviteErrorMessage, joinQueueErrorMessage, rateLimitMessage, toErrorMessage } from './error'
+import { authErrorMessage, isAuthSessionMissing, isNetworkError, isRateLimited, inviteErrorMessage, joinQueueErrorMessage, rateLimitMessage, toErrorMessage } from './error'
 
 describe('toErrorMessage', () => {
   it('returns the message from an Error instance', () => {
@@ -49,12 +49,20 @@ describe('isNetworkError', () => {
     expect(isNetworkError('fetch failed')).toBe(true)
     expect(isNetworkError({ message: 'Failed to connect to /192.168.1.1:54601' })).toBe(true)
     expect(isNetworkError(new Error('You are offline'))).toBe(true)
+    expect(isNetworkError(new Error('Load failed'))).toBe(true)
   })
 
   it('ignores application errors', () => {
     expect(isNetworkError(new Error('relation does not exist'))).toBe(false)
     expect(isNetworkError('cooldown active')).toBe(false)
     expect(isNetworkError(null)).toBe(false)
+  })
+
+  it('does not mistake upload or download failures for Safari network errors', () => {
+    expect(isNetworkError(new Error('Upload failed'))).toBe(false)
+    expect(isNetworkError(new Error('Download failed'))).toBe(false)
+    expect(isNetworkError('payload failed to parse')).toBe(false)
+    expect(toErrorMessage(new Error('Upload failed'), 'fallback')).toBe('Upload failed')
   })
 })
 
@@ -138,5 +146,64 @@ describe('inviteErrorMessage', () => {
       'unexpected database state',
     )
     expect(inviteErrorMessage(null, 'fallback')).toBe('fallback')
+  })
+})
+
+describe('authErrorMessage', () => {
+  it('maps known Supabase Auth codes to fixed copy', () => {
+    expect(authErrorMessage({ code: 'invalid_credentials', message: 'Invalid login credentials' })).toBe(
+      'Incorrect email or password.',
+    )
+    expect(authErrorMessage({ code: 'weak_password', message: 'Password is known to be weak' })).toMatch(/too weak/)
+    expect(authErrorMessage({ code: 'over_request_rate_limit', message: 'x' })).toMatch(/Too many attempts/)
+  })
+
+  it('maps an expired or used email link to fixed copy', () => {
+    expect(authErrorMessage({ code: 'otp_expired', message: 'Email link is invalid or has expired' })).toBe(
+      'This link has expired or was already used. Request a new one.',
+    )
+  })
+
+  it('gives a duplicate email the same copy as any other failed request', () => {
+    const copy = 'We could not complete that request. Try signing in or resetting your password.'
+    expect(authErrorMessage({ code: 'user_already_exists', message: 'User already registered' })).toBe(copy)
+    expect(authErrorMessage({ code: 'email_exists', message: 'x' })).toBe(copy)
+  })
+
+  it('maps password reset errors', () => {
+    expect(authErrorMessage({ code: 'same_password', message: 'x' })).toBe(
+      'Choose a password different from your current one.',
+    )
+    expect(authErrorMessage({ code: 'over_email_send_rate_limit', message: 'x' })).toMatch(/Too many attempts/)
+  })
+})
+
+describe('isAuthSessionMissing', () => {
+  it('matches the AuthSessionMissingError supabase-js throws, which has no code', () => {
+    const err = Object.assign(new Error('Auth session missing!'), {
+      name: 'AuthSessionMissingError',
+      status: 400,
+      code: undefined,
+    })
+    expect(isAuthSessionMissing(err)).toBe(true)
+    expect(authErrorMessage(err)).toBe('Something went wrong. Please try again.')
+  })
+
+  it('ignores other errors', () => {
+    expect(isAuthSessionMissing(new Error('Auth session missing!'))).toBe(false)
+    expect(isAuthSessionMissing({ code: 'session_not_found' })).toBe(false)
+    expect(isAuthSessionMissing(null)).toBe(false)
+  })
+
+  it('hides raw messages for unknown codes and plain errors', () => {
+    expect(authErrorMessage({ code: 'unexpected_failure', message: 'internal detail' })).toBe(
+      'Something went wrong. Please try again.',
+    )
+    expect(authErrorMessage(new Error('internal detail'))).toBe('Something went wrong. Please try again.')
+    expect(authErrorMessage({ code: 'constructor' })).toBe('Something went wrong. Please try again.')
+  })
+
+  it('reports network failures', () => {
+    expect(authErrorMessage(new TypeError('Failed to fetch'))).toMatch(/Could not reach the server/)
   })
 })

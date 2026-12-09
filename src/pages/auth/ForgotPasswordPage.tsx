@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import { useDocumentTitle } from '../../lib/use-document-title'
 import { requireSupabase } from '../../lib/supabase'
-import { toErrorMessage } from '../../lib/error'
+import { authErrorMessage } from '../../lib/error'
 import { CaptchaSection } from '../../components/TurnstileWidget'
 import { turnstileSiteKey } from '../../lib/turnstile'
 
@@ -30,7 +30,7 @@ export function ForgotPasswordPage() {
       if (error) throw error
       setSent(true)
     } catch (err) {
-      setError(toErrorMessage(err, 'Something went wrong.'))
+      setError(authErrorMessage(err))
     } finally {
       setCaptchaToken(null)
       setCaptchaFailed(false)

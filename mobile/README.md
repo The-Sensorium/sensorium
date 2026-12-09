@@ -131,20 +131,54 @@ for building an installable APK without EAS.
 ## Auth and deep links
 
 - **Email/password** and **Google OAuth** through Supabase Auth.
-- Sessions persist in `expo-sqlite/localStorage` (see `src/lib/supabase.ts`,
-  per the Expo Supabase guide); non-secret flags (signup email, theme choice,
-  intro dismissals, last push token) stay in AsyncStorage.
+- Sessions persist encrypted (see `src/lib/secure-session-storage.ts`,
+  following Supabase's Expo SecureStore pattern): a random AES-256 key lives
+  in `expo-secure-store` (keychain, `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`), and
+  the AES-GCM sealed session lives in `expo-sqlite/localStorage` under an
+  `enc:` key. A plaintext session from an earlier build is never read: it
+  is deleted on every access, so updating signs the user out once. A session
+  that cannot be decrypted (keychain reset, restored backup) is dropped,
+  which signs the user out. Deleting a SQLite row does not securely erase
+  it: old plaintext bytes can remain in free pages, the WAL, or an iOS device
+  backup taken before the update. Non-secret flags
+  (signup email, theme choice, intro dismissals, last push token) stay in
+  AsyncStorage.
 - Email/password and resend flows carry a Turnstile `captchaToken` when the project enforces bot protection: the app opens a `CaptchaSheet` WebView on the web `/auth/mobile-challenge` page (`EXPO_PUBLIC_WEB_URL`) and submits the posted token. Empty URL means verification is skipped (local dev only); release builds fail closed with an explicit error.
-- OAuth and password-recovery redirects come back to the app's `sensorium://`
-  deep link and are completed in `app/_layout.tsx` (`useAuthDeepLinks` +
-  `Linking` listener, via `src/lib/google-auth.ts` `handleAuthCallback`).
-  `app/auth/callback.tsx` replays the same handler as a cold-start backstop.
-  URL handling lives in [`src/lib/deep-links.ts`](src/lib/deep-links.ts).
-  Both PKCE (`code`, `token_hash`) and implicit hash (`access_token`) links
-  are accepted: supabase-js still defaults to the implicit flow.
+- The Supabase client uses the PKCE flow. Google OAuth comes back to the exact
+  custom-scheme redirect `sensorium://auth/callback` with a one-time `code`,
+  which is useless without this device's code verifier, so another app that
+  claims the scheme cannot take the session. It is completed in `app/_layout.tsx`
+  (`useAuthDeepLinks` + `Linking` listener) and `app/auth/callback.tsx`
+  (cold-start backstop). URL handling lives in
+  [`src/lib/deep-links.ts`](src/lib/deep-links.ts), which also dedupes
+  single-use codes and token hashes.
+- Email confirmation and password reset links are verified https links,
+  `{{ .SiteURL }}/auth/confirm?token_hash=...&type=email` (or `type=recovery`),
+  from the templates in `supabase/templates/`. With the app installed, Android
+  App Links and iOS Universal Links open `app/auth/confirm.tsx`, which calls
+  `verifyOtp`; otherwise the web `/auth/confirm` page handles the link. The app
+  claims only `/auth/confirm` on `www.thesensorium.online` and
+  `preview.thesensorium.online` (`associatedDomains` and `intentFilters` in
+  [`app.json`](app.json)); the web serves `/.well-known/assetlinks.json` and
+  `/.well-known/apple-app-site-association` from `public/`. Changing these needs
+  a new native build, not an OTA update.
+- Implicit hash links (`access_token`) and PKCE codes on the old
+  `sensorium://verify-email` and `sensorium://reset-password` redirects are
+  still accepted for emails sent before the switch; that path is due for removal.
 - The URL scheme (`sensorium`) and app id (`online.thesensorium.app`) are declared
-  in [`app.json`](app.json). The Google provider must allow the mobile redirect in
-  the Supabase dashboard.
+  in [`app.json`](app.json). Each hosted Supabase project's Site URL must be the
+  web host the app claims, and its redirect allowlist holds exact entries only
+  (no `sensorium://**` or `exp://` wildcards outside local dev), because Supabase
+  checks the `redirectTo` / `emailRedirectTo` the clients send even though the
+  templates use `{{ .SiteURL }}`:
+  - mobile: `sensorium://auth/callback`, plus `sensorium://verify-email` and
+    `sensorium://reset-password` until the legacy email redirects are removed
+  - web, on the project's own host: `/entry` (Google OAuth),
+    `/auth/verify-email` (sign-up and resend), `/auth/reset-password` (forgot
+    password)
+- A device build claims both `www` and `preview` links but only talks to its
+  own Supabase project. Test `preview` email links with a staging build; a
+  production build opening a staging link fails with an expired-link error.
 
 ## Cluster calls
 
@@ -250,13 +284,27 @@ npm test
   secret in CI.
 - **Android APK CI workflow**: builds a release APK artifact on a Linux runner,
   reading `EXPO_PUBLIC_*` values per environment from repo variables and restoring
-  `google-services.json` from the `GOOGLE_SERVICES_JSON` secret.
+  `google-services.json` from the `GOOGLE_SERVICES_JSON` secret. It signs with
+  the EAS upload keystore from the `ANDROID_KEYSTORE_*` secrets
+  ([`scripts/configure-release-signing.py`](scripts/configure-release-signing.py)),
+  fails when they are missing, and checks the APK certificate against the EAS key
+  in `public/.well-known/assetlinks.json`. The template's fallback is the public
+  React Native debug key: anyone can sign an "update" with it, and it must never
+  go in `assetlinks.json`, so App Links do not verify for debug-signed builds
+  (including `scripts/android-build.ps1` output).
+- **Getting the keystore into the secrets** (one time): in `mobile/`, run
+  `npx eas-cli credentials -p android`, pick a profile, then
+  credentials.json > Download, which writes `credentials.json` (passwords, alias)
+  and the keystore file. Store the keystore base64-encoded as
+  `ANDROID_KEYSTORE_BASE64` and the three values as `ANDROID_STORE_PASSWORD`,
+  `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, then delete both local files.
+  Never commit them.
 - **Android AAB CI workflow** (`android-aab-build.yml`): same approach but runs
   `bundleRelease` for Google Play, with R8 minify/shrink from
   `expo-build-properties`. Takes an explicit `version-code` (must exceed the
-  last Play upload) and signs with the upload keystore when the
-  `ANDROID_KEYSTORE_*` secrets exist (debug-signed otherwise, for DEX
-  measurement only). It only produces the AAB artifact; Play Console upload
+  last Play upload) and signs with the same upload keystore when the
+  `ANDROID_KEYSTORE_*` secrets exist (debug-signed with a warning otherwise,
+  for DEX measurement only). It only produces the AAB artifact; Play Console upload
   is always manual. This is the default path for Play releases so the
   limited EAS quota is spared.
 - **R8 and WebRTC**: `app.json` adds `-dontwarn livekit.org.jni_zero.**`

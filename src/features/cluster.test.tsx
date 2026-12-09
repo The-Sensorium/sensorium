@@ -4,7 +4,7 @@ import { renderHook, waitFor, act } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { useAuth } from '../app/auth-context'
 import { requireSupabase } from '../lib/supabase'
-import { makeSupabaseClient, initialMockResult, type MockSupabaseResult } from '../test/supabase-client'
+import { makeSupabaseClient, initialMockResult, asError, type MockSupabaseResult } from '../test/supabase-client'
 import {
   CHAT_PAGE_SIZE,
   REACTIONS_PAGE_SIZE,
@@ -19,12 +19,21 @@ import {
   useIntroQuestionMap,
   useLeaveCluster,
   useLoadEarlierMessages,
+  useMemberIntroAnswers,
+  useMessageReads,
+  useReplyTargets,
   useSendMessage,
   useToggleReaction,
   useUpdateProfile,
+  useVoiceNoteUrl,
+  uploadChatImage,
+  uploadVoiceNote,
+  voiceNoteStoragePath,
+  deleteVoiceNote,
 } from './cluster'
 
 vi.mock('../lib/supabase', () => ({ requireSupabase: vi.fn() }))
+vi.mock('../lib/image', () => ({ prepareImage: vi.fn(async (file: File) => file) }))
 vi.mock('../app/auth-context', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../app/auth-context')>()
   return {
@@ -369,5 +378,153 @@ describe('cluster', () => {
     const c = requireSupabaseMock.mock.results[0].value
     expect(c.from('profiles').eq).toHaveBeenCalledWith('id', 'u1')
     expect(spy).toHaveBeenCalledWith({ queryKey: ['cluster-members'] })
+  })
+
+  it('useClusterMessages falls back to the cached timeline when a refetch is empty', async () => {
+    const cached = [{ id: 'm0', created_at: '2026-01-01T00:00:00Z' }]
+    queryClient.setQueryData(['cluster-messages', 'c1'], cached)
+    mockResult.value = { data: [], error: null }
+    const { result } = renderHook(() => useClusterMessages('c1'), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data).toEqual(cached)
+  })
+
+  it('useLoadEarlierMessages rejects when there is no cluster', async () => {
+    const { result } = renderHook(() => useLoadEarlierMessages(null), { wrapper })
+    await act(async () => {
+      await expect(result.current.mutateAsync()).rejects.toThrow('No cluster')
+    })
+  })
+
+  it('useSendMessage forwards voice-note fields to the RPC', async () => {
+    const { result } = renderHook(() => useSendMessage(), { wrapper })
+    await act(async () => {
+      await result.current.mutateAsync({
+        clusterId: 'c1',
+        content: null,
+        voice: { audioUrl: 'c1/v.m4a', audioDurationSec: 4.2, audioWaveform: [0, 1, 0], audioMime: 'audio/mp4' },
+      })
+    })
+    const c = requireSupabaseMock.mock.results[0].value
+    expect(c.rpc).toHaveBeenCalledWith('send_message', {
+      p_cluster_id: 'c1',
+      p_content: undefined,
+      p_image_url: undefined,
+      p_reply_to_id: undefined,
+      p_audio_url: 'c1/v.m4a',
+      p_audio_duration_sec: 4.2,
+      p_audio_waveform: [0, 1, 0],
+      p_audio_mime: 'audio/mp4',
+    })
+  })
+
+  it('useMessageReads reads one message and surfaces an error', async () => {
+    mockResult.value = { data: [{ user_id: 'u1', read_at: '2026-01-01T00:00:00Z' }], error: null }
+    const ok = renderHook(() => useMessageReads('c1', 'm1'), { wrapper })
+    await waitFor(() => expect(ok.result.current.isSuccess).toBe(true))
+    const c = requireSupabaseMock.mock.results[0].value
+    expect(c.rpc).toHaveBeenCalledWith('get_message_reads', { p_message_id: 'm1' })
+    expect(ok.result.current.data?.length).toBe(1)
+
+    mockResult.value = asError('boom')
+    const bad = renderHook(() => useMessageReads('c1', 'm2'), { wrapper })
+    await waitFor(() => expect(bad.result.current.isError).toBe(true))
+  })
+
+  it('useMessageReads stays idle without a message id', () => {
+    const { result } = renderHook(() => useMessageReads('c1', null), { wrapper })
+    expect(result.current.fetchStatus).toBe('idle')
+  })
+
+  it('useReplyTargets dedupes ids and reads them in chunks of 50', async () => {
+    const ids = Array.from({ length: 60 }, (_, i) => `m${i}`)
+    mockResult.value = { data: [{ id: 'm0' }, { id: 'm1' }], error: null }
+    const { result } = renderHook(() => useReplyTargets('c1', [...ids, 'm0', 'm0']), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    const c = requireSupabaseMock.mock.results[0].value
+    expect(c.from('messages').in).toHaveBeenCalledTimes(2)
+    expect(c.from('messages').in.mock.calls[0][1]).toHaveLength(50)
+    expect(c.from('messages').in.mock.calls[1][1]).toHaveLength(10)
+    expect(result.current.data?.get('m1')?.id).toBe('m1')
+  })
+
+  it('useReplyTargets stays idle without ids', () => {
+    const { result } = renderHook(() => useReplyTargets('c1', []), { wrapper })
+    expect(result.current.fetchStatus).toBe('idle')
+  })
+
+  it('voiceNoteStoragePath extracts bare paths and rejects unsafe values', () => {
+    expect(voiceNoteStoragePath('c1/v.m4a')).toBe('c1/v.m4a')
+    expect(voiceNoteStoragePath('')).toBeNull()
+    expect(voiceNoteStoragePath(null)).toBeNull()
+    expect(voiceNoteStoragePath('c1/../v.m4a')).toBeNull()
+    expect(voiceNoteStoragePath('not-a-path')).toBeNull()
+    expect(
+      voiceNoteStoragePath('https://p.supabase.co/storage/v1/object/sign/voice-notes/c1%2Fv.m4a?token=t'),
+    ).toBe('c1/v.m4a')
+  })
+
+  it('deleteVoiceNote no-ops on an invalid value and removes a valid path', async () => {
+    await deleteVoiceNote(null)
+    expect(requireSupabaseMock).not.toHaveBeenCalled()
+
+    await deleteVoiceNote('c1/v.m4a')
+    const c = requireSupabaseMock.mock.results[0].value
+    expect(c.storage.from).toHaveBeenCalledWith('voice-notes')
+    expect(c.storage.from('voice-notes').remove).toHaveBeenCalledWith(['c1/v.m4a'])
+  })
+
+  it('useVoiceNoteUrl resolves a signed URL and can skip refetching', async () => {
+    mockResult.value = { data: { signedUrl: 'signed://voice' }, error: null }
+    const { result } = renderHook(() => useVoiceNoteUrl('c1/v.m4a', { refetch: false }), { wrapper })
+    await waitFor(() => expect(result.current.data).toBe('signed://voice'))
+    const c = requireSupabaseMock.mock.results[0].value
+    expect(c.storage.from('voice-notes').createSignedUrl).toHaveBeenCalledWith('c1/v.m4a', 3600)
+  })
+
+  it('useVoiceNoteUrl stays idle without a path', () => {
+    const { result } = renderHook(() => useVoiceNoteUrl(null), { wrapper })
+    expect(result.current.fetchStatus).toBe('idle')
+  })
+
+  it('uploadVoiceNote uploads with a safe extension fallback', async () => {
+    mockResult.value = { data: {}, error: null }
+    const blob = new Blob(['x'], { type: 'audio/mp4' })
+    const path = await uploadVoiceNote('c1', blob, 'audio/mp4', 'M4A!')
+    expect(path).toMatch(/^c1\/[^/]+\.m4a$/)
+    const c = requireSupabaseMock.mock.results[0].value
+    expect(c.storage.from('voice-notes').upload).toHaveBeenCalledWith(
+      path,
+      blob,
+      { contentType: 'audio/mp4', upsert: false },
+    )
+  })
+
+  it('uploadChatImage prepares the image and uploads to chat-images', async () => {
+    mockResult.value = { data: {}, error: null }
+    const file = new File(['x'], 'photo.PNG', { type: 'image/png' })
+    const path = await uploadChatImage('c1', file)
+    expect(path).toMatch(/^c1\/[^/]+\.png$/)
+    const c = requireSupabaseMock.mock.results[0].value
+    expect(c.storage.from('chat-images').upload).toHaveBeenCalledWith(
+      path,
+      file,
+      { contentType: 'image/png' },
+    )
+  })
+
+  it('useMemberIntroAnswers reads one member’s answers in question order', async () => {
+    mockResult.value = { data: [{ question_id: 1, answer: 'A' }], error: null }
+    const { result } = renderHook(() => useMemberIntroAnswers('c1', 'u2'), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    const c = requireSupabaseMock.mock.results[0].value
+    expect(c.from('intro_answers').eq).toHaveBeenCalledWith('cluster_id', 'c1')
+    expect(c.from('intro_answers').eq).toHaveBeenCalledWith('user_id', 'u2')
+    expect(result.current.data).toHaveLength(1)
+  })
+
+  it('useMemberIntroAnswers stays idle without a member', () => {
+    const { result } = renderHook(() => useMemberIntroAnswers('c1', null), { wrapper })
+    expect(result.current.fetchStatus).toBe('idle')
   })
 })

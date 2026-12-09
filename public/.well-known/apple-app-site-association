@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["ZG4Z77Y6J2.online.thesensorium.app"],
+        "components": [
+          {
+            "/": "/auth/confirm",
+            "comment": "Email confirmation and password reset links"
+          }
+        ]
+      }
+    ]
+  }
+}
