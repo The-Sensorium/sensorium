@@ -36,6 +36,7 @@ release) for the release ritual.
 - Signing out from any screen, or being signed out remotely, now clears cached clusters, chats, posts and profiles, so the next account on the same phone never sees the previous account's content.
 - Email and password errors on the login, sign-up, forgot password and reset password screens now use clear, consistent wording instead of raw server messages.
 - A call that briefly loses its connection keeps your place once it reconnects, instead of closing the call screen.
+- Upload errors now show the real reason instead of being mistaken for a connection problem.
 
 ## [1.3.0]
 

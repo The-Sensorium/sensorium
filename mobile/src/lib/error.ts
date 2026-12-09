@@ -1,7 +1,7 @@
 type MessageLike = { message?: unknown }
 
 const NETWORK_ERROR_PATTERN =
-  /network request failed|failed to fetch|fetch failed|load failed|networkerror|network error|connection failure|failed to connect|couldn't connect|could not connect|unable to connect|connection refused|no internet|internet connection|connectexception|econnrefused|econnreset|etimedout|socketexception|offline/i
+  /network request failed|failed to fetch|fetch failed|\bload failed\b|networkerror|network error|connection failure|failed to connect|couldn't connect|could not connect|unable to connect|connection refused|no internet|internet connection|connectexception|econnrefused|econnreset|etimedout|socketexception|offline/i
 
 export function isNetworkError(error: unknown): boolean {
   if (typeof error === 'string') return NETWORK_ERROR_PATTERN.test(error)
