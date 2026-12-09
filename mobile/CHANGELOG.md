@@ -11,6 +11,8 @@ release) for the release ritual.
 
 ## [Unreleased]
 
+## [1.4.0]
+
 ### Changed
 
 - Your sign-in is now stored encrypted, with its key kept in the phone's secure keychain. You need to sign in once after this update.
