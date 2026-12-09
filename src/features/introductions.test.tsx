@@ -4,7 +4,7 @@ import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { useAuth } from '../app/auth-context'
 import { requireSupabase } from '../lib/supabase'
-import { makeSupabaseClient, initialMockResult, type MockSupabaseResult } from '../test/supabase-client'
+import { makeSupabaseClient, initialMockResult, asError, type MockSupabaseResult } from '../test/supabase-client'
 import {
   useCluster,
   useIntroProgress,
@@ -102,5 +102,89 @@ describe('introductions', () => {
     })
     expect(spy).toHaveBeenCalledWith({ queryKey: ['cluster-membership', 'c1'] })
     expect(spy).toHaveBeenCalledWith({ queryKey: ['member-intro-answers', 'c1'] })
+  })
+})
+
+describe('introductions extra coverage', () => {
+  beforeEach(() => {
+    queryClient = makeQueryClient()
+    mockResult = initialMockResult()
+    requireSupabaseMock.mockReset()
+    requireSupabaseMock.mockReturnValue(makeSupabaseClient(mockResult) as never)
+    useAuthMock.mockReset()
+    useAuthMock.mockReturnValue({ state: 'signedIn', userId: 'u1', email: 'a@b.test' } as never)
+  })
+
+  it('useCluster is disabled without a cluster or when turned off', () => {
+    const none = renderHook(() => useCluster(null), { wrapper })
+    expect(none.result.current.fetchStatus).toBe('idle')
+    const off = renderHook(() => useCluster('c1', false), { wrapper })
+    expect(off.result.current.fetchStatus).toBe('idle')
+    expect(requireSupabaseMock).not.toHaveBeenCalled()
+  })
+
+  it('useCluster surfaces query errors', async () => {
+    mockResult.value = asError('cluster down')
+    const { result } = renderHook(() => useCluster('c1'), { wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect((result.current.error as Error).message).toBe('cluster down')
+  })
+
+  it('useMyMembership is disabled while signed out', () => {
+    useAuthMock.mockReturnValue({ state: 'signedOut' } as never)
+    const { result } = renderHook(() => useMyMembership('c1'), { wrapper })
+    expect(result.current.fetchStatus).toBe('idle')
+    expect(requireSupabaseMock).not.toHaveBeenCalled()
+  })
+
+  it('useMyMembership surfaces query errors', async () => {
+    mockResult.value = asError('membership down')
+    const { result } = renderHook(() => useMyMembership('c1'), { wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+  })
+
+  it('useIntroQuestions respects enabled, defaults null data, and surfaces errors', async () => {
+    const off = renderHook(() => useIntroQuestions(false), { wrapper })
+    expect(off.result.current.fetchStatus).toBe('idle')
+
+    mockResult.value = { data: null, error: null }
+    const empty = renderHook(() => useIntroQuestions(), { wrapper })
+    await waitFor(() => expect(empty.result.current.data).toEqual([]))
+
+    queryClient = makeQueryClient()
+    mockResult.value = asError('questions down')
+    requireSupabaseMock.mockReturnValue(makeSupabaseClient(mockResult) as never)
+    const failing = renderHook(() => useIntroQuestions(), { wrapper })
+    await waitFor(() => expect(failing.result.current.isError).toBe(true))
+  })
+
+  it('useIntroProgress is disabled without a cluster and surfaces errors', async () => {
+    const none = renderHook(() => useIntroProgress(null), { wrapper })
+    expect(none.result.current.fetchStatus).toBe('idle')
+
+    mockResult.value = asError('progress down')
+    const failing = renderHook(() => useIntroProgress('c1'), { wrapper })
+    await waitFor(() => expect(failing.result.current.isError).toBe(true))
+  })
+
+  it('useSubmitIntroAnswers submits an empty answer map and refreshes every related query', async () => {
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useSubmitIntroAnswers(), { wrapper })
+    await result.current.mutateAsync({ clusterId: 'c1', answers: {} })
+    expect(requireSupabaseMock.mock.results[0].value.rpc).toHaveBeenCalledWith('submit_intro_answers', {
+      p_cluster_id: 'c1',
+      p_answers: [],
+    })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['intro-progress', 'c1'] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['cluster', 'c1'] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['my-clusters'] })
+  })
+
+  it('useSubmitIntroAnswers propagates an RPC error', async () => {
+    mockResult.value = asError('invalid_answers')
+    const { result } = renderHook(() => useSubmitIntroAnswers(), { wrapper })
+    await expect(result.current.mutateAsync({ clusterId: 'c1', answers: { 1: 'x' } })).rejects.toMatchObject({
+      message: 'invalid_answers',
+    })
   })
 })

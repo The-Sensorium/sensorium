@@ -205,3 +205,304 @@ describe('CommentThread mentions', () => {
     expect(link).toHaveAttribute('href', '/profile/u2?cluster=cl1')
   })
 })
+
+type CreateArgs = {
+  postId: string
+  content: string | null
+  imageUrl?: string
+  gifUrl?: string
+  parentCommentId?: string
+}
+
+const MEMBER_MAP = new Map([
+  ['u1', { id: 'u1', display_name: 'Titan', avatar_url: null }],
+  ['u2', { id: 'u2', display_name: 'Page', avatar_url: null }],
+])
+
+function threadElement(
+  comments: PostComment[],
+  opts: { deepLinkCommentId?: string | null; onDeepLinkHandled?: (id: string) => void } = {},
+) {
+  return (
+    <MemoryRouter>
+      <CommentThread
+        clusterId="cl1"
+        postId="p1"
+        comments={comments}
+        memberById={MEMBER_MAP as never}
+        members={MENTION_MEMBERS}
+        selfAvatar={{ display_name: 'Titan', avatar_url: null }}
+        deepLinkCommentId={opts.deepLinkCommentId}
+        onDeepLinkHandled={opts.onDeepLinkHandled}
+      />
+    </MemoryRouter>
+  )
+}
+
+function renderThread(
+  comments: PostComment[],
+  opts: {
+    create?: { mutateAsync: (vars: CreateArgs) => Promise<unknown>; isPending?: boolean }
+    likes?: { data: { comment_id: string; user_id: string }[]; refetch?: () => void }
+    mutesLoading?: boolean
+    toggleLike?: (commentId: string) => Promise<void>
+  } = {},
+) {
+  const create = opts.create ?? {
+    mutateAsync: vi.fn<(vars: CreateArgs) => Promise<unknown>>().mockResolvedValue('new-id'),
+    isPending: false,
+  }
+  const toggleLike = {
+    mutateAsync: opts.toggleLike ?? vi.fn<(id: string) => Promise<void>>().mockResolvedValue(undefined),
+  }
+  const likes = opts.likes ?? { data: [], refetch: vi.fn() }
+  vi.mocked(useAuth).mockReturnValue({ state: 'signedIn', userId: 'u1' } as never)
+  vi.mocked(useAvatarUrl).mockReturnValue({ data: undefined } as never)
+  vi.mocked(useCreateComment).mockReturnValue(create as never)
+  vi.mocked(useToggleCommentLike).mockReturnValue(toggleLike as never)
+  vi.mocked(useDeleteComment).mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never)
+  vi.mocked(useEditComment).mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never)
+  vi.mocked(useClusterCommentLikes).mockReturnValue(likes as never)
+  vi.mocked(useMyMutes).mockReturnValue({
+    data: [],
+    isLoading: opts.mutesLoading ?? false,
+  } as never)
+  const view = render(threadElement(comments))
+  return { ...view, create, toggleLike, likes }
+}
+
+const commentInput = () => screen.getByRole('combobox', { name: 'Add a comment' })
+
+describe('CommentThread compose', () => {
+  it('posts a trimmed comment and clears the composer', async () => {
+    const { create } = renderThread([])
+    await userEvent.type(commentInput(), '  hello there  ')
+    await userEvent.click(screen.getByRole('button', { name: 'Comment' }))
+
+    await waitFor(() =>
+      expect(create.mutateAsync).toHaveBeenCalledWith({
+        postId: 'p1',
+        content: 'hello there',
+        parentCommentId: undefined,
+      }),
+    )
+    expect(commentInput()).toHaveValue('')
+  })
+
+  it('keeps the Comment button disabled for whitespace and does not submit on Enter-less form submit', () => {
+    const { create } = renderThread([])
+    fireEvent.change(commentInput(), { target: { value: '   ' } })
+    expect(screen.getByRole('button', { name: 'Comment' })).toBeDisabled()
+    fireEvent.submit(commentInput().closest('form') as HTMLFormElement)
+    expect(create.mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('does not submit while a comment is already pending', async () => {
+    const create = {
+      mutateAsync: vi.fn<(vars: CreateArgs) => Promise<unknown>>().mockResolvedValue('id'),
+      isPending: true,
+    }
+    renderThread([], { create })
+    fireEvent.change(commentInput(), { target: { value: 'hello' } })
+    expect(screen.getByRole('button', { name: 'Comment' })).toBeDisabled()
+    fireEvent.submit(commentInput().closest('form') as HTMLFormElement)
+    expect(create.mutateAsync).not.toHaveBeenCalled()
+  })
+
+  it('keeps the draft and shows the failure message when posting fails', async () => {
+    const create = {
+      mutateAsync: vi.fn<(vars: CreateArgs) => Promise<unknown>>().mockRejectedValue(new Error('comment failed')),
+      isPending: false,
+    }
+    renderThread([], { create })
+    await userEvent.type(commentInput(), 'please keep me')
+    await userEvent.click(screen.getByRole('button', { name: 'Comment' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('comment failed')
+    expect(commentInput()).toHaveValue('please keep me')
+  })
+
+  it('posts a reply against the selected comment', async () => {
+    const { create } = renderThread([
+      commentFixture({ id: 'c1', content: 'top comment' }),
+      commentFixture({ id: 'c2', content: 'other comment' }),
+    ])
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reply' })[1])
+    expect(screen.getByText(/Replying to/)).toHaveTextContent('Page')
+
+    await userEvent.type(commentInput(), 'replying now')
+    await userEvent.click(screen.getByRole('button', { name: 'Comment' }))
+    await waitFor(() =>
+      expect(create.mutateAsync).toHaveBeenCalledWith({
+        postId: 'p1',
+        content: 'replying now',
+        parentCommentId: 'c2',
+      }),
+    )
+    expect(screen.queryByText(/Replying to/)).not.toBeInTheDocument()
+  })
+
+  it('cancels a reply and returns to the top composer', async () => {
+    renderThread([commentFixture({ id: 'c1' })])
+    fireEvent.click(screen.getByRole('button', { name: 'Reply' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel reply' }))
+    expect(screen.queryByText(/Replying to/)).not.toBeInTheDocument()
+    expect(commentInput()).toBeInTheDocument()
+  })
+
+  it('falls back to a top-level comment when the reply target vanishes', async () => {
+    const c1 = commentFixture({ id: 'c1', content: 'top comment' })
+    const c2 = commentFixture({ id: 'c2', content: 'goes away' })
+    const { create, rerender } = renderThread([c1, c2])
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Reply' })[1])
+    expect(screen.getByText(/Replying to/)).toHaveTextContent('Page')
+
+    rerender(threadElement([c1]))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/no longer available/)
+
+    await userEvent.type(commentInput(), 'fallback')
+    await userEvent.click(screen.getByRole('button', { name: 'Comment' }))
+    await waitFor(() =>
+      expect(create.mutateAsync).toHaveBeenCalledWith({
+        postId: 'p1',
+        content: 'fallback',
+        parentCommentId: undefined,
+      }),
+    )
+  })
+})
+
+describe('CommentThread media', () => {
+  it('rejects an unsupported file type', async () => {
+    const { container } = renderThread([])
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    fireEvent.change(input, { target: { files: [new File(['x'], 'notes.txt', { type: 'text/plain' })] } })
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Only JPG, PNG, WebP and GIF images are supported.',
+    )
+  })
+
+  it('rejects an image larger than 5 MB', async () => {
+    const { container } = renderThread([])
+    const input = container.querySelector('input[type="file"]') as HTMLInputElement
+    const file = new File(['x'], 'big.png', { type: 'image/png' })
+    Object.defineProperty(file, 'size', { value: 5 * 1024 * 1024 + 1 })
+    fireEvent.change(input, { target: { files: [file] } })
+    expect(await screen.findByRole('alert')).toHaveTextContent('Images must be 5 MB or smaller.')
+  })
+
+  it('uploads a valid image and posts its storage path', async () => {
+    const posts = await import('../features/posts')
+    const upload = vi.mocked(posts.uploadPostImage)
+    upload.mockResolvedValue('cl1/photo.png')
+    const { container, create } = renderThread([])
+    const file = new File(['x'], 'photo.png', { type: 'image/png' })
+    fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [file] },
+    })
+
+    expect(screen.getByText('photo.png')).toBeInTheDocument()
+    await userEvent.type(commentInput(), 'with a photo')
+    await userEvent.click(screen.getByRole('button', { name: 'Comment' }))
+
+    await waitFor(() => expect(upload).toHaveBeenCalledWith('cl1', file))
+    expect(create.mutateAsync).toHaveBeenCalledWith({
+      postId: 'p1',
+      content: 'with a photo',
+      imageUrl: 'cl1/photo.png',
+      parentCommentId: undefined,
+    })
+    await waitFor(() => expect(screen.queryByText('photo.png')).not.toBeInTheDocument())
+  })
+
+  it('removes attached media before posting', async () => {
+    const { container } = renderThread([])
+    fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [new File(['x'], 'photo.png', { type: 'image/png' })] },
+    })
+    expect(screen.getByText('photo.png')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Remove media' }))
+    expect(screen.queryByText('photo.png')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Comment' })).toBeDisabled()
+  })
+
+  it('toggles the GIF affordance open and closed', async () => {
+    renderThread([])
+    const gifButton = screen.getByRole('button', { name: 'Add a GIF' })
+    expect(gifButton).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(gifButton)
+    expect(gifButton).toHaveAttribute('aria-expanded', 'true')
+    fireEvent.click(document.body)
+    await waitFor(() => expect(gifButton).toHaveAttribute('aria-expanded', 'false'))
+  })
+})
+
+describe('CommentThread mentions by keyboard', () => {
+  it('moves through suggestions with the arrow keys and inserts with Enter', async () => {
+    renderThread([])
+    await userEvent.type(commentInput(), '@')
+    const options = screen.getAllByRole('option')
+    expect(options[0]).toHaveTextContent('everyone')
+    expect(options[0]).toHaveAttribute('aria-selected', 'true')
+
+    await userEvent.keyboard('{ArrowDown}')
+    expect(screen.getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true')
+    await userEvent.keyboard('{Enter}')
+    expect(commentInput()).toHaveValue('@Page ')
+  })
+
+  it('inserts the highlighted member on Tab', async () => {
+    renderThread([])
+    await userEvent.type(commentInput(), 'hi @Pa')
+    await userEvent.keyboard('{Tab}')
+    expect(commentInput()).toHaveValue('hi @Page ')
+  })
+
+  it('closes the suggestion listbox on Escape without inserting', async () => {
+    renderThread([])
+    await userEvent.type(commentInput(), 'hi @Pa')
+    expect(screen.getByRole('listbox', { name: 'Mention a member' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox', { name: 'Mention a member' })).not.toBeInTheDocument()
+    expect(commentInput()).toHaveValue('hi @Pa')
+  })
+})
+
+describe('CommentThread state', () => {
+  it('shows a loading row while mutes resolve', () => {
+    renderThread([commentFixture()], { mutesLoading: true })
+    expect(screen.getByText(/Loading/)).toBeInTheDocument()
+    expect(screen.queryByText('top comment')).not.toBeInTheDocument()
+  })
+
+  it('toggles a comment like with its id', async () => {
+    const toggleLike = vi.fn<(id: string) => Promise<void>>().mockResolvedValue(undefined)
+    renderThread([commentFixture({ id: 'c1' })], {
+      likes: { data: [{ comment_id: 'c1', user_id: 'u1' }], refetch: vi.fn() },
+      toggleLike,
+    })
+    const heart = screen.getByRole('button', { pressed: true })
+    expect(heart).toHaveTextContent('1')
+    await userEvent.click(heart)
+    await waitFor(() => expect(toggleLike).toHaveBeenCalledWith('c1'))
+  })
+
+  it('prefixes a reply to a reply with its author', () => {
+    renderThread([
+      commentFixture({ id: 'c1', content: 'top comment' }),
+      commentFixture({ id: 'c2', content: 'first reply', parent_comment_id: 'c1' }),
+      commentFixture({ id: 'c3', content: 'nested reply', parent_comment_id: 'c2' }),
+    ])
+    expect(screen.getByText('@Page')).toBeInTheDocument()
+    expect(screen.getByText(/Comments \(3\)/)).toBeInTheDocument()
+  })
+
+  it('renders an orphan reply at top level when its parent is gone', () => {
+    renderThread([
+      commentFixture({ id: 'c9', content: 'orphan reply', parent_comment_id: 'missing' }),
+    ])
+    expect(screen.getByText('orphan reply')).toBeInTheDocument()
+    expect(screen.getByText('@Member')).toBeInTheDocument()
+  })
+})

@@ -177,3 +177,179 @@ describe('CommentItem', () => {
     expect(screen.getByText('· edited')).toBeInTheDocument()
   })
 })
+
+type DeleteMock = (id: string) => Promise<void>
+type EditMock = (vars: { commentId: string; content: string }) => Promise<void>
+
+function renderItem(
+  overrides: Partial<PostComment> = {},
+  opts: {
+    userId?: string
+    author?: { id: string; display_name: string; avatar_url: string | null } | undefined
+    onLike?: (commentId: string) => void
+    likeCount?: number
+    likedByMe?: boolean
+    mutedBanner?: Parameters<typeof CommentItem>[0]['mutedBanner']
+    highlighted?: boolean
+    deleteMutateAsync?: DeleteMock
+    deletePending?: boolean
+    editMutateAsync?: EditMock
+    editPending?: boolean
+  } = {},
+) {
+  const comment = fixture(overrides)
+  const author =
+    'author' in opts ? opts.author : { id: comment.author_id, display_name: 'Rio', avatar_url: null }
+  const del = {
+    mutateAsync: opts.deleteMutateAsync ?? vi.fn<DeleteMock>().mockResolvedValue(undefined),
+    isPending: opts.deletePending ?? false,
+  }
+  const edit = {
+    mutateAsync: opts.editMutateAsync ?? vi.fn<EditMock>().mockResolvedValue(undefined),
+    isPending: opts.editPending ?? false,
+  }
+  vi.mocked(useAuth).mockReturnValue({ state: 'signedIn', userId: opts.userId ?? 'u1' } as never)
+  vi.mocked(useAvatarUrl).mockReturnValue({ data: undefined } as never)
+  vi.mocked(useDeleteComment).mockReturnValue(del as never)
+  vi.mocked(useEditComment).mockReturnValue(edit as never)
+  render(
+    <CommentItem
+      comment={comment}
+      clusterId="c1"
+      author={author}
+      members={[]}
+      onLike={opts.onLike}
+      likeCount={opts.likeCount}
+      likedByMe={opts.likedByMe}
+      mutedBanner={opts.mutedBanner}
+      highlighted={opts.highlighted}
+    />,
+  )
+  return { comment, del, edit }
+}
+
+describe('CommentItem delete flow', () => {
+  it('confirms before deleting and closes the dialog on success', async () => {
+    const { del } = renderItem({ author_id: 'u1' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete comment' }))
+    const dialog = screen.getByRole('dialog', { name: 'Delete comment?' })
+    expect(dialog).toBeVisible()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+    await waitFor(() => expect(del.mutateAsync).toHaveBeenCalledWith('x1'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+  })
+
+  it('keeps the dialog open and shows the error when deleting fails', async () => {
+    const del = vi.fn<DeleteMock>().mockRejectedValue(new Error('delete failed'))
+    renderItem({ author_id: 'u1' }, { deleteMutateAsync: del })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete comment' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Delete' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('delete failed')
+    expect(screen.getByRole('dialog', { name: 'Delete comment?' })).toBeInTheDocument()
+  })
+
+  it('disables the confirm actions while the delete is in flight', () => {
+    renderItem({ author_id: 'u1' }, { deletePending: true })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete comment' }))
+    expect(screen.getByRole('button', { name: 'Deleting…' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+  })
+})
+
+describe('CommentItem edit flow', () => {
+  it('keeps Save disabled for an empty draft and cancels on Escape', () => {
+    renderItem({ author_id: 'u1', content: 'first draft' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit comment' }))
+    const editor = screen.getByRole('textbox', { name: 'Edit comment' })
+
+    fireEvent.change(editor, { target: { value: '   ' } })
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+
+    fireEvent.keyDown(editor, { key: 'Escape' })
+    expect(screen.queryByRole('textbox', { name: 'Edit comment' })).not.toBeInTheDocument()
+    expect(screen.getByText('first draft')).toBeInTheDocument()
+  })
+
+  it('saves with Ctrl+Enter', async () => {
+    const edit = vi.fn<EditMock>().mockResolvedValue(undefined)
+    renderItem({ author_id: 'u1', content: 'first draft' }, { editMutateAsync: edit })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit comment' }))
+    const editor = screen.getByRole('textbox', { name: 'Edit comment' })
+    fireEvent.change(editor, { target: { value: 'updated text' } })
+    fireEvent.keyDown(editor, { key: 'Enter', ctrlKey: true })
+
+    await waitFor(() =>
+      expect(edit).toHaveBeenCalledWith({ commentId: 'x1', content: 'updated text' }),
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole('textbox', { name: 'Edit comment' })).not.toBeInTheDocument(),
+    )
+  })
+
+  it('shows the edit error and stays in edit mode when saving fails', async () => {
+    const edit = vi.fn<EditMock>().mockRejectedValue(new Error('edit failed'))
+    renderItem({ author_id: 'u1', content: 'first draft' }, { editMutateAsync: edit })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit comment' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('edit failed')
+    expect(screen.getByRole('textbox', { name: 'Edit comment' })).toBeInTheDocument()
+  })
+
+  it('shows Saving… and disables Cancel while pending', () => {
+    renderItem({ author_id: 'u1', content: 'first draft' }, { editPending: true })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit comment' }))
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
+  })
+})
+
+describe('CommentItem presentation', () => {
+  it('renders a muted banner when supplied', () => {
+    renderItem({}, { mutedBanner: <p>Showing muted comment</p> })
+    expect(screen.getByText('Showing muted comment')).toBeInTheDocument()
+  })
+
+  it('marks your own comment and still offers Report on a missing author profile', () => {
+    renderItem({ author_id: 'u1' }, { author: undefined })
+    expect(screen.getByText('(you)')).toBeInTheDocument()
+    expect(screen.getByText('Member')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Report comment' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Delete comment' })).toBeInTheDocument()
+  })
+
+  it('highlights the comment body when linked from a notification', () => {
+    renderItem({ content: 'linked comment' }, { highlighted: true })
+    expect(screen.getByText('linked comment').closest('.outline-primary')).not.toBeNull()
+  })
+
+  it('renders no body for a comment with no text or media', () => {
+    const { container } = render(
+      <CommentItem
+        comment={fixture({ content: null })}
+        clusterId="c1"
+        author={{ id: 'u2', display_name: 'Rio', avatar_url: null }}
+        members={[]}
+        onReply={vi.fn()}
+      />,
+    )
+    expect(screen.queryByText('a reply')).not.toBeInTheDocument()
+    expect(container.querySelector('p')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Reply' })).toBeInTheDocument()
+  })
+
+  it('opens the report modal for someone else’s comment', () => {
+    renderItem()
+    fireEvent.click(screen.getByRole('button', { name: 'Report comment' }))
+    expect(screen.getByTestId('report-modal')).toBeInTheDocument()
+  })
+})

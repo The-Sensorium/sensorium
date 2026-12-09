@@ -65,4 +65,19 @@ describe('useProfile', () => {
     await waitFor(() => expect(result.current.isError).toBe(true))
     expect((result.current.error as Error).message).toBe('pg down')
   })
+
+  it('throws ProfileMissingError for an empty success instead of returning null', async () => {
+    mockResult.value = { data: null, error: null }
+    const { result } = renderHook(() => useProfile(), { wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect(result.current.error?.name).toBe('ProfileMissingError')
+  })
+
+  it('keys the signed-out query separately from any user', () => {
+    useAuthMock.mockReturnValue({ state: 'signedOut' } as never)
+    renderHook(() => useProfile(), { wrapper })
+    const cached = queryClient.getQueryCache().find({ queryKey: profileKey('signed-out') })
+    expect(cached).toBeDefined()
+    expect(cached?.state.fetchStatus).toBe('idle')
+  })
 })

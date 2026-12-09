@@ -98,3 +98,88 @@ describe('metrics', () => {
     await waitFor(() => expect(result.current.isError).toBe(true))
   })
 })
+
+describe('metrics extra coverage', () => {
+  beforeEach(() => {
+    queryClient = makeQueryClient()
+    mockResult = initialMockResult()
+    requireSupabaseMock.mockReset()
+    requireSupabaseMock.mockReturnValue(makeSupabaseClient(mockResult) as never)
+    useAuthMock.mockReset()
+    useAuthMock.mockReturnValue({ state: 'signedIn', userId: 'admin1', email: 'admin@test' } as never)
+  })
+
+  it('useMetricsOverview surfaces RPC errors', async () => {
+    mockResult.value = asError('metrics down')
+    const { result } = renderHook(() => useMetricsOverview(), { wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect((result.current.error as Error).message).toBe('metrics down')
+  })
+
+  it('useMetricsOverview respects the enabled flag', () => {
+    const { result } = renderHook(() => useMetricsOverview(false), { wrapper })
+    expect(result.current.fetchStatus).toBe('idle')
+    expect(requireSupabaseMock).not.toHaveBeenCalled()
+  })
+
+  it('useRetention defaults null data to [] and surfaces errors', async () => {
+    mockResult.value = { data: null, error: null }
+    const first = renderHook(() => useRetention(), { wrapper })
+    await waitFor(() => expect(first.result.current.data).toEqual([]))
+    first.unmount()
+
+    queryClient = makeQueryClient()
+    mockResult.value = asError('retention down')
+    requireSupabaseMock.mockReturnValue(makeSupabaseClient(mockResult) as never)
+    const second = renderHook(() => useRetention(), { wrapper })
+    await waitFor(() => expect(second.result.current.isError).toBe(true))
+  })
+
+  it('useRetention respects the enabled flag', () => {
+    const { result } = renderHook(() => useRetention(false), { wrapper })
+    expect(result.current.fetchStatus).toBe('idle')
+  })
+
+  it('useModeBreakdown defaults null data to [] and surfaces errors', async () => {
+    mockResult.value = { data: null, error: null }
+    const first = renderHook(() => useModeBreakdown(), { wrapper })
+    await waitFor(() => expect(first.result.current.data).toEqual([]))
+    first.unmount()
+
+    queryClient = makeQueryClient()
+    mockResult.value = asError('modes down')
+    requireSupabaseMock.mockReturnValue(makeSupabaseClient(mockResult) as never)
+    const second = renderHook(() => useModeBreakdown(), { wrapper })
+    await waitFor(() => expect(second.result.current.isError).toBe(true))
+  })
+
+  it('useClusterActivity defaults the limit to 50 and handles null data', async () => {
+    mockResult.value = { data: null, error: null }
+    const { result } = renderHook(() => useClusterActivity(), { wrapper })
+    await waitFor(() => expect(result.current.data).toEqual([]))
+    expect(requireSupabaseMock.mock.results[0].value.rpc).toHaveBeenCalledWith('get_cluster_activity', {
+      p_limit: 50,
+    })
+  })
+
+  it('useClusterActivity respects the enabled flag and surfaces errors', async () => {
+    const off = renderHook(() => useClusterActivity(10, false), { wrapper })
+    expect(off.result.current.fetchStatus).toBe('idle')
+    expect(requireSupabaseMock).not.toHaveBeenCalled()
+
+    mockResult.value = asError('activity down')
+    const failing = renderHook(() => useClusterActivity(10), { wrapper })
+    await waitFor(() => expect(failing.result.current.isError).toBe(true))
+  })
+
+  it('signed-out hooks stay idle for every metric query', () => {
+    useAuthMock.mockReturnValue({ state: 'signedOut' } as never)
+    const overview = renderHook(() => useMetricsOverview(), { wrapper })
+    const modes = renderHook(() => useModeBreakdown(), { wrapper })
+    const activity = renderHook(() => useClusterActivity(), { wrapper })
+    expect(overview.result.current.fetchStatus).toBe('idle')
+    expect(modes.result.current.fetchStatus).toBe('idle')
+    expect(activity.result.current.fetchStatus).toBe('idle')
+    expect(requireSupabaseMock).not.toHaveBeenCalled()
+  })
+})

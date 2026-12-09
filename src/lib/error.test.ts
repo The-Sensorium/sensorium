@@ -49,12 +49,20 @@ describe('isNetworkError', () => {
     expect(isNetworkError('fetch failed')).toBe(true)
     expect(isNetworkError({ message: 'Failed to connect to /192.168.1.1:54601' })).toBe(true)
     expect(isNetworkError(new Error('You are offline'))).toBe(true)
+    expect(isNetworkError(new Error('Load failed'))).toBe(true)
   })
 
   it('ignores application errors', () => {
     expect(isNetworkError(new Error('relation does not exist'))).toBe(false)
     expect(isNetworkError('cooldown active')).toBe(false)
     expect(isNetworkError(null)).toBe(false)
+  })
+
+  it('does not mistake upload or download failures for Safari network errors', () => {
+    expect(isNetworkError(new Error('Upload failed'))).toBe(false)
+    expect(isNetworkError(new Error('Download failed'))).toBe(false)
+    expect(isNetworkError('payload failed to parse')).toBe(false)
+    expect(toErrorMessage(new Error('Upload failed'), 'fallback')).toBe('Upload failed')
   })
 })
 

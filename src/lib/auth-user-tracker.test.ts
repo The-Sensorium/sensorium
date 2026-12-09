@@ -47,3 +47,33 @@ describe('createAuthUserTracker', () => {
     expect(onUserLeft).toHaveBeenCalledTimes(2)
   })
 })
+
+describe('createAuthUserTracker extra coverage', () => {
+  it('does not fire for a signed-out observer before any user', () => {
+    const onUserLeft = vi.fn()
+    const observe = createAuthUserTracker(onUserLeft)
+    observe(null)
+    observe(null)
+    expect(onUserLeft).not.toHaveBeenCalled()
+  })
+
+  it('fires for every distinct account replacement', () => {
+    const onUserLeft = vi.fn()
+    const observe = createAuthUserTracker(onUserLeft)
+    observe('u1')
+    observe('u2')
+    observe('u3')
+    expect(onUserLeft).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps independent state per tracker', () => {
+    const first = vi.fn()
+    const second = vi.fn()
+    const observeFirst = createAuthUserTracker(first)
+    const observeSecond = createAuthUserTracker(second)
+    observeFirst('u1')
+    observeSecond('u2')
+    expect(first).not.toHaveBeenCalled()
+    expect(second).not.toHaveBeenCalled()
+  })
+})

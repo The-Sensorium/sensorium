@@ -1079,3 +1079,249 @@ describe('RoomView read marker', () => {
     expect(hooks.markRead.mutate).toHaveBeenLastCalledWith('c1')
   })
 })
+
+describe('RoomView editing', () => {
+  function ownMessage() {
+    hooks.messages.data = [msg({ id: 'm1', author_id: 'u1', content: 'original' })]
+  }
+
+  async function openEdit() {
+    await userEvent.click(screen.getByRole('button', { name: 'Message actions' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Edit' }))
+    return screen.getByRole('textbox', { name: 'Edit message' })
+  }
+
+  it('saves a trimmed edit and closes the editor', async () => {
+    ownMessage()
+    const edit = vi.fn().mockResolvedValue(undefined)
+    hooks.editMessage = { mutateAsync: edit, isPending: false }
+    renderRoom()
+
+    const field = await openEdit()
+    fireEvent.change(field, { target: { value: '  revised text  ' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Save edit' }))
+
+    await waitFor(() =>
+      expect(edit).toHaveBeenCalledWith({ messageId: 'm1', content: 'revised text' }),
+    )
+    await waitFor(() =>
+      expect(screen.queryByRole('textbox', { name: 'Edit message' })).not.toBeInTheDocument(),
+    )
+  })
+
+  it('does not save a blank edit and cancels back to the message', async () => {
+    ownMessage()
+    const edit = vi.fn().mockResolvedValue(undefined)
+    hooks.editMessage = { mutateAsync: edit, isPending: false }
+    renderRoom()
+
+    const field = await openEdit()
+    fireEvent.change(field, { target: { value: '   ' } })
+    const save = screen.getByRole('button', { name: 'Save edit' })
+    expect(save).toBeDisabled()
+    fireEvent.keyDown(field, { key: 'Enter', ctrlKey: true })
+    expect(edit).not.toHaveBeenCalled()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel edit' }))
+    expect(screen.queryByRole('textbox', { name: 'Edit message' })).not.toBeInTheDocument()
+    expect(screen.getByText('original')).toBeInTheDocument()
+  })
+
+  it('disables Save edit while the mutation is pending', async () => {
+    ownMessage()
+    hooks.editMessage = { mutateAsync: vi.fn(), isPending: true }
+    renderRoom()
+
+    await openEdit()
+    expect(screen.getByRole('button', { name: 'Save edit' })).toBeDisabled()
+  })
+
+  it('keeps the editor open with an error when the edit fails', async () => {
+    ownMessage()
+    hooks.editMessage = {
+      mutateAsync: vi.fn().mockRejectedValue(new Error('edit boom')),
+      isPending: false,
+    }
+    renderRoom()
+
+    const field = await openEdit()
+    fireEvent.change(field, { target: { value: 'revised' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Save edit' }))
+
+    expect(await screen.findByText('edit boom')).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Edit message' })).toBeInTheDocument()
+  })
+})
+
+describe('RoomView failures and signal actions', () => {
+  it('restores the draft and surfaces a failed send', async () => {
+    hooks.send = {
+      mutateAsync: vi.fn().mockRejectedValue(new Error('send boom')),
+      isPending: false,
+    }
+    renderRoom()
+
+    const input = screen.getByRole('combobox', { name: 'Message' })
+    await userEvent.type(input, 'oops')
+    await userEvent.keyboard('{Enter}')
+
+    expect(await screen.findByText('send boom')).toBeInTheDocument()
+    expect(input).toHaveValue('oops')
+  })
+
+  it('keeps the delete dialog open with an error when delete fails', async () => {
+    hooks.messages.data = [msg({ id: 'm1', author_id: 'u1', content: 'my message' })]
+    hooks.deleteMessage = {
+      mutateAsync: vi.fn().mockRejectedValue(new Error('delete boom')),
+      isPending: false,
+    }
+    renderRoom()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Message actions' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Delete' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Delete message?' })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete' }))
+
+    expect(await within(dialog).findByText('delete boom')).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: 'Delete message?' })).toBeInTheDocument()
+  })
+
+  it('surfaces a failed Load earlier request', async () => {
+    hooks.messages.data = [
+      msg({ id: 'm1', created_at: '2026-01-01T10:00:00Z' }),
+      msg({ id: 'm2', created_at: '2026-01-01T11:00:00Z' }),
+      msg({ id: 'm3', created_at: '2026-01-01T12:00:00Z' }),
+    ]
+    hooks.loadEarlier = {
+      mutateAsync: vi.fn().mockRejectedValue(new Error('history boom')),
+      isPending: false,
+    }
+    renderRoom()
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Load earlier messages' }))
+    expect(await screen.findByText('history boom')).toBeInTheDocument()
+  })
+
+  it('raises a signal from the room actions menu', async () => {
+    const raise = vi.fn().mockResolvedValue(undefined)
+    hooks.raise = { mutateAsync: raise, isPending: false }
+    renderRoom()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Room actions' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Raise a signal' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Raise a signal' })
+    const submit = within(dialog).getByRole('button', { name: 'Raise signal' })
+    expect(submit).toBeDisabled()
+
+    fireEvent.change(within(dialog).getByLabelText('What do you need help with?'), {
+      target: { value: 'Need a hand moving' },
+    })
+    await userEvent.click(submit)
+
+    await waitFor(() => expect(raise).toHaveBeenCalledWith('Need a hand moving'))
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Raise a signal' })).not.toBeInTheDocument(),
+    )
+  })
+
+  it('keeps the signal dialog open with an error when raising fails', async () => {
+    hooks.raise = {
+      mutateAsync: vi.fn().mockRejectedValue(new Error('raise boom')),
+      isPending: false,
+    }
+    renderRoom()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Room actions' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Raise a signal' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Raise a signal' })
+    fireEvent.change(within(dialog).getByLabelText('What do you need help with?'), {
+      target: { value: 'Need a hand' },
+    })
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Raise signal' }))
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('raise boom')
+    expect(screen.getByRole('dialog', { name: 'Raise a signal' })).toBeInTheDocument()
+  })
+})
+
+describe('RoomView reactions and live updates', () => {
+  it('toggles a reaction with the message id and emoji', async () => {
+    hooks.messages.data = [msg({ id: 'm1' })]
+    renderRoom()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Add reaction' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Add 👍' }))
+
+    expect(hooks.toggleReaction.mutateAsync).toHaveBeenCalledWith({
+      messageId: 'm1',
+      emoji: '👍',
+    })
+  })
+
+  it('groups reaction counts and marks the viewer reaction as pressed', () => {
+    hooks.messages.data = [msg({ id: 'm1' })]
+    hooks.reactions.data = [
+      { id: 'r1', message_id: 'm1', user_id: 'u2', emoji: '👍' },
+      { id: 'r2', message_id: 'm1', user_id: 'u3', emoji: '👍' },
+      { id: 'r3', message_id: 'm1', user_id: 'u1', emoji: '❤️' },
+    ]
+    renderRoom()
+
+    const thumbs = screen.getByRole('button', { name: 'React 👍' })
+    expect(thumbs).toHaveTextContent('2')
+    expect(thumbs).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('button', { name: 'React ❤️' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+  })
+
+  it('renders a live arrival and its reaction without remounting', async () => {
+    hooks.messages.data = [msg({ id: 'm1', content: 'first' })]
+    const { rerender } = renderRoom()
+
+    hooks.messages.data = [
+      ...hooks.messages.data,
+      msg({ id: 'm2', content: 'live arrival', created_at: '2026-01-01T10:05:00Z' }),
+    ]
+    hooks.reactions.data = [{ id: 'r1', message_id: 'm2', user_id: 'u2', emoji: '👍' }]
+    rerender(makeUi())
+
+    expect(screen.getByText('live arrival')).toBeInTheDocument()
+    const reaction = await screen.findByRole('button', { name: 'React 👍' })
+    expect(within(reaction).getByText('1')).toBeInTheDocument()
+  })
+
+  it('refetches reactions when an earlier page changes the oldest loaded message', async () => {
+    hooks.messages.data = [
+      msg({ id: 'm1', created_at: '2026-01-01T10:00:00Z' }),
+      msg({ id: 'm2', created_at: '2026-01-01T11:00:00Z' }),
+      msg({ id: 'm3', created_at: '2026-01-01T12:00:00Z' }),
+    ]
+    const { rerender } = renderRoom()
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+
+    hooks.messages.data = [
+      msg({ id: 'm0', created_at: '2026-01-01T09:00:00Z' }),
+      ...hooks.messages.data,
+    ]
+    rerender(makeUi())
+
+    await waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ['cluster-reactions', 'c1'] }),
+    )
+  })
+
+  it('shows the live reply count on a signal row', () => {
+    hooks.signals.data = [signal({ id: 's1', prompt: 'Need a hand' })]
+    hooks.signalReplyCounts.data = [{ signal_id: 's1', reply_count: 2 }]
+    renderRoom()
+
+    expect(screen.getByText('Need a hand')).toBeInTheDocument()
+    expect(screen.getByText('2 replies')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Need a hand/ })).toHaveAttribute(
+      'href',
+      '/cluster/c1/signals/s1',
+    )
+  })
+})

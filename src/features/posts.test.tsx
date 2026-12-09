@@ -7,9 +7,13 @@ import { requireSupabase } from '../lib/supabase'
 import { makeSupabaseClient, initialMockResult, asError, type MockSupabaseResult } from '../test/supabase-client'
 import {
   COMMENT_CONTENT_MAX,
+  deletePostImage,
   findListedPost,
+  POST_CONTENT_MAX,
+  POST_TITLE_MAX,
   POSTS_PAGE_SIZE,
   postImageStoragePath,
+  uploadPostImage,
   sortPostsForFeed,
   useClusterPostComments,
   useClusterPostLikes,
@@ -44,6 +48,7 @@ import {
 
 vi.mock('../lib/supabase', () => ({ requireSupabase: vi.fn() }))
 vi.mock('../app/auth-context', () => ({ useAuth: vi.fn() }))
+vi.mock('../lib/image', () => ({ prepareImage: vi.fn(async (file: File) => file) }))
 
 const requireSupabaseMock = vi.mocked(requireSupabase)
 const useAuthMock = vi.mocked(useAuth)
@@ -782,5 +787,34 @@ describe('posts', () => {
     mockResult.value = { data: {}, error: asError('No signed URL') }
     const withPath = renderHook(() => usePostImageUrl('x'), { wrapper })
     await waitFor(() => expect(withPath.result.current.isError).toBe(true))
+  })
+
+  it('exports the content length limits', () => {
+    expect(POST_CONTENT_MAX).toBe(2000)
+    expect(POST_TITLE_MAX).toBe(200)
+  })
+
+  it('deletePostImage no-ops on invalid values and removes a valid path', async () => {
+    await deletePostImage(null)
+    await deletePostImage('no-slash')
+    expect(requireSupabaseMock).not.toHaveBeenCalled()
+
+    await deletePostImage('c1/a.png')
+    const c = requireSupabaseMock.mock.results[0].value
+    expect(c.storage.from).toHaveBeenCalledWith('posts-images')
+    expect(c.storage.from('posts-images').remove).toHaveBeenCalledWith(['c1/a.png'])
+  })
+
+  it('uploadPostImage prepares the image and uploads to posts-images', async () => {
+    mockResult.value = { data: {}, error: null }
+    const file = new File(['x'], 'photo.JPG', { type: 'image/jpeg' })
+    const path = await uploadPostImage('c1', file)
+    expect(path).toMatch(/^c1\/[^/]+\.jpg$/)
+    const c = requireSupabaseMock.mock.results[0].value
+    expect(c.storage.from('posts-images').upload).toHaveBeenCalledWith(
+      path,
+      file,
+      { contentType: 'image/jpeg' },
+    )
   })
 })

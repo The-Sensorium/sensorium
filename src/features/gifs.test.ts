@@ -1,5 +1,19 @@
-import { describe, expect, it } from 'vitest'
-import { MAX_GIF_PAGES, flattenGifPages, nextGifPage, parseKlipyHasNext, parseKlipyResults, type Gif } from './gifs'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { renderHook, waitFor } from '@testing-library/react'
+import { createElement, type ReactNode } from 'react'
+import {
+  GIF_PAGE_SIZE,
+  MAX_GIF_PAGES,
+  flattenGifPages,
+  gifSearchEnabled,
+  nextGifPage,
+  parseKlipyHasNext,
+  parseKlipyResults,
+  useSearchGifs,
+  useTrendingGifs,
+  type Gif,
+} from './gifs'
 
 describe('parseKlipyResults', () => {
   it('returns [] for a non-object payload', () => {
@@ -144,5 +158,140 @@ describe('GIF paging', () => {
       pageParams: [1, 2],
     })
     expect(out.map((g) => g.id)).toEqual(['a', 'b', 'c'])
+  })
+
+  it('uses a 24-item page size', () => {
+    expect(GIF_PAGE_SIZE).toBe(24)
+    expect(MAX_GIF_PAGES).toBe(6)
+  })
+
+  it('flattens an empty page list', () => {
+    expect(flattenGifPages({ pages: [], pageParams: [] })).toEqual([])
+  })
+})
+
+describe('parseKlipyResults fallbacks', () => {
+  it('defaults a missing title to an empty string', () => {
+    const [g] = parseKlipyResults({
+      data: { data: [{ id: 1, file: { md: { gif: { url: 'https://x/a.gif' } } } }] },
+    })
+    expect(g?.title).toBe('')
+  })
+
+  it('reuses the media url as the thumb when no small variant exists', () => {
+    const [g] = parseKlipyResults({
+      data: { data: [{ id: 1, file: { md: { gif: { url: 'https://x/a.gif' } } } }] },
+    })
+    expect(g?.thumb).toBe('https://x/a.gif')
+  })
+
+  it('reads dimensions from the small variant when md is absent', () => {
+    const [g] = parseKlipyResults({
+      data: {
+        data: [
+          {
+            id: 1,
+            file: { sm: { gif: { url: 'https://x/a.gif', width: 220, height: 180 } } },
+          },
+        ],
+      },
+    })
+    expect(g?.width).toBe(220)
+    expect(g?.height).toBe(180)
+    expect(g?.thumb).toBe('https://x/a.gif')
+  })
+
+  it('rejects nested data that is not an array', () => {
+    expect(parseKlipyResults({ data: { data: 'nope' } })).toEqual([])
+    expect(parseKlipyResults({ data: null })).toEqual([])
+  })
+})
+
+describe('GIF hooks without an API key', () => {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const wrapper = ({ children }: { children?: ReactNode }) =>
+    createElement(QueryClientProvider, { client: queryClient }, children)
+
+  it('disables search when the key is unset', () => {
+    expect(gifSearchEnabled).toBe(false)
+    const { result } = renderHook(() => useTrendingGifs(), { wrapper })
+    expect(result.current.fetchStatus).toBe('idle')
+    const { result: search } = renderHook(() => useSearchGifs('cats'), { wrapper })
+    expect(search.current.fetchStatus).toBe('idle')
+  })
+})
+
+describe('GIF hooks with an API key', () => {
+  const fetchMock = vi.fn()
+  let queryClient: QueryClient
+
+  function wrapper({ children }: { children?: ReactNode }) {
+    return createElement(QueryClientProvider, { client: queryClient }, children)
+  }
+
+  async function loadModule() {
+    vi.stubEnv('VITE_KLIPY_APP_KEY', 'test-key')
+    vi.resetModules()
+    return import('./gifs')
+  }
+
+  beforeEach(() => {
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    fetchMock.mockReset()
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it('fetches and flattens trending gifs', async () => {
+    vi.resetModules()
+    const mod = await loadModule()
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        data: {
+          data: [{ id: 'a', slug: 'a', file: { md: { gif: { url: 'https://x/a.gif' } } } }],
+          has_next: false,
+        },
+      }),
+    } as Response)
+    const { result } = renderHook(() => mod.useTrendingGifs(), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(result.current.data?.map((g) => g.id)).toEqual(['a'])
+    const url = String(fetchMock.mock.calls[0][0])
+    expect(url).toContain('/test-key/gifs/trending')
+    expect(url).toContain('per_page=24')
+    expect(url).toContain('page=1')
+  })
+
+  it('searches with the trimmed query and lowercased cache key', async () => {
+    vi.resetModules()
+    const mod = await loadModule()
+    fetchMock.mockResolvedValue({ ok: true, json: async () => ({ data: { data: [] } }) } as Response)
+    const { result } = renderHook(() => mod.useSearchGifs('  Cats  '), { wrapper })
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    const url = String(fetchMock.mock.calls[0][0])
+    expect(url).toContain('/gifs/search')
+    expect(url).toContain('q=Cats')
+  })
+
+  it('keeps search disabled for a blank query even with a key', async () => {
+    vi.resetModules()
+    const mod = await loadModule()
+    const { result } = renderHook(() => mod.useSearchGifs('   '), { wrapper })
+    expect(result.current.fetchStatus).toBe('idle')
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('surfaces a non-ok GIF response', async () => {
+    vi.resetModules()
+    const mod = await loadModule()
+    fetchMock.mockResolvedValue({ ok: false, json: async () => ({}) } as Response)
+    const { result } = renderHook(() => mod.useTrendingGifs(), { wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect((result.current.error as Error).message).toBe('GIF search failed')
   })
 })

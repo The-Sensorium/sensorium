@@ -206,3 +206,126 @@ describe('useCallToken', () => {
     expect(client.functions.invoke).not.toHaveBeenCalled()
   })
 })
+
+describe('cluster call extra coverage', () => {
+  it('exposes the warning window and token stale time', async () => {
+    const { CALL_WARNING_SECONDS, CALL_TOKEN_STALE_MS } = await import('./cluster-calls')
+    expect(CALL_WARNING_SECONDS).toBe(300)
+    expect(CALL_TOKEN_STALE_MS).toBe(8 * 60_000)
+  })
+
+  it('toCallTokenError handles plain values and unusable status shapes', () => {
+    expect(toCallTokenError('boom').message).toBe('No token')
+    expect(toCallTokenError(undefined).message).toBe('No token')
+    expect(toCallTokenError({ status: '429' }).message).toBe('No token')
+    expect(toCallTokenError({ context: { status: '429' } }).message).toBe('No token')
+    expect(toCallTokenError({ context: null }).message).toBe('No token')
+    expect(toCallTokenError({ status: 500 }).message).toBe('No token')
+  })
+
+  it('useActiveCall surfaces query errors', async () => {
+    mockResult.value = { data: null, error: { message: 'calls down' } }
+    const { result } = renderHook(() => useActiveCall('c1'), { wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect((result.current.error as Error).message).toBe('calls down')
+  })
+
+  it('useActiveCall respects the enabled flag but keeps the id', () => {
+    renderHook(() => useActiveCall('c1', false), { wrapper })
+    expect(requireSupabaseMock).not.toHaveBeenCalled()
+  })
+
+  it('useCallParticipants defaults null data to [] and surfaces errors', async () => {
+    mockResult.value = { data: null, error: null }
+    const first = renderHook(() => useCallParticipants('call-1'), { wrapper })
+    await waitFor(() => expect(first.result.current.data).toEqual([]))
+
+    queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    mockResult.value = { data: null, error: { message: 'participants down' } }
+    requireSupabaseMock.mockReturnValue(makeSupabaseClient(mockResult) as never)
+    const second = renderHook(() => useCallParticipants('call-1'), { wrapper })
+    await waitFor(() => expect(second.result.current.isError).toBe(true))
+  })
+
+  it('useCallParticipants stays disabled without a call or when turned off', () => {
+    renderHook(() => useCallParticipants(null), { wrapper })
+    renderHook(() => useCallParticipants('call-1', false), { wrapper })
+    expect(requireSupabaseMock).not.toHaveBeenCalled()
+  })
+
+  it('useStartCall rejects without a cluster', async () => {
+    const { result } = renderHook(() => useStartCall(null), { wrapper })
+    await expect(result.current.mutateAsync()).rejects.toThrow('No cluster')
+    expect(requireSupabaseMock).not.toHaveBeenCalled()
+  })
+
+  it('useStartCall surfaces RPC errors', async () => {
+    mockResult.value = { data: null, error: { message: 'start_failed' } }
+    const { result } = renderHook(() => useStartCall('c1'), { wrapper })
+    await expect(result.current.mutateAsync()).rejects.toMatchObject({ message: 'start_failed' })
+  })
+
+  it('useJoinCall skips cache refreshes without a cluster id', async () => {
+    mockResult.value = { data: 'call-1', error: null }
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useJoinCall(null), { wrapper })
+    await act(async () => {
+      await result.current.mutateAsync('call-1')
+    })
+    expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('useJoinCall surfaces RPC errors', async () => {
+    mockResult.value = { data: null, error: { message: 'not_member' } }
+    const { result } = renderHook(() => useJoinCall('c1'), { wrapper })
+    await expect(result.current.mutateAsync('call-1')).rejects.toMatchObject({ message: 'not_member' })
+  })
+
+  it('useRetakeCallSeat skips cache refreshes without a cluster id', async () => {
+    mockResult.value = { data: 'call-1', error: null }
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useRetakeCallSeat(null), { wrapper })
+    await act(async () => {
+      await result.current.mutateAsync({ callId: 'call-1', sessionSid: 'PA_1' })
+    })
+    expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('useLeaveCall skips cache refreshes without a cluster id and surfaces errors', async () => {
+    mockResult.value = { data: null, error: null }
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useLeaveCall(null), { wrapper })
+    await act(async () => {
+      await result.current.mutateAsync('call-1')
+    })
+    expect(spy).not.toHaveBeenCalled()
+
+    queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
+    mockResult.value = { data: null, error: { message: 'leave_failed' } }
+    requireSupabaseMock.mockReturnValue(makeSupabaseClient(mockResult) as never)
+    const failing = renderHook(() => useLeaveCall('c1'), { wrapper })
+    await expect(failing.result.current.mutateAsync('call-1')).rejects.toMatchObject({
+      message: 'leave_failed',
+    })
+  })
+
+  it('useCallToken requires both a token and a url', async () => {
+    mockResult.value = { data: { token: 'tok' }, error: null }
+    const { result } = renderHook(() => useCallToken('call-1'), { wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect((result.current.error as Error).message).toBe('No token')
+  })
+
+  it('useCallToken respects the enabled flag with a call id', () => {
+    renderHook(() => useCallToken('call-1', false), { wrapper })
+    expect(client.functions.invoke).not.toHaveBeenCalled()
+  })
+
+  it('useCallToken passes a non-429 function error through', async () => {
+    const failure = new Error('not_member')
+    mockResult.value = { data: null, error: failure as unknown }
+    const { result } = renderHook(() => useCallToken('call-1'), { wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect((result.current.error as Error).message).toBe('not_member')
+  })
+})

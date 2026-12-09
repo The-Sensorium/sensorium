@@ -13,4 +13,13 @@ describe('cn', () => {
   it('returns an empty string when nothing is truthy', () => {
     expect(cn(false, null, undefined)).toBe('')
   })
+
+  it('returns an empty string with no arguments', () => {
+    expect(cn()).toBe('')
+  })
+
+  it('keeps duplicates and whitespace-only strings', () => {
+    expect(cn('a', 'a')).toBe('a a')
+    expect(cn(' ', 'b')).toBe('  b')
+  })
 })

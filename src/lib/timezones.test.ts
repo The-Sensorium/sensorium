@@ -110,3 +110,54 @@ describe('timezones', () => {
     expect(isMemberDaytime(new Date('2026-06-01T12:00:00Z'), 'Not/AZone')).toBe(null)
   })
 })
+
+describe('timezones extra coverage', () => {
+  it('hands out a defensive copy of the zone list', () => {
+    const list = timeZoneList()
+    list.push('Not/AZone')
+    expect(list).toContain('Not/AZone')
+    expect(timeZoneList()).not.toContain('Not/AZone')
+  })
+
+  it('leaves two-digit hours unpadded and pads only single digits', () => {
+    expect(formatMemberTimePadded(new Date('2026-01-15T17:05:00Z'), 'UTC')).toBe('05:05 PM')
+    expect(formatMemberTimePadded(new Date('2026-01-15T12:05:00Z'), 'UTC')).toBe('12:05 PM')
+  })
+
+  it('reads midnight as hour zero', () => {
+    expect(getMemberHour(new Date('2026-06-01T00:00:00Z'), 'UTC')).toBe(0)
+    expect(getMemberHour(new Date('2026-06-01T23:00:00Z'), 'UTC')).toBe(23)
+  })
+
+  it('rejects invalid wall-clock pieces but keeps valid ones', () => {
+    expect(zonedTimeToISO('2026-13-05', '18:30', 'UTC')).toBeNull()
+    expect(zonedTimeToISO('2026-00-05', '18:30', 'UTC')).toBeNull()
+    expect(zonedTimeToISO('2026-10-05', '18:60', 'UTC')).toBeNull()
+    expect(zonedTimeToISO('2026-10-05', '18:30:15', 'UTC')).toBeNull()
+    expect(zonedTimeToISO('2026-10-05', '07:05', 'UTC')).toBe('2026-10-05T07:05:00.000Z')
+  })
+
+  it('normalizes a leap-day wall time', () => {
+    expect(zonedTimeToISO('2024-02-29', '12:00', 'UTC')).toBe('2024-02-29T12:00:00.000Z')
+    expect(zonedTimeToISO('2025-02-29', '12:00', 'UTC')).toBeNull()
+  })
+
+  it('renders date and time across the member-local midnight boundary', () => {
+    const iso = '2026-10-05T23:30:00.000Z'
+    expect(zonedDateInput(iso, 'Asia/Kolkata')).toBe('2026-10-06')
+    expect(zonedTimeInput(iso, 'Asia/Kolkata')).toBe('05:00')
+    expect(zonedDateInput(iso, 'America/New_York')).toBe('2026-10-05')
+    expect(zonedTimeInput(iso, 'America/New_York')).toBe('19:30')
+  })
+
+  it('returns null for unparseable instants and zones', () => {
+    expect(zonedDateInput('2026-10-05T13:00:00.000Z', 'Bogus/Zone')).toBeNull()
+    expect(zonedTimeInput('bogus', 'Asia/Kolkata')).toBeNull()
+    expect(formatSlotInZone('bogus', 'Asia/Kolkata')).toBeNull()
+    expect(formatSlotInZone('2026-10-05T13:00:00.000Z', 'Bogus/Zone')).toBeNull()
+  })
+
+  it('renders a slot label across a weekday boundary', () => {
+    expect(formatSlotInZone('2026-10-05T23:30:00.000Z', 'Asia/Kolkata')).toBe('Tuesday, Oct 6 at 5:00 AM')
+  })
+})

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { clusterPostsSeenKey, getPostsSeenAt, markPostsSeen, postsSeenKey, resolveSeenAt } from './posts-seen'
 
 const NOW = new Date('2026-05-01T12:00:00.000Z')
@@ -44,5 +44,53 @@ describe('markPostsSeen', () => {
     markPostsSeen('u1', 'c1', NOW)
     expect(window.localStorage.getItem(clusterPostsSeenKey('u1', 'c1'))).toBe(NOW.toISOString())
     expect(window.localStorage.getItem(postsSeenKey('u1'))).toBe(NOW.toISOString())
+  })
+})
+
+describe('posts-seen extra coverage', () => {
+  it('builds namespaced storage keys', () => {
+    expect(postsSeenKey('u1')).toBe('sensorium:posts-seen:u1')
+    expect(clusterPostsSeenKey('u1', 'c1')).toBe('sensorium:posts-seen:u1:c1')
+  })
+
+  it('rewrites an invalid cluster watermark after falling back to now', () => {
+    window.localStorage.setItem(clusterPostsSeenKey('u1', 'c1'), 'not-a-date')
+    expect(getPostsSeenAt('u1', 'c1', NOW)).toBe(NOW.toISOString())
+    expect(window.localStorage.getItem(clusterPostsSeenKey('u1', 'c1'))).toBe(NOW.toISOString())
+  })
+
+  it('ignores a future account-wide watermark and starts at now', () => {
+    window.localStorage.setItem(postsSeenKey('u1'), FUTURE)
+    expect(getPostsSeenAt('u1', 'c9', NOW)).toBe(NOW.toISOString())
+    expect(window.localStorage.getItem(clusterPostsSeenKey('u1', 'c9'))).toBe(NOW.toISOString())
+  })
+
+  it('keeps an existing valid cluster watermark without rewriting it', () => {
+    window.localStorage.setItem(clusterPostsSeenKey('u1', 'c1'), PAST)
+    expect(getPostsSeenAt('u1', 'c1', NOW)).toBe(PAST)
+    expect(window.localStorage.getItem(clusterPostsSeenKey('u1', 'c1'))).toBe(PAST)
+  })
+
+  it('survives storage reads that throw', () => {
+    const spy = vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => {
+      throw new Error('blocked')
+    })
+    try {
+      expect(getPostsSeenAt('u1', 'c1', NOW)).toBe(NOW.toISOString())
+    } finally {
+      spy.mockRestore()
+    }
+  })
+
+  it('survives storage writes that throw', () => {
+    const spy = vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('quota')
+    })
+    try {
+      expect(() => markPostsSeen('u1', 'c1', NOW)).not.toThrow()
+      expect(getPostsSeenAt('u1', 'c2', NOW)).toBe(NOW.toISOString())
+    } finally {
+      spy.mockRestore()
+    }
   })
 })

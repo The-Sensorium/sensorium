@@ -48,3 +48,56 @@ describe('parseLinks', () => {
     expect(parseLinks('')).toEqual([{ type: 'text', value: '' }])
   })
 })
+
+describe('parseLinks extra coverage', () => {
+  it('links plain http urls too', () => {
+    expect(parseLinks('http://example.com/x')).toEqual([
+      { type: 'link', value: 'http://example.com/x', href: 'http://example.com/x' },
+    ])
+  })
+
+  it('links adjacent urls with no text between them', () => {
+    expect(parseLinks('https://a.test https://b.test')).toEqual([
+      { type: 'link', value: 'https://a.test', href: 'https://a.test' },
+      { type: 'text', value: ' ' },
+      { type: 'link', value: 'https://b.test', href: 'https://b.test' },
+    ])
+  })
+
+  it('keeps punctuation that is inside the url and strips only the tail', () => {
+    expect(parseLinks('see https://example.com/a?x=1&y=2!')).toEqual([
+      { type: 'text', value: 'see ' },
+      { type: 'link', value: 'https://example.com/a?x=1&y=2', href: 'https://example.com/a?x=1&y=2' },
+      { type: 'text', value: '!' },
+    ])
+  })
+
+  it('strips a closing bracket in parentheses', () => {
+    expect(parseLinks('(https://example.com/a)')).toEqual([
+      { type: 'text', value: '(' },
+      { type: 'link', value: 'https://example.com/a', href: 'https://example.com/a' },
+      { type: 'text', value: ')' },
+    ])
+  })
+
+  it('strips trailing quotes', () => {
+    expect(parseLinks('"https://example.com/a"')).toEqual([
+      { type: 'text', value: '"' },
+      { type: 'link', value: 'https://example.com/a', href: 'https://example.com/a' },
+      { type: 'text', value: '"' },
+    ])
+  })
+
+  it('does not link ftp or other schemes', () => {
+    expect(parseLinks('ftp://example.com/a')).toEqual([
+      { type: 'text', value: 'ftp://example.com/a' },
+    ])
+  })
+
+  it('resets the global pattern between calls', () => {
+    const first = parseLinks('https://a.test then https://b.test')
+    const second = parseLinks('https://a.test then https://b.test')
+    expect(first).toEqual(second)
+    expect(second.filter((p) => p.type === 'link')).toHaveLength(2)
+  })
+})

@@ -200,3 +200,97 @@ describe('matchesEveryone', () => {
     expect(matchesEveryone('rio')).toBe(false)
   })
 })
+
+describe('parseMentions extra coverage', () => {
+  it('returns a single empty text part for empty content', () => {
+    expect(parseMentions('', members)).toEqual([{ type: 'text', value: '' }])
+  })
+
+  it('escapes regex metacharacters in display names', () => {
+    const special = [{ id: 'dot', display_name: 'A.B' }]
+    expect(parseMentions('hi @A.B!', special)).toEqual([
+      { type: 'text', value: 'hi' },
+      { type: 'mention', prefix: ' ', name: 'A.B', id: 'dot' },
+      { type: 'text', value: '!' },
+    ])
+  })
+
+  it('matches the longest display name first', () => {
+    const nested = [
+      { id: 'short', display_name: 'Diya' },
+      { id: 'long', display_name: 'Diya Mendez' },
+    ]
+    expect(parseMentions('@Diya Mendez', nested)).toEqual([
+      { type: 'mention', prefix: '', name: 'Diya Mendez', id: 'long' },
+    ])
+  })
+
+  it('parses multiple broadcast tokens', () => {
+    expect(parseMentions('Hi @everyone and @everyone!', members)).toEqual([
+      { type: 'text', value: 'Hi' },
+      { type: 'everyone', prefix: ' ', name: 'everyone' },
+      { type: 'text', value: ' and' },
+      { type: 'everyone', prefix: ' ', name: 'everyone' },
+      { type: 'text', value: '!' },
+    ])
+  })
+
+  it('treats punctuation as a word boundary after a broadcast', () => {
+    expect(parseMentions('@everyone, listen', members)).toEqual([
+      { type: 'everyone', prefix: '', name: 'everyone' },
+      { type: 'text', value: ', listen' },
+    ])
+  })
+})
+
+describe('parseMentionQuery extra coverage', () => {
+  it('returns the last token when several @ tokens precede the caret', () => {
+    expect(parseMentionQuery('@a @b', 5)).toEqual({ start: 3, end: 5, query: 'b' })
+  })
+
+  it('reads the token when the caret sits mid-word', () => {
+    expect(parseMentionQuery('hello @diy rest', 10)).toEqual({ start: 6, end: 10, query: 'diy' })
+  })
+
+  it('returns null once the token has a trailing space', () => {
+    expect(parseMentionQuery('hi @ ', 5)).toBeNull()
+  })
+
+  it('returns null for a caret past a completed mention with a space', () => {
+    expect(parseMentionQuery('@Casey is here', 12)).toBeNull()
+  })
+})
+
+describe('filterMentionCandidates extra coverage', () => {
+  it('trims whitespace queries and sorts alphabetically', () => {
+    expect(filterMentionCandidates('   ', members, 'u0').map((m) => m.id)).toEqual(['u2', 'u3', 'u1'])
+    expect(filterMentionCandidates('   ', members, 'u1').map((m) => m.id)).toEqual(['u2', 'u3'])
+  })
+
+  it('matches substrings case-insensitively', () => {
+    expect(filterMentionCandidates('MENDEZ', members, 'u0').map((m) => m.id)).toEqual(['u1'])
+  })
+
+  it('returns an empty list when nothing matches', () => {
+    expect(filterMentionCandidates('zzz', members, 'u0')).toEqual([])
+  })
+
+  it('orders equal-prefix names by locale', () => {
+    const result = filterMentionCandidates(
+      'al',
+      [
+        { id: 'long', display_name: 'Alma' },
+        { id: 'short', display_name: 'Al' },
+      ],
+      'u0',
+    )
+    expect(result.map((m) => m.id)).toEqual(['short', 'long'])
+  })
+})
+
+describe('matchesEveryone extra coverage', () => {
+  it('trims whitespace around the query', () => {
+    expect(matchesEveryone('  eve  ')).toBe(true)
+    expect(matchesEveryone('   ')).toBe(true)
+  })
+})

@@ -156,3 +156,115 @@ describe('signals', () => {
     })
   })
 })
+
+describe('signals extra coverage', () => {
+  beforeEach(() => {
+    queryClient = makeQueryClient()
+    mockResult = { data: [], error: null }
+    requireSupabaseMock.mockReset()
+    requireSupabaseMock.mockReturnValue(makeClient() as never)
+  })
+
+  it('useClusterSignals is disabled without a cluster and defaults null data to []', async () => {
+    const none = renderHook(() => useClusterSignals(null), { wrapper })
+    expect(none.result.current.fetchStatus).toBe('idle')
+
+    mockResult = { data: null, error: null }
+    const { result } = renderHook(() => useClusterSignals('c1'), { wrapper })
+    await waitFor(() => expect(result.current.data).toEqual([]))
+  })
+
+  it('useClusterSignals respects the enabled flag', () => {
+    const { result } = renderHook(() => useClusterSignals('c1', false), { wrapper })
+    expect(result.current.fetchStatus).toBe('idle')
+    expect(requireSupabaseMock).not.toHaveBeenCalled()
+  })
+
+  it('useSignalReplies with no signal id loads the whole cluster', async () => {
+    mockResult = { data: [{ id: 'r1', signal_id: 's1' }], error: null }
+    const { result } = renderHook(() => useSignalReplies('c1', null), { wrapper })
+    await waitFor(() => expect(result.current.data).toHaveLength(1))
+    const client = requireSupabaseMock.mock.results[0].value
+    expect(client.from).toHaveBeenCalledWith('signal_replies')
+    expect(client.from('signal_replies').eq).toHaveBeenCalledWith('cluster_id', 'c1')
+  })
+
+  it('useSignalReplies surfaces a single-signal error', async () => {
+    mockResult = { data: null, error: { message: 'replies down' } }
+    const { result } = renderHook(() => useSignalReplies('c1', 'sig1'), { wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect((result.current.error as Error).message).toBe('replies down')
+  })
+
+  it('useSignalReplies surfaces a cluster-wide error', async () => {
+    mockResult = { data: null, error: { message: 'all replies down' } }
+    const { result } = renderHook(() => useSignalReplies('c1', null), { wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+  })
+
+  it('useSignalReplyCounts surfaces errors and defaults null data to []', async () => {
+    mockResult = { data: null, error: { message: 'counts down' } }
+    const first = renderHook(() => useSignalReplyCounts('c1'), { wrapper })
+    await waitFor(() => expect(first.result.current.isError).toBe(true))
+    first.unmount()
+
+    queryClient = makeQueryClient()
+    requireSupabaseMock.mockReturnValue(makeClient() as never)
+    mockResult = { data: null, error: null }
+    const second = renderHook(() => useSignalReplyCounts('c1'), { wrapper })
+    await waitFor(() => expect(second.result.current.data).toEqual([]))
+  })
+
+  it('useRaiseSignal rejects without a cluster and surfaces RPC errors', async () => {
+    const none = renderHook(() => useRaiseSignal(null), { wrapper })
+    await expect(none.result.current.mutateAsync('hi')).rejects.toThrow('No cluster')
+
+    mockResult = { data: null, error: { message: 'signal_failed' } }
+    const failing = renderHook(() => useRaiseSignal('c1'), { wrapper })
+    await expect(failing.result.current.mutateAsync('hi')).rejects.toMatchObject({
+      message: 'signal_failed',
+    })
+  })
+
+  it('useReplySignal refreshes the detail, cluster-wide list, and counts', async () => {
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useReplySignal('c1', 'sig1'), { wrapper })
+    await result.current.mutateAsync('hello')
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['signal-replies', 'c1', 'sig1'] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['signal-replies', 'c1', 'all'] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['signal-reply-counts', 'c1'] })
+  })
+
+  it('useReplySignal surfaces an RPC error', async () => {
+    mockResult = { data: null, error: { message: 'reply_failed' } }
+    const { result } = renderHook(() => useReplySignal('c1', 'sig1'), { wrapper })
+    await expect(result.current.mutateAsync('hi')).rejects.toMatchObject({ message: 'reply_failed' })
+  })
+
+  it('useReplySignal skips refreshes without a cluster', async () => {
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const { result } = renderHook(() => useReplySignal(null, 'sig1'), { wrapper })
+    await result.current.mutateAsync('hi')
+    expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('useSetSignalStatus refreshes the cluster and skips it when null', async () => {
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+    const linked = renderHook(() => useSetSignalStatus('c1'), { wrapper })
+    await linked.result.current.mutateAsync({ signalId: 'sig1', status: 'in_progress' })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['cluster-signals', 'c1'] })
+
+    spy.mockClear()
+    const detached = renderHook(() => useSetSignalStatus(null), { wrapper })
+    await detached.result.current.mutateAsync({ signalId: 'sig1', status: 'resolved' })
+    expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('useSetSignalStatus surfaces an RPC error', async () => {
+    mockResult = { data: null, error: { message: 'status_failed' } }
+    const { result } = renderHook(() => useSetSignalStatus('c1'), { wrapper })
+    await expect(
+      result.current.mutateAsync({ signalId: 'sig1', status: 'resolved' }),
+    ).rejects.toMatchObject({ message: 'status_failed' })
+  })
+})

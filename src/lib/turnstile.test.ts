@@ -30,4 +30,9 @@ describe('turnstileSiteKey', () => {
     vi.stubEnv('VITE_TURNSTILE_SITE_KEY', 'site-key-123')
     expect(turnstileSiteKey()).toBe('site-key-123')
   })
+
+  it('trims tabs and newlines around the key', () => {
+    vi.stubEnv('VITE_TURNSTILE_SITE_KEY', '\n\t site-key-456 \t\n')
+    expect(turnstileSiteKey()).toBe('site-key-456')
+  })
 })
