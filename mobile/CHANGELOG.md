@@ -13,6 +13,7 @@ release) for the release ritual.
 
 ### Changed
 
+- Your sign-in is now stored encrypted, with its key kept in the phone's secure keychain. Once you are on a build signed with the new release key (see the uninstall note below), later updates keep you signed in.
 - Test builds shared through Firebase App Distribution are now signed with the app's own release key. Uninstall your current Sensorium test build once before installing the next one; Android will not install it over the old build. You will need to sign in again.
 - The call screen no longer has a chat. Use the cluster room's chat instead.
 - Content cards now use the same raised surface on every screen in both light and dark mode, so Settings, Home, Meetups, Votes and Queues no longer show cards that blend into the page. Cream stays the light page background, dark mode keeps its near-black cards, and cluster and mode cards keep their soft tonal color.
