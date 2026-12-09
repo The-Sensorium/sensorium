@@ -14,3 +14,24 @@ describe('dropEmailLinkEvents', () => {
     expect(dropEmailLinkEvents(home)).toBe(home)
   })
 })
+
+describe('dropEmailLinkEvents extra coverage', () => {
+  it('keeps a trailing-slash sibling path', () => {
+    const view = { type: 'pageview' as const, url: '/auth/confirm/' }
+    expect(dropEmailLinkEvents(view)).toBe(view)
+  })
+
+  it('drops the confirm path with a hash fragment', () => {
+    expect(dropEmailLinkEvents({ type: 'pageview', url: '/auth/confirm#token' })).toBeNull()
+  })
+
+  it('keeps an empty url (resolves to the origin root)', () => {
+    const view = { type: 'pageview' as const, url: '' }
+    expect(dropEmailLinkEvents(view)).toBe(view)
+  })
+
+  it('returns the event when the url cannot be parsed', () => {
+    const view = { type: 'pageview' as const, url: 'http://[' }
+    expect(dropEmailLinkEvents(view)).toBe(view)
+  })
+})

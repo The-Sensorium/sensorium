@@ -33,3 +33,30 @@ describe('resolveProfileData', () => {
     expect(isPermanentQueryError(new ProfileMissingError())).toBe(false)
   })
 })
+
+describe('profile-missing extra coverage', () => {
+  it('describes the error with a stable name and message', () => {
+    const error = new ProfileMissingError()
+    expect(error.name).toBe('ProfileMissingError')
+    expect(error.message).toBe('Profile not found')
+    expect(error).toBeInstanceOf(Error)
+  })
+
+  it('prefers a query error over any data', () => {
+    const failure = { message: 'rls' }
+    expect(() => resolveProfileData({ id: 'u1' }, failure)).toThrow(failure as unknown as Error)
+  })
+
+  it('accepts falsy but present rows', () => {
+    expect(resolveProfileData(0, null)).toBe(0)
+    expect(resolveProfileData('', null)).toBe('')
+    expect(resolveProfileData(false, null)).toBe(false)
+  })
+
+  it('rejects non-error lookalikes', () => {
+    expect(isProfileMissingError('ProfileMissingError')).toBe(false)
+    expect(isProfileMissingError({})).toBe(false)
+    expect(isProfileMissingError(undefined)).toBe(false)
+    expect(isProfileMissingError({ name: 'OtherError' })).toBe(false)
+  })
+})

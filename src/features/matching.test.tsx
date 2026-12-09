@@ -353,3 +353,164 @@ it('useQueueCount stays disabled without a queue key', () => {
     )
   })
 })
+
+describe('matching error and disabled paths', () => {
+  beforeEach(() => {
+    queryClient = makeQueryClient()
+    mockResult = initialMockResult()
+    requireSupabaseMock.mockReset()
+    requireSupabaseMock.mockReturnValue(makeSupabaseClient(mockResult) as never)
+    useAuthMock.mockReset()
+    useAuthMock.mockReturnValue({ state: 'signedIn', userId: 'u1', email: 'a@b.test' } as never)
+  })
+
+  it('useMyQueueStatus surfaces RPC errors and falls back to [] for null data', async () => {
+    mockResult.value = asError('status down')
+    const { result, unmount } = renderHook(() => useMyQueueStatus(), { wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+    expect((result.current.error as Error).message).toBe('status down')
+    unmount()
+
+    queryClient = makeQueryClient()
+    requireSupabaseMock.mockReturnValue(makeSupabaseClient(mockResult) as never)
+    mockResult.value = { data: null, error: null }
+    const second = renderHook(() => useMyQueueStatus(), { wrapper })
+    await waitFor(() => expect(second.result.current.data).toEqual([]))
+  })
+
+  it('useMyQueueStatus respects the enabled flag', () => {
+    const { result } = renderHook(() => useMyQueueStatus(false), { wrapper })
+    expect(result.current.fetchStatus).toBe('idle')
+    expect(requireSupabaseMock).not.toHaveBeenCalled()
+  })
+
+  it('useMyQueueKeys surfaces RPC errors', async () => {
+    mockResult.value = asError('keys down')
+    const { result } = renderHook(() => useMyQueueKeys(), { wrapper })
+    await waitFor(() => expect(result.current.isError).toBe(true))
+  })
+
+  it('useMyClusters surfaces RPC errors and handles null data', async () => {
+    mockResult.value = asError('clusters down')
+    const first = renderHook(() => useMyClusters(), { wrapper })
+    await waitFor(() => expect(first.result.current.isError).toBe(true))
+    first.unmount()
+
+    queryClient = makeQueryClient()
+    requireSupabaseMock.mockReturnValue(makeSupabaseClient(mockResult) as never)
+    mockResult.value = { data: null, error: null }
+    const second = renderHook(() => useMyClusters(), { wrapper })
+    await waitFor(() => expect(second.result.current.data).toEqual([]))
+  })
+
+  it('useClusterMembers errors, defaults null data, and stays disabled without a cluster', async () => {
+    mockResult.value = asError('members down')
+    const first = renderHook(() => useClusterMembers('c1'), { wrapper })
+    await waitFor(() => expect(first.result.current.isError).toBe(true))
+    first.unmount()
+
+    queryClient = makeQueryClient()
+    requireSupabaseMock.mockReturnValue(makeSupabaseClient(mockResult) as never)
+    mockResult.value = { data: null, error: null }
+    const second = renderHook(() => useClusterMembers('c1'), { wrapper })
+    await waitFor(() => expect(second.result.current.data).toEqual([]))
+
+    requireSupabaseMock.mockClear()
+    const off = renderHook(() => useClusterMembers('c1', false), { wrapper })
+    expect(off.result.current.fetchStatus).toBe('idle')
+    expect(requireSupabaseMock).not.toHaveBeenCalled()
+
+    const none = renderHook(() => useClusterMembers(null), { wrapper })
+    expect(none.result.current.fetchStatus).toBe('idle')
+  })
+
+  it('useQueueCount exposes errors and a zero count for null data', async () => {
+    mockResult.value = asError('count down')
+    const first = renderHook(() => useQueueCount('local', 'k1'), { wrapper })
+    await waitFor(() => expect(first.result.current.isError).toBe(true))
+    expect(first.result.current.count).toBeNull()
+    first.unmount()
+
+    queryClient = makeQueryClient()
+    requireSupabaseMock.mockReturnValue(makeSupabaseClient(mockResult) as never)
+    mockResult.value = { data: null, error: null }
+    const second = renderHook(() => useQueueCount('local', 'k1'), { wrapper })
+    await waitFor(() => expect(second.result.current.count).toBe(0))
+  })
+
+  it('useLatestClusterFormed surfaces errors and respects the enabled flag', async () => {
+    mockResult.value = asError('notifications down')
+    const first = renderHook(() => useLatestClusterFormed(), { wrapper })
+    await waitFor(() => expect(first.result.current.isError).toBe(true))
+    first.unmount()
+
+    requireSupabaseMock.mockClear()
+    const off = renderHook(() => useLatestClusterFormed(false), { wrapper })
+    expect(off.result.current.fetchStatus).toBe('idle')
+    expect(requireSupabaseMock).not.toHaveBeenCalled()
+  })
+
+  it('age-pref mutations pass undefined for null bounds', async () => {
+    const local = renderHook(() => useSetLocalAgePrefs(), { wrapper })
+    await local.result.current.mutateAsync({ min: null, max: null })
+    expect(requireSupabaseMock.mock.results[0].value.rpc).toHaveBeenCalledWith('set_local_age_prefs', {
+      p_min: undefined,
+      p_max: undefined,
+    })
+
+    const open = renderHook(() => useSetOpenMixAgePrefs(), { wrapper })
+    await open.result.current.mutateAsync({ min: 30, max: null })
+    expect(requireSupabaseMock.mock.results[0].value.rpc).toHaveBeenCalledWith(
+      'set_open_mix_age_prefs',
+      { p_min: 30, p_max: undefined },
+    )
+  })
+
+  it('set local area forwards a real country code', async () => {
+    const { result } = renderHook(() => useSetLocalArea(), { wrapper })
+    await result.current.mutateAsync({ area: 'lisbon', countryCode: 'PT' })
+    expect(requireSupabaseMock.mock.results[0].value.rpc).toHaveBeenCalledWith('set_local_area', {
+      p_area: 'lisbon',
+      p_country_code: 'PT',
+    })
+  })
+
+  it('mutations skip cache refreshes while signed out', async () => {
+    useAuthMock.mockReturnValue({ state: 'signedOut' } as never)
+    const spy = vi.spyOn(queryClient, 'invalidateQueries')
+
+    const join = renderHook(() => useJoinQueue(), { wrapper })
+    await join.result.current.mutateAsync({ mode: 'birth_date' })
+    const leave = renderHook(() => useLeaveQueue(), { wrapper })
+    await leave.result.current.mutateAsync('birth_date')
+    const prefs = renderHook(() => useSetLocalAgePrefs(), { wrapper })
+    await prefs.result.current.mutateAsync({ min: 25, max: 35 })
+
+    expect(spy).not.toHaveBeenCalled()
+  })
+
+  it('useCompatibleCount surfaces errors and defaults null data to zero', async () => {
+    mockResult.value = asError('compat down')
+    const first = renderHook(() => useCompatibleCount('local', 'k1', 25, 35), { wrapper })
+    await waitFor(() => expect(first.result.current.isError).toBe(true))
+    expect(first.result.current.count).toBeNull()
+    first.unmount()
+
+    queryClient = makeQueryClient()
+    requireSupabaseMock.mockReturnValue(makeSupabaseClient(mockResult) as never)
+    mockResult.value = { data: null, error: null }
+    const second = renderHook(() => useCompatibleCount('open_mix', 'k1', 25, 35), { wrapper })
+    await waitFor(() => expect(second.result.current.count).toBe(0))
+  })
+
+  it('formatAgePrefs treats a half-open range as Any age', () => {
+    expect(formatAgePrefs(null, 30)).toBe('Any age')
+    expect(formatAgePrefs(30, null)).toBe('Any age')
+    expect(formatAgePrefs(18, 98)).toBe('18 to 98 years')
+  })
+
+  it('useLocalMatchLine stays null until the count loads', () => {
+    const { result } = renderHook(() => useLocalMatchLine('local', 'k1', 25, 35), { wrapper })
+    expect(result.current).toBeNull()
+  })
+})

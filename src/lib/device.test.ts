@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { isMobileDevice } from './device'
 
 describe('isMobileDevice', () => {
@@ -22,5 +22,28 @@ describe('isMobileDevice', () => {
       ),
     ).toBe(false)
     expect(isMobileDevice('')).toBe(false)
+  })
+})
+
+describe('isMobileDevice extra coverage', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('detects tablets and legacy mobile browsers', () => {
+    expect(isMobileDevice('Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X)')).toBe(true)
+    expect(isMobileDevice('Opera/9.80 (J2ME/MIDP) Opera Mini/5.0')).toBe(true)
+    expect(isMobileDevice('BlackBerry9700/5.0.0.351 Profile/MIDP-2.1')).toBe(true)
+    expect(isMobileDevice('Mozilla/5.0 (webOS/1.4; U; en-US)')).toBe(true)
+  })
+
+  it('uses navigator.userAgent when no argument is passed', () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)' })
+    expect(isMobileDevice()).toBe(true)
+  })
+
+  it('treats a missing navigator as non-mobile', () => {
+    vi.stubGlobal('navigator', undefined)
+    expect(isMobileDevice()).toBe(false)
   })
 })

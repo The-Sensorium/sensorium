@@ -105,3 +105,97 @@ describe('ThemeProvider', () => {
     expect(document.documentElement.classList.contains('dark')).toBe(false)
   })
 })
+
+function SystemProbe() {
+  const { mode, resolved, setMode } = useTheme()
+  return (
+    <button type="button" onClick={() => setMode('system')}>
+      mode={mode} resolved={resolved}
+    </button>
+  )
+}
+
+describe('ThemeProvider extra coverage', () => {
+  beforeEach(() => {
+    installMatchMedia(false)
+  })
+
+  afterEach(() => {
+    localStorage.clear()
+    document.documentElement.classList.remove('dark')
+    document.documentElement.style.colorScheme = ''
+    vi.restoreAllMocks()
+  })
+
+  it('renders with the system preference already dark', () => {
+    installMatchMedia(true)
+    localStorage.setItem('sensorium:theme', 'system')
+    render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    )
+    expect(screen.getByRole('button')).toHaveTextContent('mode=system resolved=dark')
+    expect(document.documentElement.style.colorScheme).toBe('dark')
+  })
+
+  it('resolves the system mode from the live preference when chosen', async () => {
+    installMatchMedia(true)
+    const user = userEvent.setup()
+    localStorage.setItem('sensorium:theme', 'light')
+    render(
+      <ThemeProvider>
+        <SystemProbe />
+      </ThemeProvider>,
+    )
+    expect(screen.getByRole('button')).toHaveTextContent('mode=light resolved=light')
+    await user.click(screen.getByRole('button'))
+    expect(screen.getByRole('button')).toHaveTextContent('mode=system resolved=dark')
+    expect(localStorage.getItem('sensorium:theme')).toBe('system')
+  })
+
+  it('treats an unknown stored mode as system', () => {
+    localStorage.setItem('sensorium:theme', 'sepia')
+    render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    )
+    expect(screen.getByRole('button')).toHaveTextContent('mode=system resolved=light')
+  })
+
+  it('renders without matchMedia support', () => {
+    Object.defineProperty(window, 'matchMedia', { configurable: true, writable: true, value: undefined })
+    render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    )
+    expect(screen.getByRole('button')).toHaveTextContent('mode=system resolved=light')
+  })
+
+  it('ignores storage write failures', () => {
+    const spy = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('quota')
+    })
+    render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    )
+    expect(screen.getByRole('button')).toHaveTextContent('mode=system')
+    expect(spy).toHaveBeenCalled()
+  })
+
+  it('removes its matchMedia listener on unmount', () => {
+    installMatchMedia(false)
+    const { unmount } = render(
+      <ThemeProvider>
+        <Probe />
+      </ThemeProvider>,
+    )
+    expect(listeners.size).toBe(1)
+    unmount()
+    expect(listeners.size).toBe(0)
+  })
+})

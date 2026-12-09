@@ -1,4 +1,4 @@
-import { MEETUP_MAX_SLOTS, MEETUP_QUORUM, customRowToISO, defaultCustomStart, formatPillDate, formatSlot, formatSlotCompact24, formatSlotDay, formatSlotDot, formatSlotForMember, formatSlotShort, formatSlotShortDot, hasEnded, hasQuorum, hasStarted, isCustomSlotValid, isLive, metThisWeek, nextSevenMidnights, pluralize, previewSlotMembers, winningSlot, canJoinMeetup } from './meetup'
+import { MEETUP_CUSTOM_SLOT_MAX_AHEAD_MS, MEETUP_CUSTOM_SLOT_MIN_LEAD_MS, MEETUP_ENABLED, MEETUP_JOIN_LEAD_MS, MEETUP_MAX_SLOTS, MEETUP_PROPOSE_HIDE_MS, MEETUP_QUORUM, MEETUP_SLOT_LENGTH_MS, customRowToISO, defaultCustomStart, formatPillDate, formatSlot, formatSlotCompact24, formatSlotDay, formatSlotDot, formatSlotForMember, formatSlotShort, formatSlotShortDot, hasEnded, hasQuorum, hasStarted, isCustomSlotValid, isLive, metThisWeek, nextSevenMidnights, pluralize, previewSlotMembers, winningSlot, canJoinMeetup } from './meetup'
 import { describe, expect, it } from 'vitest'
 
 describe('meetup helpers', () => {
@@ -196,5 +196,115 @@ describe('meetup helpers', () => {
     expect(metThisWeek(null, twoDaysAgo, now)).toBe(true)
     expect(metThisWeek(null, null, now)).toBe(false)
     expect(metThisWeek('bogus', twoDaysAgo, now)).toBe(false)
+  })
+})
+
+describe('meetup extra coverage', () => {
+  it('exposes the timing constants the UI relies on', () => {
+    expect(MEETUP_ENABLED).toBe(true)
+    expect(MEETUP_JOIN_LEAD_MS).toBe(10 * 60_000)
+    expect(MEETUP_CUSTOM_SLOT_MIN_LEAD_MS).toBe(3 * 3600_000)
+    expect(MEETUP_CUSTOM_SLOT_MAX_AHEAD_MS).toBe(7 * 24 * 3600_000)
+    expect(MEETUP_SLOT_LENGTH_MS).toBe(3600_000)
+    expect(MEETUP_PROPOSE_HIDE_MS).toBe(7 * 24 * 3600_000)
+  })
+
+  it('returns null or a quorum winner from winningSlot', () => {
+    expect(winningSlot([])).toBeNull()
+    expect(
+      winningSlot([
+        { id: 'a', starts_at: '2026-10-11T19:00:00.000Z', ends_at: '2026-10-11T20:00:00.000Z', vote_count: 4 },
+        { id: 'b', starts_at: '2026-10-10T19:00:00.000Z', ends_at: '2026-10-10T20:00:00.000Z', vote_count: 2 },
+      ])?.id,
+    ).toBe('a')
+  })
+
+  it('breaks ties by id when votes and starts match', () => {
+    const slots = [
+      { id: 'z', starts_at: '2026-10-11T19:00:00.000Z', ends_at: '2026-10-11T20:00:00.000Z', vote_count: 3 },
+      { id: 'a', starts_at: '2026-10-11T19:00:00.000Z', ends_at: '2026-10-11T20:00:00.000Z', vote_count: 3 },
+    ]
+    expect(winningSlot(slots)?.id).toBe('a')
+  })
+
+  it('hasQuorum is false for an empty ballot and true at the boundary', () => {
+    expect(hasQuorum([])).toBe(false)
+    expect(hasQuorum([{ vote_count: MEETUP_QUORUM }])).toBe(true)
+  })
+
+  it('hasStarted treats the exact start instant as started', () => {
+    const start = '2026-10-11T19:00:00.000Z'
+    expect(hasStarted(start, new Date(start).getTime())).toBe(true)
+    expect(hasStarted(undefined)).toBe(false)
+    expect(hasStarted('')).toBe(false)
+  })
+
+  it('canJoinMeetup is inclusive at both ends of the window', () => {
+    const start = '2026-10-11T19:00:00.000Z'
+    const at = new Date(start).getTime()
+    expect(canJoinMeetup(start, at - MEETUP_JOIN_LEAD_MS)).toBe(true)
+    expect(canJoinMeetup(start, at - MEETUP_JOIN_LEAD_MS - 1)).toBe(false)
+    expect(canJoinMeetup(start, at + 2 * 3600_000)).toBe(true)
+    expect(canJoinMeetup(start, at + 2 * 3600_000 + 1)).toBe(false)
+    expect(canJoinMeetup('bogus')).toBe(false)
+  })
+
+  it('isLive is inclusive at start and end and rejects bad input', () => {
+    const start = '2026-10-11T19:00:00.000Z'
+    const end = '2026-10-11T20:00:00.000Z'
+    expect(isLive(start, end, new Date(start).getTime())).toBe(true)
+    expect(isLive(start, end, new Date(end).getTime())).toBe(true)
+    expect(isLive(start, 'bogus')).toBe(false)
+    expect(isLive(undefined, end)).toBe(false)
+  })
+
+  it('metThisWeek ignores future timestamps', () => {
+    const now = Date.now()
+    const tomorrow = new Date(now + 24 * 3600_000).toISOString()
+    expect(metThisWeek(tomorrow, null, now)).toBe(false)
+    expect(metThisWeek(undefined, null, now)).toBe(false)
+  })
+
+  it('customRowToISO rejects impossible times', () => {
+    expect(customRowToISO('2026-10-05', '99:99')).toBeNull()
+    expect(customRowToISO('not-a-day', '18:30')).toBeNull()
+  })
+
+  it('formatPillDate renders a supplied zone and optional year', () => {
+    const d = new Date('2026-10-04T02:00:00.000Z')
+    expect(formatPillDate(d, false, 'America/New_York')).toBe('Sat 3 Oct')
+    expect(formatPillDate(d, true, 'Asia/Tokyo')).toBe('Sun 4 Oct 2026')
+  })
+
+  it('formatSlotForMember returns the padded time and day period', () => {
+    const rendered = formatSlotForMember('2026-10-03T23:05:00.000Z', 'UTC')
+    expect(rendered).toEqual({ time: '11:05 PM', period: 'late' })
+    expect(formatSlotForMember('2026-10-03T23:05:00.000Z', '')).toBeNull()
+  })
+
+  it('formatSlotDay rejects a missing zone', () => {
+    expect(formatSlotDay('2026-10-04T01:00:00.000Z', undefined)).toBeNull()
+  })
+
+  it('previewSlotMembers treats invalid zones as zoneless and sorts by name', () => {
+    const previews = previewSlotMembers(
+      [
+        { id: 'b', display_name: 'Bea', avatar_url: null, timezone: 'Bogus/Zone' },
+        { id: 'a', display_name: 'Abe', avatar_url: null, timezone: null },
+      ],
+      '2026-10-04T01:00:00.000Z',
+    )
+    expect(previews.map((p) => p.id)).toEqual(['a', 'b'])
+    expect(previews.every((p) => p.time === null && p.day === null && p.period === null)).toBe(true)
+  })
+
+  it('previewSlotMembers nulls every render for an invalid instant', () => {
+    const previews = previewSlotMembers(
+      [{ id: 'a', display_name: 'Abe', avatar_url: null, timezone: 'UTC', extra: true }],
+      'bogus',
+    )
+    expect(previews[0].time).toBeNull()
+    expect(previews[0].period).toBeNull()
+    expect((previews[0] as { extra?: boolean }).extra).toBe(true)
   })
 })

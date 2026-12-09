@@ -225,3 +225,185 @@ describe('Composer', () => {
     expect(props.onCancelReply).toHaveBeenCalledTimes(1)
   })
 })
+
+vi.mock('./VoiceRecorder', () => ({
+  VoiceRecorder: ({
+    onSend,
+    onCancel,
+    onError,
+    sending,
+  }: {
+    onSend: (draft: {
+      blob: Blob
+      mime: string
+      ext: string
+      durationSec: number
+      waveform: number[]
+    }) => Promise<void>
+    onCancel: () => void
+    onError: (message: string | null) => void
+    sending: boolean
+  }) => (
+    <div data-testid="voice-recorder">
+      <span data-testid="voice-sending">{sending ? 'sending' : 'idle'}</span>
+      <button
+        type="button"
+        onClick={() =>
+          void onSend({
+            blob: new Blob(['voice'], { type: 'audio/mp4' }),
+            mime: 'audio/mp4',
+            ext: 'm4a',
+            durationSec: 3,
+            waveform: [0.5],
+          })
+        }
+      >
+        Send draft
+      </button>
+      <button type="button" onClick={onCancel}>
+        Cancel draft
+      </button>
+      <button type="button" onClick={() => onError('voice failed')}>
+        Fail draft
+      </button>
+    </div>
+  ),
+}))
+
+async function openVoiceRecorder() {
+  await userEvent.click(screen.getByRole('button', { name: 'Room actions' }))
+  await userEvent.click(screen.getByRole('menuitem', { name: 'Record Audio' }))
+}
+
+describe('Composer keyboard and errors', () => {
+  it('does not send on Shift+Enter', async () => {
+    const { props } = setup()
+    await userEvent.type(input(), 'line one')
+    await userEvent.keyboard('{Shift>}{Enter}{/Shift}')
+    expect(props.onSend).not.toHaveBeenCalled()
+    expect(input()).toHaveValue('line one\n')
+  })
+
+  it('renders the error banner passed in from the room', () => {
+    setup({ error: 'Could not send your message. Try again.' })
+    expect(screen.getByRole('alert')).toHaveTextContent('Could not send your message. Try again.')
+  })
+
+  it('disables send and shows the spinner while pending', () => {
+    setup({ pending: true })
+    fireEvent.change(input(), { target: { value: 'hello' } })
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeDisabled()
+  })
+
+  it('closes the room actions menu on Escape', async () => {
+    setup()
+    const trigger = screen.getByRole('button', { name: 'Room actions' })
+    await userEvent.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.keyboard('{Escape}')
+    expect(trigger).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('menu', { name: 'Room actions' })).not.toBeInTheDocument()
+  })
+
+  it('disables the room actions trigger while a signal is being raised', () => {
+    setup({ raisePending: true })
+    expect(screen.getByRole('button', { name: 'Room actions' })).toBeDisabled()
+  })
+})
+
+describe('Composer images', () => {
+  it('sends a supported image through onSendImage', async () => {
+    const { container, props } = setup()
+    const file = new File(['x'], 'photo.png', { type: 'image/png' })
+    fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [file] },
+    })
+    await waitFor(() => expect(props.onSendImage).toHaveBeenCalledWith(file))
+    expect(props.onError).toHaveBeenCalledWith(null)
+  })
+
+  it('rejects an image over 5 MB', async () => {
+    const { container, props } = setup()
+    const file = new File(['x'], 'huge.png', { type: 'image/png' })
+    Object.defineProperty(file, 'size', { value: 5 * 1024 * 1024 + 1 })
+    fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [file] },
+    })
+    await waitFor(() =>
+      expect(props.onError).toHaveBeenCalledWith('Images must be 5 MB or smaller.'),
+    )
+    expect(props.onSendImage).not.toHaveBeenCalled()
+  })
+
+  it('reports an image upload failure with the underlying message', async () => {
+    const onSendImage = vi.fn().mockRejectedValue(new Error('disk full'))
+    const { container, props } = setup({ onSendImage })
+    fireEvent.change(container.querySelector('input[type="file"]') as HTMLInputElement, {
+      target: { files: [new File(['x'], 'photo.jpg', { type: 'image/jpeg' })] },
+    })
+    await waitFor(() => expect(props.onError).toHaveBeenCalledWith('disk full'))
+  })
+
+  it('opens the GIF picker from the room actions menu', async () => {
+    setup()
+    await userEvent.click(screen.getByRole('button', { name: 'Room actions' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Send a GIF' }))
+    expect(screen.getByRole('searchbox', { name: 'Search GIFs' })).toBeInTheDocument()
+    expect(screen.getByText('No trending GIFs available.')).toBeInTheDocument()
+  })
+})
+
+describe('Composer voice notes', () => {
+  it('opens the recorder and hides the text input row', async () => {
+    setup()
+    await openVoiceRecorder()
+    expect(screen.getByTestId('voice-recorder')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Send message' })).not.toBeInTheDocument()
+  })
+
+  it('sends the recorded draft and closes the recorder', async () => {
+    const { props } = setup()
+    await openVoiceRecorder()
+    await userEvent.click(screen.getByRole('button', { name: 'Send draft' }))
+
+    await waitFor(() => expect(props.onSendVoice).toHaveBeenCalledTimes(1))
+    expect(props.onSendVoice.mock.calls[0][0]).toEqual(
+      expect.objectContaining({ mime: 'audio/mp4', ext: 'm4a', durationSec: 3 }),
+    )
+    await waitFor(() => expect(screen.queryByTestId('voice-recorder')).not.toBeInTheDocument())
+  })
+
+  it('keeps the recorder open and reports a failed voice send', async () => {
+    const onSendVoice = vi.fn().mockRejectedValue(new Error('voice failed'))
+    const { props } = setup({ onSendVoice })
+    await openVoiceRecorder()
+    await userEvent.click(screen.getByRole('button', { name: 'Send draft' }))
+
+    await waitFor(() => expect(props.onError).toHaveBeenCalledWith('voice failed'))
+    expect(screen.getByTestId('voice-recorder')).toBeInTheDocument()
+    expect(screen.getByTestId('voice-sending')).toHaveTextContent('idle')
+  })
+
+  it('cancels recording back to the text composer', async () => {
+    setup()
+    await openVoiceRecorder()
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel draft' }))
+    expect(screen.queryByTestId('voice-recorder')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Send message' })).toBeInTheDocument()
+  })
+
+  it('disables Record Audio while a send is pending', async () => {
+    setup({ pending: true })
+    await userEvent.click(screen.getByRole('button', { name: 'Room actions' }))
+    expect(screen.getByRole('menuitem', { name: 'Record Audio' })).toBeDisabled()
+  })
+
+  it('forwards recorder errors and can return to the composer', async () => {
+    const { props } = setup()
+    await openVoiceRecorder()
+    await userEvent.click(screen.getByRole('button', { name: 'Fail draft' }))
+    expect(props.onError).toHaveBeenCalledWith('voice failed')
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel draft' }))
+    expect(screen.queryByTestId('voice-recorder')).not.toBeInTheDocument()
+  })
+})

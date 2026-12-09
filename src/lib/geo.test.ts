@@ -240,3 +240,98 @@ describe('reverseGeocode with a configured endpoint', () => {
     vi.unstubAllEnvs()
   })
 })
+
+describe('geo extra coverage', () => {
+  const defaultFetch = vi.fn()
+
+  beforeEach(() => {
+    defaultFetch.mockReset()
+    vi.stubGlobal('fetch', defaultFetch)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
+
+  it('falls back to coordinates when BigDataCloud responds non-ok', async () => {
+    defaultFetch.mockResolvedValue({ ok: false } as Response)
+    await expect(reverseGeocode({ lat: 10.5, lng: -20.25 })).resolves.toEqual({
+      slug: '10-50-20-25',
+      label: '10.50, -20.25',
+      countryCode: null,
+    })
+  })
+
+  it('prefers the BigDataCloud principal subdivision and country name', async () => {
+    defaultFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ principalSubdivision: 'Algarve' }),
+    } as Response)
+    await expect(reverseGeocode({ lat: 1, lng: 2 })).resolves.toMatchObject({
+      label: 'Algarve',
+      slug: 'algarve',
+    })
+
+    defaultFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ countryName: 'Portugal' }),
+    } as Response)
+    await expect(reverseGeocode({ lat: 1, lng: 2 })).resolves.toMatchObject({
+      label: 'Portugal',
+      slug: 'portugal',
+    })
+  })
+
+  it('accepts the country_code alias and trims/cases it', async () => {
+    defaultFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ city: 'Porto', country_code: ' pt ' }),
+    } as Response)
+    await expect(reverseGeocode({ lat: 1, lng: 2 })).resolves.toMatchObject({ countryCode: 'PT' })
+  })
+
+  it('rejects non-string or malformed country codes', async () => {
+    defaultFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ city: 'X', countryCode: 3 }),
+    } as Response)
+    await expect(reverseGeocode({ lat: 1, lng: 2 })).resolves.toMatchObject({ countryCode: null })
+
+    defaultFetch.mockResolvedValue({
+      ok: true,
+      json: async () => ({ city: 'X', countryIso: 'p' }),
+    } as Response)
+    await expect(reverseGeocode({ lat: 1, lng: 2 })).resolves.toMatchObject({ countryCode: null })
+  })
+
+  it('rejects with a fallback message for an unknown geolocation code without retrying', async () => {
+    const getCurrentPositionMock = vi.fn(
+      (_cb: PositionCallback, err: PositionErrorCallback) => err({ code: 0 } as GeolocationPositionError),
+    )
+    vi.stubGlobal('navigator', { geolocation: { getCurrentPosition: getCurrentPositionMock } })
+    await expect(getCurrentPosition()).rejects.toThrow('Unable to determine your location.')
+    expect(getCurrentPositionMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('falls through when the configured endpoint returns non-ok', async () => {
+    vi.resetModules()
+    vi.stubEnv('VITE_GEOCODING_ENDPOINT', 'https://geo.example.test')
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({ ok: false } as Response)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ city: 'Braga', country_code: 'pt' }),
+      } as Response)
+    vi.stubGlobal('fetch', fetchMock)
+    const { reverseGeocode } = await import('./geo')
+    await expect(reverseGeocode({ lat: 3, lng: 4 })).resolves.toEqual({
+      slug: 'braga',
+      label: 'Braga',
+      countryCode: 'PT',
+    })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+})
