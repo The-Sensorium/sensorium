@@ -34,9 +34,9 @@ export const ENCRYPTED_PREFIX = 'enc:'
  * values are size-limited, so one random AES-256 key lives in SecureStore and
  * the session is stored encrypted (AES-GCM) in the regular key-value store.
  *
- * Sessions written in plaintext by earlier builds are migrated on first read:
- * encrypted under the new key, then the plaintext copy is deleted, so testers
- * stay signed in.
+ * Sessions written in plaintext by earlier builds are never read: the
+ * plaintext copy is deleted on every access, so updating signs the user out
+ * once.
  */
 export function createEncryptedSessionStorage({
   store,
@@ -76,30 +76,18 @@ export function createEncryptedSessionStorage({
   }
 
   async function getItem(key: string) {
+    store.removeItem(key)
     const sealed = store.getItem(ENCRYPTED_PREFIX + key)
-    if (sealed != null) {
-      const encryptionKey = await loadKey()
-      try {
-        const value = await cipher.decrypt(sealed, encryptionKey)
-        store.removeItem(key)
-        return value
-      } catch {
-        // Wrong key (keychain reset, restored backup) or corrupt data: the
-        // value can never be read again, so treat it as signed out. A leftover
-        // plaintext copy may belong to another account, so drop it as well.
-        await removeItem(key)
-        return null
-      }
-    }
-
-    const legacy = store.getItem(key)
-    if (legacy == null) return null
+    if (sealed == null) return null
+    const encryptionKey = await loadKey()
     try {
-      await setItem(key, legacy)
+      return await cipher.decrypt(sealed, encryptionKey)
     } catch {
-      // Keep the plaintext copy so the user stays signed in; the next read retries.
+      // Wrong key (keychain reset, restored backup) or corrupt data: the
+      // value can never be read again, so treat it as signed out.
+      store.removeItem(ENCRYPTED_PREFIX + key)
+      return null
     }
-    return legacy
   }
 
   return { getItem, setItem, removeItem }

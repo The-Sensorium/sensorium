@@ -89,28 +89,14 @@ describe('createEncryptedSessionStorage', () => {
     expect(store.data.get(ENCRYPTED_PREFIX + SESSION)?.startsWith('stored-key|')).toBe(true)
   })
 
-  it('migrates a plaintext session from earlier builds', async () => {
+  it('deletes a plaintext session from earlier builds without reading it', async () => {
     store.setItem(SESSION, '{"access_token":"legacy"}')
     const storage = createEncryptedSessionStorage({ store, vault, cipher })
 
-    await expect(storage.getItem(SESSION)).resolves.toBe('{"access_token":"legacy"}')
+    await expect(storage.getItem(SESSION)).resolves.toBeNull()
 
-    expect(store.data.has(SESSION)).toBe(false)
-    expect(store.data.has(ENCRYPTED_PREFIX + SESSION)).toBe(true)
-    await expect(storage.getItem(SESSION)).resolves.toBe('{"access_token":"legacy"}')
-  })
-
-  it('keeps the plaintext session when migration cannot encrypt', async () => {
-    store.setItem(SESSION, 'legacy')
-    vault.get.mockRejectedValueOnce(new Error('keychain locked'))
-    const storage = createEncryptedSessionStorage({ store, vault, cipher })
-
-    await expect(storage.getItem(SESSION)).resolves.toBe('legacy')
-    expect(store.data.get(SESSION)).toBe('legacy')
-    expect(vault.set).not.toHaveBeenCalled()
-
-    await expect(storage.getItem(SESSION)).resolves.toBe('legacy')
-    expect(store.data.has(SESSION)).toBe(false)
+    expect(store.data.size).toBe(0)
+    expect(vault.get).not.toHaveBeenCalled()
   })
 
   it('never replaces the key when the vault read fails', async () => {
@@ -137,18 +123,6 @@ describe('createEncryptedSessionStorage', () => {
     store.setItem(SESSION, 'legacy')
     const storage = createEncryptedSessionStorage({ store, vault, cipher })
 
-    await storage.setItem(SESSION, 'refreshed')
-
-    expect(store.data.has(SESSION)).toBe(false)
-    await expect(storage.getItem(SESSION)).resolves.toBe('refreshed')
-  })
-
-  it('deletes the plaintext left by a failed migration once a refresh writes', async () => {
-    store.setItem(SESSION, 'legacy')
-    vault.get.mockRejectedValueOnce(new Error('keychain locked'))
-    const storage = createEncryptedSessionStorage({ store, vault, cipher })
-
-    await expect(storage.getItem(SESSION)).resolves.toBe('legacy')
     await storage.setItem(SESSION, 'refreshed')
 
     expect(store.data.has(SESSION)).toBe(false)

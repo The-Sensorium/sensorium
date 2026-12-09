@@ -135,14 +135,12 @@ for building an installable APK without EAS.
   following Supabase's Expo SecureStore pattern): a random AES-256 key lives
   in `expo-secure-store` (keychain, `AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY`), and
   the AES-GCM sealed session lives in `expo-sqlite/localStorage` under an
-  `enc:` key. The encrypted copy is authoritative: a plaintext session from
-  an earlier build is encrypted and deleted on first read, and any plaintext
-  left over (for example when the keychain was locked during migration) is
-  deleted on the next write or successful read. A session that cannot be
-  decrypted (keychain reset, restored backup) is dropped together with any
-  plaintext copy, which signs the user out. Deleting a SQLite row does not
-  securely erase it: old plaintext bytes can remain in free pages, the WAL,
-  or an iOS device backup taken before the migration. Non-secret flags
+  `enc:` key. A plaintext session from an earlier build is never read: it
+  is deleted on every access, so updating signs the user out once. A session
+  that cannot be decrypted (keychain reset, restored backup) is dropped,
+  which signs the user out. Deleting a SQLite row does not securely erase
+  it: old plaintext bytes can remain in free pages, the WAL, or an iOS device
+  backup taken before the update. Non-secret flags
   (signup email, theme choice, intro dismissals, last push token) stay in
   AsyncStorage.
 - Email/password and resend flows carry a Turnstile `captchaToken` when the project enforces bot protection: the app opens a `CaptchaSheet` WebView on the web `/auth/mobile-challenge` page (`EXPO_PUBLIC_WEB_URL`) and submits the posted token. Empty URL means verification is skipped (local dev only); release builds fail closed with an explicit error.
