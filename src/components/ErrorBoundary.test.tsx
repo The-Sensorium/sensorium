@@ -2,6 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { ErrorBoundary } from './ErrorBoundary'
 
+const { captureException } = vi.hoisted(() => ({ captureException: vi.fn() }))
+
+vi.mock('@sentry/react', () => ({ captureException }))
+
 let shouldThrow = false
 
 function Bomb() {
@@ -13,6 +17,7 @@ let errorSpy: ReturnType<typeof vi.spyOn>
 
 beforeEach(() => {
   shouldThrow = false
+  captureException.mockClear()
   errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -47,6 +52,12 @@ describe('ErrorBoundary', () => {
       'Sensorium error boundary caught an error.',
       expect.objectContaining({ message: 'boom' }),
       expect.anything(),
+    )
+    expect(captureException).toHaveBeenCalledWith(
+      expect.objectContaining({ message: 'boom' }),
+      expect.objectContaining({
+        contexts: { react: { componentStack: expect.anything() } },
+      }),
     )
   })
 
