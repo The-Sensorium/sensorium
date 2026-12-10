@@ -52,6 +52,25 @@ describe('prepareImage', () => {
     await expect(prepareImage(file)).resolves.toBe(file)
   })
 
+  it('strips EXIF from an image that skips the resize', async () => {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 200, height: 100, close: vi.fn() }),
+    )
+    const input = new Uint8Array([
+      0xff, 0xd8, // SOI
+      0xff, 0xe1, 0x00, 0x06, 0x45, 0x78, 0x69, 0x66, // APP1 EXIF
+      0xff, 0xda, 0x01, 0x02, // SOS + data
+      0xff, 0xd9, // EOI
+    ])
+    const file = new File([input], 'photo.jpg', { type: 'image/jpeg' })
+    const result = await prepareImage(file)
+
+    expect(result).not.toBe(file)
+    const out = new Uint8Array(await result.arrayBuffer())
+    expect([out[2], out[3]]).toEqual([0xff, 0xda])
+  })
+
   it('downscales large images and re-encodes to WebP', async () => {
     const close = vi.fn()
     vi.stubGlobal(
@@ -196,6 +215,26 @@ describe('prepareAvatarVariants', () => {
     )
     const file = makeFile('photo.jpg', 'image/jpeg')
     await expect(prepareAvatarVariants(file)).resolves.toEqual({ full: file, thumb: file })
+  })
+
+  it('strips EXIF from small avatar variants that skip the resize', async () => {
+    vi.stubGlobal(
+      'createImageBitmap',
+      vi.fn().mockResolvedValue({ width: 200, height: 100, close: vi.fn() }),
+    )
+    const input = new Uint8Array([
+      0xff, 0xd8,
+      0xff, 0xe1, 0x00, 0x06, 0x45, 0x78, 0x69, 0x66,
+      0xff, 0xda, 0x01, 0x02,
+      0xff, 0xd9,
+    ])
+    const file = new File([input], 'photo.jpg', { type: 'image/jpeg' })
+    const { full, thumb } = await prepareAvatarVariants(file)
+
+    expect(full).toBe(thumb)
+    expect(full).not.toBe(file)
+    const out = new Uint8Array(await full.arrayBuffer())
+    expect([out[2], out[3]]).toEqual([0xff, 0xda])
   })
 
   it('keeps the original as full and emits only a 256px thumb for mid-size photos', async () => {

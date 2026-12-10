@@ -2,6 +2,7 @@ import { manipulateAsync, SaveFormat } from 'expo-image-manipulator'
 import { File as ExpoFile } from 'expo-file-system'
 import { cacheDirectory, copyAsync } from 'expo-file-system/legacy'
 import { requireSupabase } from './supabase'
+import { stripImageMetadata } from './image-metadata'
 
 /** Longest edge for the fullscreen avatar variant shown in AvatarViewer. */
 export const AVATAR_FULL_MAX_DIMENSION = 1024
@@ -178,7 +179,13 @@ export async function readImageBytes(uri: string): Promise<ArrayBuffer> {
     if (buffer.byteLength > MAX_UPLOAD_BYTES) {
       throw new Error('That image is too large. Please choose a smaller photo.')
     }
-    return buffer
+    // Strip EXIF/XMP before the bytes leave the device. Every image upload goes
+    // through readImageBytes, so resize-skipping files (GIFs, small originals)
+    // are covered as well as the manipulateAsync output.
+    const bytes = new Uint8Array(buffer)
+    const stripped = stripImageMetadata(bytes)
+    if (stripped === bytes) return buffer
+    return stripped.buffer as ArrayBuffer
   } finally {
     if (timer !== undefined) clearTimeout(timer)
   }

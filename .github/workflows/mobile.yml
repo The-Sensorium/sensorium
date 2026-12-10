@@ -46,6 +46,9 @@ jobs:
       - name: Lint
         run: npx oxlint
 
+      - name: Unit tests
+        run: npm test
+
       - name: Expo doctor
         run: npx expo-doctor
 

@@ -9,6 +9,7 @@ import { useMyQueueStatus, useMyClusters, type MyCluster } from '../features/mat
 import { isPendingCreated } from '../features/created-clusters'
 import { useUnreadChatCounts } from '../features/notifications'
 import { ClusterCard } from '../components/ClusterCard'
+import { QueryErrorState } from '../components/QueryErrorState'
 
 export function ClustersPage() {
   useDocumentTitle('Clusters')
@@ -46,6 +47,11 @@ export function ClustersPage() {
           <div className="flex items-center gap-2 text-sm text-on-surface-variant">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…
           </div>
+        ) : clusters.isError && !clusters.data ? (
+          <QueryErrorState
+            message="Couldn’t load your clusters. Check your connection and try again."
+            onRetry={() => void clusters.refetch()}
+          />
         ) : (clusters.data ?? []).length === 0 ? (
           <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container/40 p-10 text-center">
             <Users className="mx-auto h-6 w-6 text-on-surface-variant" strokeWidth={1.5} aria-hidden />

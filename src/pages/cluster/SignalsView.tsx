@@ -10,6 +10,7 @@ import { useAuth } from '../../app/auth-context'
 import { Avatar } from '../../components/Avatar'
 import { Modal } from '../../components/Modal'
 import { MutedHideBar, MutedPlaceholder } from '../../components/MutedPlaceholder'
+import { QueryErrorState } from '../../components/QueryErrorState'
 import { isMutedAuthor, mutedIds, toggleRevealedId, useMyMutes } from '../../features/moderation'
 
 const statusMeta: Record<SignalStatus, { label: string; className: string }> = {
@@ -97,6 +98,11 @@ export function SignalsView() {
         <div className="flex items-center gap-2 text-sm text-on-surface-variant">
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading signals…
         </div>
+      ) : signals.isError && !signals.data ? (
+        <QueryErrorState
+          message="Couldn’t load signals. Check your connection and try again."
+          onRetry={() => void signals.refetch()}
+        />
       ) : (
         <>
           {active.length === 0 && resolved.length === 0 ? (
