@@ -133,6 +133,10 @@ Android builds with push enabled require `mobile/google-services.json`; iOS buil
 | `VITE_KLIPY_ENDPOINT` | no | KLIPY API base URL (defaults to `https://api.klipy.com/api/v1`) |
 | `VITE_GEOCODING_ENDPOINT` | no | Geocoding endpoint override used by Local mode |
 | `VITE_TURNSTILE_SITE_KEY` | no | Cloudflare Turnstile site key for auth bot protection; empty means the widget is hidden (local dev only) |
+| `VITE_SENTRY_DSN` | no | Sentry DSN for web error reporting; empty disables reporting |
+| `VITE_SENTRY_ENVIRONMENT` | no | Sentry environment label (`staging`, `production`); defaults to the Vite mode |
+
+Source-map upload runs only when `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` are set at build time. Without them the build still succeeds, but stack traces stay minified.
 
 Only the anon key is used in the browser. All privileged operations run through Postgres RPC functions guarded by Row Level Security. See [`docs/TECHNICAL.md`](docs/TECHNICAL.md#security) for how the environments, deployments, and CI secrets fit together.
 

@@ -3,16 +3,39 @@ import { defineConfig } from 'vite'
 import { fileURLToPath, URL } from 'node:url'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { sentryVitePlugin } from '@sentry/vite-plugin'
+
+const sentryUploadConfigured = Boolean(
+  process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT,
+)
 
 // https://vite.dev/config/
-export default defineConfig({
-  plugins: [react(), tailwindcss()],
+export default defineConfig(({ command }) => ({
+  plugins: [
+    react(),
+    tailwindcss(),
+    ...(command === 'build' && sentryUploadConfigured
+      ? [
+          sentryVitePlugin({
+            org: process.env.SENTRY_ORG,
+            project: process.env.SENTRY_PROJECT,
+            authToken: process.env.SENTRY_AUTH_TOKEN,
+            telemetry: false,
+            sourcemaps: { filesToDeleteAfterUpload: ['./dist/**/*.map'] },
+            errorHandler: (error) => {
+              console.warn('Sentry source map upload failed:', error.message)
+            },
+          }),
+        ]
+      : []),
+  ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
   build: {
+    sourcemap: command === 'build' && sentryUploadConfigured ? 'hidden' : false,
     rolldownOptions: {
       output: {
         manualChunks(id) {
@@ -59,4 +82,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

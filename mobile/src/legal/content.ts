@@ -166,7 +166,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
             'Device and connection data: IP address, device model and operating system, app version, language, and sign-in times.',
             'Push notification tokens issued by Expo and Firebase Cloud Messaging, linked to your account so Sensorium can deliver notifications.',
             'Usage and security records: which screens and features you use, session and authentication events, and bot-protection results from Cloudflare Turnstile.',
-            'Crash and error diagnostics: when the app crashes or hits an unexpected error, it sends a report to Sentry with the error message, stack trace, device model, operating system version, app version, and environment. Google Play and Apple also report crashes from their app stores. Sensorium does not attach your name or email, and removes emails, tokens, and other credentials before a report is sent.',
+            'Crash and error diagnostics: when the mobile app or website hits an unexpected error, it sends a report to Sentry with the error message, stack trace, device or browser details, app version, and environment. Google Play and Apple also report crashes from their app stores. Sensorium does not attach your name or email, and removes emails, tokens, and other credentials before a report is sent.',
           ],
         },
         {
@@ -334,8 +334,8 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
             ],
             [
               'Sentry (Functional Software, Inc.)',
-              'Error and crash reporting for the mobile app',
-              'Error message and stack trace, device model, operating system, app version, environment',
+              'Error and crash reporting for the mobile and web apps',
+              'Error message and stack trace, device or browser details, app version, environment',
               'European Union (Germany). DPA; SCCs',
             ],
             [
@@ -468,7 +468,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
           kind: 'bullets',
           items: [
             'The app: no third-party analytics or advertising SDKs are embedded. Error and crash reporting uses Sentry, and the app stores also report crashes, as described in sections 2 and 3.',
-            'The website: the only analytics Sensorium runs is Vercel Analytics on the sign-in verification page. It is cookieless and reports aggregate page views and device categories, not individual profiles.',
+            'The website: error reporting uses Sentry, as described in sections 2 and 3. The only analytics Sensorium runs is Vercel Analytics on the sign-in verification page. It is cookieless and reports aggregate page views and device categories, not individual profiles.',
             'Strictly necessary storage: the web app stores your session so you stay signed in. This is required to provide the service and is not used for tracking.',
           ],
         },
