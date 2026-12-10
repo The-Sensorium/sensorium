@@ -43,6 +43,10 @@ export function initSentry() {
     tracesSampleRate: 0,
     maxBreadcrumbs: 50,
     attachStacktrace: true,
+    ignoreErrors: [
+      'ResizeObserver loop limit exceeded',
+      'ResizeObserver loop completed with undelivered notifications.',
+    ],
     initialScope: { tags: { app: 'sensorium-web' } },
     beforeSend: (event) => scrubEvent(event),
     beforeBreadcrumb: (breadcrumb) => scrubBreadcrumb(breadcrumb),

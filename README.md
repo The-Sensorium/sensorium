@@ -136,7 +136,7 @@ Android builds with push enabled require `mobile/google-services.json`; iOS buil
 | `VITE_SENTRY_DSN` | no | Sentry DSN for web error reporting; empty disables reporting |
 | `VITE_SENTRY_ENVIRONMENT` | no | Sentry environment label (`staging`, `production`); defaults to the Vite mode |
 
-Source-map upload runs only when `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` are set at build time. Without them the build still succeeds, but stack traces stay minified.
+Source-map upload runs only when `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` are set at build time (Vercel env vars, or exported in the shell for a local build). Without them the build still succeeds, but stack traces stay minified.
 
 Only the anon key is used in the browser. All privileged operations run through Postgres RPC functions guarded by Row Level Security. See [`docs/TECHNICAL.md`](docs/TECHNICAL.md#security) for how the environments, deployments, and CI secrets fit together.
 

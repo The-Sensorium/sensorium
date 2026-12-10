@@ -373,7 +373,7 @@ Security lives in the database, not in the client. The browser holds only the pu
 | `VITE_SENTRY_DSN` | no | Sentry DSN for web error reporting; empty disables reporting |
 | `VITE_SENTRY_ENVIRONMENT` | no | Sentry environment label (`development`, `staging`, `production`); defaults to the Vite mode |
 
-Source-map upload runs only when `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` are present at build time. Without them the build still succeeds, but stack traces stay minified. Error reporting collects no user identity, cookies, headers, request bodies, or URL query parameters, and `src/lib/sentry-scrub.ts` removes emails, tokens, and cookies before an event leaves the browser.
+Source-map upload runs only when `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` are present at build time (set them in Vercel for Preview and Production, or export them in the shell for a local build). Without them the build still succeeds, but stack traces stay minified. Error reporting collects no user identity, cookies, headers, request bodies, or URL query parameters, and `src/lib/sentry-scrub.ts` removes emails, tokens, and cookies before an event leaves the browser.
 
 The mobile app uses the `EXPO_PUBLIC_` equivalents (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_KLIPY_APP_KEY`, `EXPO_PUBLIC_KLIPY_ENDPOINT`, `EXPO_PUBLIC_GEOCODING_ENDPOINT`) plus `EXPO_PUBLIC_WEB_URL` (web origin hosting `/auth/mobile-challenge`; required on device builds, empty only for local dev); see [`../mobile/README.md`](../mobile/README.md).
 
