@@ -47,6 +47,8 @@ describe('vercel.json CSP', () => {
         'wss://*.livekit.run',
         'https://api.klipy.com',
         'https://api.bigdatacloud.net',
+        'https://*.ingest.sentry.io',
+        'https://*.ingest.de.sentry.io',
       ]),
     )
     expect(directive('script-src')).toContain('https://challenges.cloudflare.com')

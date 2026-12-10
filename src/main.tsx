@@ -7,6 +7,9 @@ import '@fontsource/plus-jakarta-sans/700.css'
 import '@fontsource/special-elite'
 import './index.css'
 import App from './App.tsx'
+import { initSentry } from './lib/sentry'
+
+initSentry()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

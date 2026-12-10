@@ -370,6 +370,10 @@ Security lives in the database, not in the client. The browser holds only the pu
 | `VITE_KLIPY_ENDPOINT` | no | KLIPY API base URL (defaults to `https://api.klipy.com/api/v1`); useful for pointing at a mirror in non-production |
 | `VITE_GEOCODING_ENDPOINT` | no | Geocoding endpoint override used by Local Radius mode (falls back to keyless BigDataCloud, then raw coordinates) |
 | `VITE_TURNSTILE_SITE_KEY` | no | Cloudflare Turnstile site key for auth bot protection; empty means the widget is hidden (local dev only) |
+| `VITE_SENTRY_DSN` | no | Sentry DSN for web error reporting; empty disables reporting |
+| `VITE_SENTRY_ENVIRONMENT` | no | Sentry environment label (`development`, `staging`, `production`); defaults to the Vite mode |
+
+Source-map upload runs only when `SENTRY_ORG`, `SENTRY_PROJECT`, and `SENTRY_AUTH_TOKEN` are present at build time (set them in Vercel for Preview and Production, or export them in the shell for a local build). Without them the build still succeeds, but stack traces stay minified. Error reporting collects no user identity, cookies, headers, request bodies, or URL query parameters, and `src/lib/sentry-scrub.ts` removes emails, tokens, and cookies before an event leaves the browser.
 
 The mobile app uses the `EXPO_PUBLIC_` equivalents (`EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_KLIPY_APP_KEY`, `EXPO_PUBLIC_KLIPY_ENDPOINT`, `EXPO_PUBLIC_GEOCODING_ENDPOINT`) plus `EXPO_PUBLIC_WEB_URL` (web origin hosting `/auth/mobile-challenge`; required on device builds, empty only for local dev); see [`../mobile/README.md`](../mobile/README.md).
 
@@ -429,7 +433,7 @@ Eight workflows validate and deploy:
 
 ### Deployments
 
-A **single Vercel project** serves the app. `main` deploys to the Production environment against the production Supabase project; `develop` and every `feature/*` branch deploy to Preview environments against the staging Supabase project. SPA rewrites and security headers are defined in `vercel.json`. The Content-Security-Policy is enforced. It allows Supabase (`*.supabase.co` over https and wss), LiveKit Cloud (`*.livekit.cloud` and `*.livekit.run` over https and wss), KLIPY, BigDataCloud, and Cloudflare Turnstile; images from any https origin plus `data:`/`blob:`; and voice notes from Supabase Storage or `blob:`. Pointing `VITE_SUPABASE_URL`, `VITE_KLIPY_ENDPOINT`, `VITE_GEOCODING_ENDPOINT`, or the `LIVEKIT_URL` edge function secret (returned to the browser by `create-call-token`) at another host means adding it to the policy first. The inline theme script in `index.html` is allowed by hash, and `src/csp-config.test.ts` fails if that script changes without updating the hash, or if an audited origin is dropped.
+A **single Vercel project** serves the app. `main` deploys to the Production environment against the production Supabase project; `develop` and every `feature/*` branch deploy to Preview environments against the staging Supabase project. SPA rewrites and security headers are defined in `vercel.json`. The Content-Security-Policy is enforced. It allows Supabase (`*.supabase.co` over https and wss), LiveKit Cloud (`*.livekit.cloud` and `*.livekit.run` over https and wss), KLIPY, BigDataCloud, Cloudflare Turnstile, and Sentry ingest (`*.ingest.sentry.io` and `*.ingest.de.sentry.io`); images from any https origin plus `data:`/`blob:`; and voice notes from Supabase Storage or `blob:`. Pointing `VITE_SUPABASE_URL`, `VITE_KLIPY_ENDPOINT`, `VITE_GEOCODING_ENDPOINT`, or the `LIVEKIT_URL` edge function secret (returned to the browser by `create-call-token`) at another host means adding it to the policy first. The inline theme script in `index.html` is allowed by hash, and `src/csp-config.test.ts` fails if that script changes without updating the hash, or if an audited origin is dropped.
 
 The order matters: migrations land on staging first, are tested there, and only reach production through a `main` release. Feature branches never apply migrations directly; migration SQL lands on staging only when merged into `develop`, and on production when `develop` merges into `main`.
 
@@ -465,6 +469,7 @@ The LiveKit project also needs a webhook pointing at `https://<project-ref>.supa
 | `GOOGLE_SERVICES_JSON` | base64-encoded `google-services.json` restored for Android builds |
 | `FIREBASE_SERVICE_ACCOUNT_JSON` | optional; base64 service-account key for Firebase App Distribution uploads |
 | `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`, `ANDROID_STORE_PASSWORD` | EAS upload keystore; required for the APK build (which also checks the APK certificate against `public/.well-known/assetlinks.json`), optional for the AAB build (debug-signed with a warning without it) |
+| `SENTRY_AUTH_TOKEN` | Sentry organization token for source-map upload in Android builds; the same value belongs in Vercel for web builds |
 
 The APK/AAB workflows read `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `EXPO_PUBLIC_WEB_URL`, and the optional KLIPY/geocoding values from repository variables per environment.
 
