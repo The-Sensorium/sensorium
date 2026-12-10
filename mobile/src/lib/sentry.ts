@@ -31,7 +31,10 @@ export function initSentry() {
     tracesSampleRate: 0,
     maxBreadcrumbs: 50,
     attachStacktrace: true,
-    enableAutoSessionTracking: true,
+    // Release-health sessions carry a random app-instance ID, which the store
+    // privacy forms would have to declare. The app stores already report crash
+    // metrics, so we keep Sentry to error diagnostics only.
+    enableAutoSessionTracking: false,
     initialScope: { tags: { app: 'sensorium-mobile' } },
     beforeSend: (event) => scrubEvent(event),
     beforeBreadcrumb: (breadcrumb) => scrubBreadcrumb(breadcrumb),

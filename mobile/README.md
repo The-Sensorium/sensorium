@@ -364,10 +364,11 @@ npm test
   version (`Added` / `Fixed` / `Changed`). Add entries under `Unreleased`
   with each user-visible change; keep them short and jargon-free.
 - Release ritual: bump `expo.version` in `app.json` plus `package.json`
-  (semver, codes +1 per `AGENTS.md`), move the `Unreleased` entries into the
-  new versioned section, then copy that section into the Play Console
-  testing-track release notes (500 characters max, English). No backfill for
-  already-shipped versions beyond the baseline stub.
+  (semver), set `versionCode`/`buildNumber` to the next remote values for the
+  CI APK, move the `Unreleased` entries into the new versioned section, then
+  copy that section into the Play Console testing-track release notes
+  (500 characters max, English). No backfill for already-shipped versions
+  beyond the baseline stub.
 
 ### Beta testing via Firebase App Distribution
 
