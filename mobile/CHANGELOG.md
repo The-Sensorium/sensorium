@@ -11,6 +11,10 @@ release) for the release ritual.
 
 ## [Unreleased]
 
+### Added
+
+- If the app hits an unexpected error, you now get a clear recovery screen instead of a blank screen, and we receive a diagnostic report with the device and app version so we can fix it faster.
+
 ## [1.4.0]
 
 ### Changed

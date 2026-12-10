@@ -113,6 +113,47 @@ belong here - the anon/publishable key is the only credential the app holds.
 | `EXPO_PUBLIC_KLIPY_ENDPOINT` | no | KLIPY API base URL (defaults to `https://api.klipy.com/api/v1`) |
 | `EXPO_PUBLIC_GEOCODING_ENDPOINT` | no | Optional geocoding override used by local mode |
 | `EXPO_PUBLIC_WEB_URL` | yes for device builds | Web app origin hosting `/auth/mobile-challenge` (`https://preview.thesensorium.online` staging, `https://www.thesensorium.online` production). Powers the in-app human-verification sheet for auth; empty means verification is skipped (local dev only) |
+| `EXPO_PUBLIC_SENTRY_DSN` | no | Sentry DSN for mobile error reporting. Empty disables reporting, which is the default for local dev and CI bundle checks |
+| `EXPO_PUBLIC_SENTRY_ENVIRONMENT` | no | Override the Sentry environment label (`development`, `staging`, `production`). Defaults to `development` in dev and `production` otherwise |
+
+## Error reporting
+
+Mobile builds report uncaught JS errors and native crashes to Sentry when
+`EXPO_PUBLIC_SENTRY_DSN` is set. `src/lib/sentry.ts` initializes the SDK at the
+top of `app/_layout.tsx`, the router `ErrorBoundary` and a global error boundary
+show `AppErrorScreen`, and `src/lib/sentry-scrub.ts` removes emails, bearer
+tokens, JWTs, deep-link codes and signed-URL tokens before an event leaves the
+device. Tracing, profiling and replay are intentionally off.
+
+Expo Go reports JavaScript errors to Sentry, but native crash reporting, offline
+caching, and source-map symbolication need a development or release build.
+
+Set the DSN and source-map credentials where builds run, never in git:
+
+- **EAS**: add `EXPO_PUBLIC_SENTRY_DSN` for each environment, plus `SENTRY_ORG`,
+  `SENTRY_PROJECT` and a sensitive `SENTRY_AUTH_TOKEN`. Set
+  `EXPO_PUBLIC_SENTRY_ENVIRONMENT` to `staging` and `production` so the two
+  environments never mix. Without the token the build still succeeds, but stack
+  traces stay minified.
+- **GitHub APK/AAB workflows**: set repository variables
+  `EXPO_PUBLIC_SENTRY_DSN_staging` and `EXPO_PUBLIC_SENTRY_DSN_production`,
+  `SENTRY_ORG`, `SENTRY_PROJECT`, and the `SENTRY_AUTH_TOKEN` secret. The
+  workflows set the environment label from the selected environment.
+- **Local builds**: put the DSN in `mobile/.env`. Leave `SENTRY_AUTH_TOKEN` out
+  of `.env`; source maps upload only in EAS or CI.
+
+```bash
+eas env:set --name EXPO_PUBLIC_SENTRY_DSN --value <dsn> --environment production --environment preview
+eas env:set --name EXPO_PUBLIC_SENTRY_ENVIRONMENT --value staging --environment preview
+eas env:set --name EXPO_PUBLIC_SENTRY_ENVIRONMENT --value production --environment production
+eas env:set --name SENTRY_ORG --value <org> --environment production --environment preview
+eas env:set --name SENTRY_PROJECT --value <project> --environment production --environment preview
+eas env:set --name SENTRY_AUTH_TOKEN --value <token> --environment production --environment preview --visibility sensitive
+```
+
+Do not add user context or relax `sendDefaultPii`: the scrubber in
+`src/lib/sentry-scrub.ts` is the single place that decides what leaves the
+device.
 
 ## Scripts
 

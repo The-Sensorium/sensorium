@@ -1,6 +1,15 @@
 import { useEffect, useMemo, type ReactNode } from 'react'
-import { DarkTheme, DefaultTheme, ThemeProvider, Stack, useSegments } from 'expo-router'
+import {
+  DarkTheme,
+  DefaultTheme,
+  ThemeProvider,
+  Stack,
+  router,
+  useSegments,
+  type ErrorBoundaryProps,
+} from 'expo-router'
 import * as Linking from 'expo-linking'
+import * as Sentry from '@sentry/react-native'
 import * as SplashScreen from 'expo-splash-screen'
 import { StatusBar } from 'expo-status-bar'
 import * as SystemUI from 'expo-system-ui'
@@ -14,14 +23,17 @@ import {
   PlusJakartaSans_700Bold,
 } from '@expo-google-fonts/plus-jakarta-sans'
 import { hideNativeSplash } from '../src/components/AnimatedSplash'
+import { AppErrorScreen } from '../src/components/AppErrorScreen'
 import { OfflineBanner } from '../src/components/OfflineBanner'
 import { AppProviders } from '../src/app-providers'
+import { initSentry } from '../src/lib/sentry'
 import { useDismissKeyboardOnNavigate } from '../src/lib/use-dismiss-keyboard-on-navigate'
 import { colors, darkColors } from '../src/lib/theme-tokens'
 import { useResolvedScheme } from '../src/lib/theme-choice'
 import { handleAuthCallback } from '../src/lib/deep-links'
 import { goHome, resetTo } from '../src/lib/auth-navigation'
 
+initSentry()
 void SplashScreen.preventAutoHideAsync()
 
 function useAuthDeepLinks() {
@@ -72,6 +84,16 @@ function RootLayout() {
 
   if (!fontsLoaded && !fontError) return null
   return (
+    <Sentry.GlobalErrorBoundary
+      onReset={() => {
+        try {
+          router.replace('/')
+        } catch {
+          // The router can be unavailable when the error happens before it mounts.
+        }
+      }}
+      fallback={({ resetError }) => <AppErrorScreen retry={resetError} />}
+    >
     <GestureHandlerRootView style={{ flex: 1 }}>
     <SafeAreaProvider>
     <KeyboardProvider>
@@ -97,6 +119,7 @@ function RootLayout() {
     </KeyboardProvider>
     </SafeAreaProvider>
     </GestureHandlerRootView>
+    </Sentry.GlobalErrorBoundary>
   )
 }
 
@@ -132,4 +155,12 @@ function ThemedStatusBar() {
   return <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
 }
 
-export default RootLayout
+function RootErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return <AppErrorScreen retry={retry} />
+}
+
+const SentryErrorBoundary = Sentry.wrapExpoRouterErrorBoundary(RootErrorBoundary)
+const SentryRootLayout = Sentry.wrap(RootLayout)
+
+export { SentryErrorBoundary as ErrorBoundary }
+export default SentryRootLayout
