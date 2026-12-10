@@ -20,7 +20,7 @@ export interface LegalDocument {
 
 export const TERMS_DOCUMENT: LegalDocument = {
   title: 'Terms of Service',
-  updated: 'December 3, 2026',
+  updated: 'December 10, 2026',
   intro:
     'These Terms govern your use of Sensorium, a social platform that places you into a permanent group of eight people (“clusters”). By signing up you agree to these Terms. You must be at least 18 years old to use the service.',
   sections: [
@@ -132,7 +132,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
 
 export const PRIVACY_DOCUMENT: LegalDocument = {
   title: 'Privacy Policy',
-  updated: 'December 3, 2026',
+  updated: 'December 10, 2026',
   intro:
     'Sensorium connects you with a small, permanent group of people (a “cluster”). This policy explains what personal data Sensorium collects, why, who it shares it with, how long it keeps it, and the choices you have. It covers the Sensorium website, the mobile app, and the services behind them. You must be at least 18 years old to use Sensorium.',
   sections: [
@@ -166,7 +166,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
             'Device and connection data: IP address, device model and operating system, app version, language, and sign-in times.',
             'Push notification tokens issued by Expo and Firebase Cloud Messaging, linked to your account so Sensorium can deliver notifications.',
             'Usage and security records: which screens and features you use, session and authentication events, and bot-protection results from Cloudflare Turnstile.',
-            'Crash and performance diagnostics reported by Google Play and, on iOS, by Apple. These can include device model, operating system version, app version, and a stack trace. Sensorium does not attach your name or email to crash reports.',
+            'Crash and error diagnostics: when the app crashes or hits an unexpected error, it sends a report to Sentry with the error message, stack trace, device model, operating system version, app version, and environment. Google Play and Apple also report crashes from their app stores. Sensorium does not attach your name or email, and removes emails, tokens, and other credentials before a report is sent.',
           ],
         },
         {
@@ -259,7 +259,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
             ],
             [
               'Keep the product working and fix crashes',
-              'Diagnostics, device data, usage records',
+              'Diagnostics, error reports, device data, usage records',
               'Legitimate interests (reliability)',
               '90 days',
             ],
@@ -331,6 +331,12 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
               'Sign in with Google',
               'Email address and approved profile data',
               'United States. DPA; SCCs',
+            ],
+            [
+              'Sentry (Functional Software, Inc.)',
+              'Error and crash reporting for the mobile app',
+              'Error message and stack trace, device model, operating system, app version, environment',
+              'European Union (Germany). DPA; SCCs',
             ],
             [
               'Google Play and Apple',
@@ -461,7 +467,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         {
           kind: 'bullets',
           items: [
-            'The app: no third-party analytics or advertising SDKs are embedded. Crash reporting comes from the app stores, as described in section 2.',
+            'The app: no third-party analytics or advertising SDKs are embedded. Error and crash reporting uses Sentry, and the app stores also report crashes, as described in sections 2 and 3.',
             'The website: the only analytics Sensorium runs is Vercel Analytics on the sign-in verification page. It is cookieless and reports aggregate page views and device categories, not individual profiles.',
             'Strictly necessary storage: the web app stores your session so you stay signed in. This is required to provide the service and is not used for tracking.',
           ],
@@ -519,7 +525,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
 
 export const SAFETY_DOCUMENT: LegalDocument = {
   title: 'Child Safety Standards',
-  updated: 'December 1, 2026',
+  updated: 'December 10, 2026',
   intro:
     'Sensorium is for adults only. This page sets out the standards Sensorium applies to child safety, how to report a concern, and what happens after a report.',
   sections: [
