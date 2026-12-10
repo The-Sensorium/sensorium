@@ -2,7 +2,7 @@
   "expo": {
     "name": "Sensorium",
     "slug": "sensorium",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "orientation": "portrait",
     "scheme": "sensorium",
     "userInterfaceStyle": "automatic",
@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "online.thesensorium.app",
-      "buildNumber": "5",
+      "buildNumber": "12",
       "usesAppleSignIn": true,
       "associatedDomains": [
         "applinks:www.thesensorium.online",
@@ -39,7 +39,7 @@
         "backgroundColor": "#fff8f6"
       },
       "package": "online.thesensorium.app",
-      "versionCode": 5,
+      "versionCode": 29,
       "softwareKeyboardLayoutMode": "resize",
       "allowBackup": false,
       "predictiveBackGestureEnabled": false,
