@@ -53,6 +53,8 @@ export default function ClustersScreen() {
               paddingVertical: 12,
               minHeight: 48,
               alignSelf: 'flex-start',
+              ...shadowShape,
+              shadowColor: t.shadowColor,
             }}
           >
             <PlusIcon size={16} color={t.onPrimary} weight="bold" />
