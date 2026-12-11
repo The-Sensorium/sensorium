@@ -48,6 +48,18 @@ async function claimPush(
   return (await res.json()) as ClaimedPush[]
 }
 
+/** Bookkeeping writes must not stop the batch, so failures are logged, not thrown.
+ * Thrown fetch errors are logged by name only: their message can carry the URL,
+ * which holds the push token on deletes. */
+async function logFailure(action: string, request: Promise<Response>): Promise<void> {
+  try {
+    const res = await request
+    if (!res.ok) console.error(`${action} failed:`, res.status, await res.text())
+  } catch (error) {
+    console.error(`${action} failed:`, error instanceof Error ? error.name : 'unknown error')
+  }
+}
+
 async function markPush(
   supabaseUrl: string,
   serviceRoleKey: string,
@@ -55,27 +67,30 @@ async function markPush(
   status: 'sent' | 'failed',
   error: string | null,
 ): Promise<void> {
-  await fetch(`${supabaseUrl}/rest/v1/rpc/mark_push_notification`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: serviceRoleKey,
-      Authorization: `Bearer ${serviceRoleKey}`,
-    },
-    body: JSON.stringify({ p_id: id, p_status: status, p_error: error }),
-  })
+  await logFailure(
+    `mark_push_notification ${id} as ${status}`,
+    fetch(`${supabaseUrl}/rest/v1/rpc/mark_push_notification`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: serviceRoleKey,
+        Authorization: `Bearer ${serviceRoleKey}`,
+      },
+      body: JSON.stringify({ p_id: id, p_status: status, p_error: error }),
+    }),
+  )
 }
 
 async function deleteToken(supabaseUrl: string, serviceRoleKey: string, token: string): Promise<void> {
-  await fetch(
-    `${supabaseUrl}/rest/v1/push_tokens?expo_push_token=eq.${encodeURIComponent(token)}`,
-    {
+  await logFailure(
+    'unregistered push token delete',
+    fetch(`${supabaseUrl}/rest/v1/push_tokens?expo_push_token=eq.${encodeURIComponent(token)}`, {
       method: 'DELETE',
       headers: {
         apikey: serviceRoleKey,
         Authorization: `Bearer ${serviceRoleKey}`,
       },
-    },
+    }),
   )
 }
 

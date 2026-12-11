@@ -15,7 +15,7 @@ vi.mock('../features/avatars', () => ({
   avatarFullFor: (s: string | null | undefined) => s ?? null,
 }))
 vi.mock('../features/posts', () => ({
-  useClusterCommentLikes: vi.fn(),
+  usePostCommentLikes: vi.fn(),
   useCreateComment: vi.fn(),
   useToggleCommentLike: vi.fn(),
   useDeleteComment: vi.fn(),
@@ -42,7 +42,7 @@ vi.mock('../pages/cluster/room/GifPicker', () => ({ GifPicker: () => null }))
 
 import { useAuth } from '../app/auth-context'
 import { useAvatarUrl } from '../features/avatars'
-import { useClusterCommentLikes, useCreateComment, useDeleteComment, useEditComment, useToggleCommentLike } from '../features/posts'
+import { usePostCommentLikes, useCreateComment, useDeleteComment, useEditComment, useToggleCommentLike } from '../features/posts'
 import { useMyMutes } from '../features/moderation'
 
 function commentFixture(overrides: Partial<PostComment> = {}): PostComment {
@@ -73,7 +73,7 @@ function setup(comments: PostComment[], deepLinkCommentId?: string, onDeepLinkHa
   vi.mocked(useToggleCommentLike).mockReturnValue({ mutateAsync: vi.fn() } as never)
   vi.mocked(useDeleteComment).mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never)
   vi.mocked(useEditComment).mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never)
-  vi.mocked(useClusterCommentLikes).mockReturnValue({ data: [] } as never)
+  vi.mocked(usePostCommentLikes).mockReturnValue({ data: [] } as never)
   vi.mocked(useMyMutes).mockReturnValue({ data: [], isLoading: false } as never)
   const members = new Map([
     ['u1', { id: 'u1', display_name: 'Titan', avatar_url: null }],
@@ -262,7 +262,7 @@ function renderThread(
   vi.mocked(useToggleCommentLike).mockReturnValue(toggleLike as never)
   vi.mocked(useDeleteComment).mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never)
   vi.mocked(useEditComment).mockReturnValue({ mutateAsync: vi.fn(), isPending: false } as never)
-  vi.mocked(useClusterCommentLikes).mockReturnValue(likes as never)
+  vi.mocked(usePostCommentLikes).mockReturnValue(likes as never)
   vi.mocked(useMyMutes).mockReturnValue({
     data: [],
     isLoading: opts.mutesLoading ?? false,

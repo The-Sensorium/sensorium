@@ -542,18 +542,19 @@ describe('useClusterChannel', () => {
     expect(spy).not.toHaveBeenCalledWith({ queryKey: ['post-counts', 'c1'] })
   })
 
-  it('routes a comment-like INSERT and DELETE to its cluster cache', () => {
+  it('routes a comment-like INSERT and DELETE to the per-post caches', () => {
     renderHook(() => useClusterChannel('c1'), { wrapper })
     const like = { comment_id: 'cm1', user_id: 'u2', cluster_id: 'c1' }
-    queryClient.setQueryData(['comment-likes', 'c1'], [])
+    const key = ['comment-likes', 'c1', 'post', 'p1']
+    queryClient.setQueryData(key, [])
     act(() => {
       handlerFor(cache(), 'comment_likes', 'INSERT')({ new: like })
     })
-    expect(queryClient.getQueryData(['comment-likes', 'c1'])).toEqual([like])
+    expect(queryClient.getQueryData(key)).toEqual([like])
     act(() => {
       handlerFor(cache(), 'comment_likes', 'DELETE')({ old: like })
     })
-    expect(queryClient.getQueryData(['comment-likes', 'c1'])).toEqual([])
+    expect(queryClient.getQueryData(key)).toEqual([])
   })
 
   it('invalidates the live call when a call row is inserted or updated', () => {

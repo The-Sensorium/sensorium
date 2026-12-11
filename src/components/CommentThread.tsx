@@ -6,7 +6,7 @@ import { CommentItem } from './CommentItem'
 import { MentionListbox } from './MentionListbox'
 import { GifPicker } from '../pages/cluster/room/GifPicker'
 import {
-  useClusterCommentLikes,
+  usePostCommentLikes,
   useCreateComment,
   useToggleCommentLike,
   uploadPostImage,
@@ -193,7 +193,7 @@ export function CommentThread({
     setRevealed((prev) => toggleRevealedId(prev, id))
   }
   const commentIds = comments.map((c) => c.id)
-  const commentLikes = useClusterCommentLikes(clusterId)
+  const commentLikes = usePostCommentLikes(clusterId, postId)
   const toggleCommentLike = useToggleCommentLike(clusterId)
   const [highlightId, setHighlightId] = useState<string | null>(deepLinkCommentId ?? null)
   const [deepLinkMissing, setDeepLinkMissing] = useState(false)
@@ -245,7 +245,7 @@ export function CommentThread({
     onDeepLinkHandled?.(deepLinkCommentId)
   }, [deepLinkCommentId, comments, onDeepLinkHandled])
 
-  // Comment likes are cached by cluster, not by comment set. When a new comment
+  // Comment likes are cached by post, not by comment set. When a new comment
   // arrives the ids grow but the query key doesn't, so refetch to pick up the
   // author's self-like instead of a stale 0 (mirrors PostsFeedPage).
   const commentIdsKey = commentIds.join(',')

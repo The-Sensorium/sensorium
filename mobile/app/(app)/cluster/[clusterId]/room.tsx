@@ -38,7 +38,7 @@ import {
   type Reaction,
 } from '../../../../src/features/cluster'
 import { useCluster } from '../../../../src/features/introductions'
-import { useClusterSignals, useSignalReplies, useRaiseSignal } from '../../../../src/features/signals'
+import { useClusterSignals, useSignalReplyCounts, useRaiseSignal } from '../../../../src/features/signals'
 import { useClusterVotes } from '../../../../src/features/votes'
 import { clearClusterPushNotifications } from '../../../../src/lib/push'
 import { getSuppressedPushCluster, setSuppressedPushCluster } from '../../../../src/lib/push-suppress'
@@ -206,7 +206,7 @@ function RoomScreenContent() {
   const messages = useClusterMessages(authedClusterId)
   const reactions = useClusterReactions(authedClusterId)
   const signals = useClusterSignals(authedClusterId)
-  const signalReplies = useSignalReplies(authedClusterId, null)
+  const signalReplyCounts = useSignalReplyCounts(authedClusterId)
   const votes = useClusterVotes(authedClusterId)
   const members = useClusterMembers(authedClusterId)
   const send = useSendMessage()
@@ -414,11 +414,11 @@ function RoomScreenContent() {
 
   const replyCount = useMemo(() => {
     const map = new Map<string, number>()
-    for (const r of signalReplies.data ?? []) {
-      map.set(r.signal_id, (map.get(r.signal_id) ?? 0) + 1)
+    for (const r of signalReplyCounts.data ?? []) {
+      map.set(r.signal_id, r.reply_count)
     }
     return map
-  }, [signalReplies.data])
+  }, [signalReplyCounts.data])
 
   const infoMessage = useMemo(
     () => (infoFor ? (messages.data ?? []).find((m) => m.id === infoFor) ?? null : null),
