@@ -4,6 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { ArrowLeftIcon, CheckIcon, ClockIcon, UserPlusIcon } from 'phosphor-react-native'
 import { Avatar } from '../../../src/components/Avatar'
 import { toErrorMessage } from '../../../src/lib/error'
+import { invitationErrorMessage } from '../../../src/lib/invitation-error'
 import { radii } from '../../../src/lib/theme-tokens'
 import { useTheme } from '../../../src/lib/use-theme'
 import { useResolvedScheme } from '../../../src/lib/theme-choice'
@@ -31,8 +32,7 @@ export default function InviteDetailScreen() {
   const members = ((info?.members ?? []) as DetailMember[]).filter((m) => m && m.id)
   const error =
     toErrorMessage(detail.error, '') ||
-    toErrorMessage(accept.error, '') ||
-    toErrorMessage(decline.error, '')
+    (accept.error ? invitationErrorMessage(accept.error, 'accept') : '')
 
   async function onAccept() {
     if (!invitationId) return
@@ -205,7 +205,7 @@ export default function InviteDetailScreen() {
             accessibilityRole="alert"
             style={{ marginTop: 12, fontSize: 14, lineHeight: 20, color: t.error }}
           >
-            {toErrorMessage(decline.error, 'Could not decline the invitation. Please try again.')}
+            {invitationErrorMessage(decline.error, 'decline')}
           </Text>
         ) : null}
         <View style={{ marginTop: 20, flexDirection: 'row', gap: 8 }}>

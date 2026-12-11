@@ -9,7 +9,7 @@ import { AVAILABLE_MATCHING_MODES } from '../../../src/lib/mode-availability'
 import { usePublicClusterCounts } from '../../../src/features/discovery'
 import { useMyQueueStatus, useMyClusters, type MyCluster } from '../../../src/features/matching'
 import { isPendingCreated } from '../../../src/features/created-clusters'
-import { radii } from '../../../src/lib/theme-tokens'
+import { radii, shadowShape } from '../../../src/lib/theme-tokens'
 import { useTheme } from '../../../src/lib/use-theme'
 import { EmptyState, ErrorText, LoadingView, Screen } from '../../../src/components/ui'
 import { usePullToRefresh } from '../../../src/lib/use-pull-to-refresh'
@@ -156,7 +156,7 @@ function ModeTile({
   return (
     <Link href={{ pathname: '/mode/[modeId]', params: { modeId: value } }} asChild>
       <Pressable
-        style={{ backgroundColor: t.surfaceCard, borderRadius: radii.xl, padding: 16, marginBottom: 16 }}
+        style={{ backgroundColor: t.surfaceCard, borderRadius: radii.xl, padding: 16, marginBottom: 16, ...shadowShape, shadowColor: t.shadowColor }}
       >
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, flex: 1 }}>

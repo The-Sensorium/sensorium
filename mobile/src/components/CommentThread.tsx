@@ -117,7 +117,7 @@ export function CommentThread({
   }, [])
 
   // Notification deep link: scroll the target comment into view once loaded,
-  // then flash the shared highlight ring. Each new value fires exactly once
+  // then tint it briefly. Each new value fires exactly once
   // even when this instance is reused across taps.
   useEffect(() => {
     if (!scrollTargetId || comments.length === 0) return
@@ -152,7 +152,7 @@ export function CommentThread({
     highlightTimer.current = setTimeout(() => {
       highlightTimer.current = null
       setHighlightId(null)
-    }, 1600)
+    }, 1200)
     // Measure on the next frame so the native views exist. measureInWindow
     // needs no ancestor handle (measureLayout's ancestor must be a native
     // element instance, which the keyboard-controller wrapper ref is not),

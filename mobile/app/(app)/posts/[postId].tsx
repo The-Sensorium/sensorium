@@ -59,7 +59,10 @@ export default function PostDetailScreen() {
   // thread, which reports back once handled so the param is cleared. Each
   // new value (including a re-tap of the same comment) fires again.
   const scrollToCommentId = typeof deepLinkCommentId === 'string' ? deepLinkCommentId : null
-  const clearCommentParam = useCallback(() => {
+  // A comment just sent is revealed the same way, once the list holds it.
+  const [postedId, setPostedId] = useState<string | null>(null)
+  const clearRevealed = useCallback(() => {
+    setPostedId(null)
     router.setParams({ comment: undefined })
   }, [])
   // Stable identity: the composer's missing-target effect depends on these,
@@ -86,6 +89,7 @@ export default function PostDetailScreen() {
     composerHeight.value = 0
     setReplyTo(null)
     setEditingComment(null)
+    setPostedId(null)
     setRevealed(false)
   }, [postId, composerHeight])
 
@@ -154,6 +158,7 @@ export default function PostDetailScreen() {
   }
 
   const p = post.data
+  const arrivedId = comments.data?.some((c) => c.id === postedId) ? postedId : null
   const likeInfo = buildFeedEngagement(counts.data, myLikes.data, userId)(p.id)
 
   return (
@@ -184,7 +189,10 @@ export default function PostDetailScreen() {
           }}
           onCancelReply={clearReply}
           onEditDone={finishEdit}
-          onPosted={clearReply}
+          onPosted={(commentId) => {
+            clearReply()
+            setPostedId(commentId)
+          }}
         />
       }
     >
@@ -240,10 +248,10 @@ export default function PostDetailScreen() {
           members={mentionMembers}
           onReply={startReply}
           onEdit={startEdit}
-          deepLinkCommentId={scrollToCommentId}
+          deepLinkCommentId={arrivedId ?? scrollToCommentId}
           scrollRef={scrollRef}
           contentRef={contentRef}
-          onDeepLinkHandled={clearCommentParam}
+          onDeepLinkHandled={clearRevealed}
         />
         <View style={{ height: 16 }} />
       </View>
