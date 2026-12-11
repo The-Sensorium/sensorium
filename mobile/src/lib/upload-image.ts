@@ -2,6 +2,8 @@ import { manipulateAsync, SaveFormat } from 'expo-image-manipulator'
 import { File as ExpoFile } from 'expo-file-system'
 import { cacheDirectory, copyAsync } from 'expo-file-system/legacy'
 import { requireSupabase } from './supabase'
+import { stripImageMetadata } from './image-metadata'
+import { UserFacingError } from './user-facing-error'
 
 /** Longest edge for the fullscreen avatar variant shown in AvatarViewer. */
 export const AVATAR_FULL_MAX_DIMENSION = 1024
@@ -43,7 +45,7 @@ export function newStorageId(): string {
 
 export function assertAllowedMime(mime: string): asserts mime is AllowedImageMime {
   if (!(ALLOWED_IMAGE_MIME as readonly string[]).includes(mime)) {
-    throw new Error('Please choose a JPG, PNG, WebP, or GIF image.')
+    throw new UserFacingError('Please choose a JPG, PNG, WebP, or GIF image.')
   }
 }
 
@@ -52,7 +54,7 @@ export function extFor(mime: string): string {
   if (mime === 'image/gif') return 'gif'
   if (mime === 'image/jpeg') return 'jpg'
   if (mime === 'image/webp') return 'webp'
-  throw new Error('Please choose a JPG, PNG, WebP, or GIF image.')
+  throw new UserFacingError('Please choose a JPG, PNG, WebP, or GIF image.')
 }
 
 /** Validate a picked avatar asset; returns the error copy or null when valid. */
@@ -171,14 +173,20 @@ export async function readImageBytes(uri: string): Promise<ArrayBuffer> {
     const buffer = await Promise.race([
       new ExpoFile(local).arrayBuffer(),
       new Promise<never>((_, reject) => {
-        timer = setTimeout(() => reject(new Error('Reading that image timed out. Try another photo.')), READ_TIMEOUT_MS)
+        timer = setTimeout(() => reject(new UserFacingError('Reading that image timed out. Try another photo.')), READ_TIMEOUT_MS)
       }),
     ])
-    if (buffer.byteLength === 0) throw new Error('Could not read that image. Try another photo.')
+    if (buffer.byteLength === 0) throw new UserFacingError('Could not read that image. Try another photo.')
     if (buffer.byteLength > MAX_UPLOAD_BYTES) {
-      throw new Error('That image is too large. Please choose a smaller photo.')
+      throw new UserFacingError('That image is too large. Please choose a smaller photo.')
     }
-    return buffer
+    // Strip EXIF/XMP before the bytes leave the device. Every image upload goes
+    // through readImageBytes, so resize-skipping files (GIFs, small originals)
+    // are covered as well as the manipulateAsync output.
+    const bytes = new Uint8Array(buffer)
+    const stripped = stripImageMetadata(bytes)
+    if (stripped === bytes) return buffer
+    return stripped.buffer as ArrayBuffer
   } finally {
     if (timer !== undefined) clearTimeout(timer)
   }

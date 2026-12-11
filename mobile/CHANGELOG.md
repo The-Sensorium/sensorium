@@ -11,6 +11,19 @@ release) for the release ritual.
 
 ## [Unreleased]
 
+### Changed
+
+- Posting now shows what is happening: the composer closes right away and the Posts tab shows your post being sent, then confirms it. If it fails, you can retry or edit it while the app stays open, without writing it again. A post waiting for a connection can be discarded.
+- Deleting all notifications now asks you to confirm first.
+- Buttons stay in full colour while they are working, and accepting an invitation says "Accepting…".
+
+### Fixed
+
+- A comment or reply you send is now scrolled into view and highlighted with a soft tint that fades away. Comments opened from a notification use the same highlight.
+- Accepting or declining one invitation no longer shows progress or errors on your other invitations, and errors are written in plain words.
+- Photos you upload no longer carry hidden location or camera details (EXIF metadata), including photos small enough to upload without resizing.
+- Signal reply counts stay accurate in clusters with many replies.
+
 ## [1.5.0]
 
 ### Added

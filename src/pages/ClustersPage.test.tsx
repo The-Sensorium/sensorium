@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { AnchorHTMLAttributes, ReactNode } from 'react'
 import { ClustersPage } from './ClustersPage'
 
@@ -75,8 +76,7 @@ beforeEach(() => {
   hooks.unread = { data: new Map<string, number>() }
 })
 
-describe('ClustersPage header', () => {
-  it('shows the loading state and create button while clusters load', () => {
+describe('ClustersPage header', () => {  it('shows the loading state and create button while clusters load', () => {
     hooks.clusters.isLoading = true
     render(<ClustersPage />)
 
@@ -158,5 +158,24 @@ describe('ClustersPage matching modes', () => {
     render(<ClustersPage />)
 
     expect(screen.getAllByText('…').length).toBeGreaterThan(0)
+  })
+})
+
+describe('ClustersPage error state', () => {
+  it('offers a retry instead of the empty state when clusters fail to load', async () => {
+    const user = userEvent.setup()
+    const refetch = vi.fn()
+    hooks.clusters = {
+      data: undefined as unknown as MyClusterFixture[],
+      isLoading: false,
+      isError: true,
+      isFetching: false,
+      refetch,
+    } as typeof hooks.clusters
+    render(<ClustersPage />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn’t load your clusters.")
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(refetch).toHaveBeenCalledTimes(1)
   })
 })

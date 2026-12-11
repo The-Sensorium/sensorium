@@ -35,6 +35,7 @@ import { CallBanner } from './room/CallBanner'
 const CallOverlay = lazy(() => import('./room/CallOverlay').then((m) => ({ default: m.CallOverlay })))
 import { PreJoinDialog } from './room/PreJoinDialog'
 import { IntroChecklistBanner } from '../../components/IntroChecklistBanner'
+import { QueryErrorState } from '../../components/QueryErrorState'
 import { MeetupCard } from './meetups/MeetupCard'
 import { SignalRow } from './room/SignalRow'
 import { VoteRow } from './room/VoteRow'
@@ -386,6 +387,12 @@ export function RoomView() {
               ))}
             </div>
           </div>
+        ) : messages.isError && !messages.data ? (
+          <QueryErrorState
+            message="Couldn’t load the room. Check your connection and try again."
+            onRetry={() => void messages.refetch()}
+            className="m-2"
+          />
         ) : timeline.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-outline-variant bg-surface-container/40 p-8 text-center text-sm text-on-surface-variant">
             Nothing here yet. Say hello to your cluster.

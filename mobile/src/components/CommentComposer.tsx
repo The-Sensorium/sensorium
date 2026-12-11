@@ -54,7 +54,7 @@ export function CommentComposer({
   selfAvatar: { display_name: string; avatar_url: string | null; avatar_thumb_url?: string | null }
   onCancelReply(): void
   onEditDone?(): void
-  onPosted(): void
+  onPosted(commentId: string): void
 }) {
   const t = useTheme()
   const [draft, setDraft] = useState('')
@@ -218,20 +218,21 @@ export function CommentComposer({
     setError(null)
     const parentCommentId = resolveParentCommentId(comments, replyTo)
     try {
+      let commentId: string
       if (gif) {
-        await create.mutateAsync({ postId, content: content || null, gifUrl: gif.url, parentCommentId })
+        commentId = await create.mutateAsync({ postId, content: content || null, gifUrl: gif.url, parentCommentId })
       } else if (image) {
         const path = await uploadPostImage(clusterId, image.uri, image.mime, image.width, image.height)
-        await create.mutateAsync({ postId, content: content || null, imageUrl: path, parentCommentId })
+        commentId = await create.mutateAsync({ postId, content: content || null, imageUrl: path, parentCommentId })
       } else {
-        await create.mutateAsync({ postId, content: content || null, parentCommentId })
+        commentId = await create.mutateAsync({ postId, content: content || null, parentCommentId })
       }
       setDraft('')
       draftRef.current = ''
       setImage(null)
       setGif(null)
       setMention(null)
-      onPosted()
+      onPosted(commentId)
       successHaptic()
     } catch (e) {
       errorHaptic()

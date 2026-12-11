@@ -25,8 +25,10 @@ import {
   maybeResize,
   newStorageId,
   prepareAvatarPair,
+  readImageBytes,
   validateAvatarAsset,
 } from './upload-image'
+import { File as ExpoFile } from 'expo-file-system'
 
 beforeEach(() => {
   manipulateAsync.mockReset()
@@ -174,5 +176,22 @@ describe('newStorageId', () => {
     } finally {
       vi.unstubAllGlobals()
     }
+  })
+})
+
+describe('readImageBytes', () => {
+  it('strips EXIF before the bytes leave the device', async () => {
+    const input = new Uint8Array([
+      0xff, 0xd8, // SOI
+      0xff, 0xe1, 0x00, 0x06, 0x45, 0x78, 0x69, 0x66, // APP1 EXIF
+      0xff, 0xda, 0x01, 0x02, // SOS + data
+      0xff, 0xd9, // EOI
+    ])
+    ;(ExpoFile as unknown as ReturnType<typeof vi.fn>).mockImplementationOnce(function () {
+      return { arrayBuffer: async () => input.buffer }
+    })
+
+    const out = new Uint8Array(await readImageBytes('file://photo.jpg'))
+    expect([out[2], out[3]]).toEqual([0xff, 0xda])
   })
 })

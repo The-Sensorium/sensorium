@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { ActivityIndicator, Pressable, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Link, router, type Href } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { ArrowRightIcon, CheckIcon, ConfettiIcon, EnvelopeOpenIcon, MoonIcon, SunIcon } from 'phosphor-react-native'
+import { ArrowRightIcon, CheckIcon, ConfettiIcon, MoonIcon, SunIcon } from 'phosphor-react-native'
 import { useAuth } from '../../../src/auth-context'
 import { useProfile } from '../../../src/lib/use-profile'
 import { usePullToRefresh } from '../../../src/lib/use-pull-to-refresh'
@@ -17,10 +17,7 @@ import {
 import { useCluster } from '../../../src/features/introductions'
 import {
   useMyPendingInvitations,
-  useAcceptInvitation,
-  useDeclineInvitation,
 } from '../../../src/features/votes'
-import { toErrorMessage } from '../../../src/lib/error'
 import {
   getStartedStepStates,
   homeListError,
@@ -32,12 +29,12 @@ import {
 import { modeInfo, type MatchingMode } from '../../../src/lib/modes'
 import { CLUSTER_SIZE } from '../../../src/lib/constants'
 import { isModeAvailable, waitingQueues } from '../../../src/lib/mode-availability'
-import { radii } from '../../../src/lib/theme-tokens'
+import { radii, shadowShape } from '../../../src/lib/theme-tokens'
 import { useResolvedScheme } from '../../../src/lib/theme-choice'
 import { STATUS_PALETTE } from '../../../src/lib/status-palette'
 import { useTheme } from '../../../src/lib/use-theme'
 import { Card, LoadingView, PrimaryButton, Screen } from '../../../src/components/ui'
-import { Modal } from '../../../src/components/Modal'
+import { InvitationCard } from '../../../src/components/InvitationCard'
 import { PushPermissionPrompt } from '../../../src/components/PushPermissionPrompt'
 import { ClusterCard } from '../../../src/components/ClusterCard'
 import { useUnreadChatCounts } from '../../../src/features/notifications'
@@ -108,10 +105,6 @@ export default function HomeScreen() {
           ? 'Eight of you were matched. Jump in and say hello.'
           : `${formedCount} of you are in. Jump in and say hello.`
   const invitations = useMyPendingInvitations()
-  const acceptInvite = useAcceptInvitation()
-  const declineInvite = useDeclineInvitation()
-  const [confirmDeclineId, setConfirmDeclineId] = useState<string | null>(null)
-  const confirmDecline = (invitations.data ?? []).find((i) => i.id === confirmDeclineId) ?? null
   const queryClient = useQueryClient()
   const clusterIds = useMemo(() => (clusters.data ?? []).map((c) => c.cluster.id), [clusters.data])
   const unread = useUnreadChatCounts(clusterIds.length > 0)
@@ -191,8 +184,6 @@ export default function HomeScreen() {
     ),
   )
   const { label: daypartLabel, Icon: DaypartIcon } = daypart()
-  const inviteError =
-    toErrorMessage(acceptInvite.error, '') || toErrorMessage(declineInvite.error, '') || null
   // Gate list freshness on isPending so retry backoff and offline pauses keep
   // skeletons instead of flashing the get-started steps at existing users.
   // A failed queue status only hides the queue list; it is not a list error.
@@ -242,94 +233,7 @@ export default function HomeScreen() {
       recovers them with Try again), so the swipe's own message stays out. */}
       <PushPermissionPrompt compact />
       {(invitations.data ?? []).map((inv) => (
-        <Card key={inv.id}>
-          <View style={{ marginBottom: 12 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View
-                style={{
-                  width: 44,
-                  height: 44,
-                  borderRadius: 12,
-                  backgroundColor: t.primary,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <EnvelopeOpenIcon size={20} color={t.onPrimary} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>
-                  You’re invited to join a cluster
-                </Text>
-                {inv.origin === 'created' ? (
-                  <Text style={{ fontSize: 14, color: t.onSurfaceVariant }} numberOfLines={1}>
-                    Cluster name:{' '}
-                    <Text style={{ fontWeight: '600', color: t.onSurface }}>
-                      {inv.cluster_name}
-                    </Text>
-                  </Text>
-                ) : (
-                  <Text style={{ fontSize: 14, color: t.onSurfaceVariant }}>
-                    {inv.cluster_name} · {inv.mode_label}
-                  </Text>
-                )}
-                {inv.origin === 'created' && inv.inviter_name ? (
-                  <Text style={{ fontSize: 14, color: t.onSurfaceVariant }}>
-                    Created by {inv.inviter_name}
-                  </Text>
-                ) : null}
-              </View>
-            </View>
-            {inviteError ? (
-              <Text style={{ marginTop: 12, fontSize: 14, color: t.error }}>{inviteError}</Text>
-            ) : null}
-            <View style={{ marginTop: 12, flexDirection: 'row', gap: 8 }}>
-              <View style={{ flex: 1 }}>
-                <PrimaryButton
-                  title="Accept"
-                  loading={acceptInvite.isPending}
-                  onPress={() => void acceptInvite.mutateAsync(inv.id).catch(() => {})}
-                />
-              </View>
-              <Pressable
-                disabled={acceptInvite.isPending || declineInvite.isPending}
-                onPress={() => {
-                  // A decline is final for that cluster, so confirm first.
-                  setConfirmDeclineId(inv.id)
-                }}
-                style={{
-                  flex: 1,
-                  borderWidth: 1,
-                  borderColor: t.outlineVariant,
-                  borderRadius: radii.pill,
-                  paddingHorizontal: 20,
-                  paddingVertical: 12,
-                  minHeight: 48,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  opacity: acceptInvite.isPending || declineInvite.isPending ? 0.6 : 1,
-                }}
-              >
-                <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>Decline</Text>
-              </Pressable>
-            </View>
-            {inv.origin === 'created' ? (
-              <Link
-                href={{ pathname: '/invites/[invitationId]', params: { invitationId: inv.id } }}
-                asChild
-              >
-                <Pressable
-                  hitSlop={8}
-                  style={{ marginTop: 8, paddingVertical: 8, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Text style={{ fontSize: 13, fontWeight: '600', color: t.primary }}>
-                    View invitation details
-                  </Text>
-                </Pressable>
-              </Link>
-            ) : null}
-          </View>
-        </Card>
+        <InvitationCard key={inv.id} invitation={inv} />
       ))}
 
       {refreshError ? (
@@ -494,63 +398,6 @@ export default function HomeScreen() {
         )
       )}
       {!loading && queues.length > 0 ? <InQueue queues={queues} /> : null}
-      <Modal
-        open={confirmDecline !== null}
-        onClose={() => setConfirmDeclineId(null)}
-        title="Decline invitation?"
-      >
-        <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
-          {confirmDecline
-            ? `You won’t be invited to ${confirmDecline.cluster_name} again. You can still be invited to other clusters.`
-            : null}
-        </Text>
-        {declineInvite.error ? (
-          <Text
-            accessibilityRole="alert"
-            style={{ marginTop: 12, fontSize: 14, lineHeight: 20, color: t.error }}
-          >
-            {toErrorMessage(declineInvite.error, 'Could not decline the invitation. Please try again.')}
-          </Text>
-        ) : null}
-        <View style={{ marginTop: 20, flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Pressable
-              onPress={() => setConfirmDeclineId(null)}
-              accessibilityRole="button"
-              style={{
-                borderWidth: 1,
-                borderColor: t.outlineVariant,
-                borderRadius: radii.pill,
-                paddingHorizontal: 20,
-                paddingVertical: 12,
-                minHeight: 48,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>
-                Keep invitation
-              </Text>
-            </Pressable>
-          </View>
-          <View style={{ flex: 1 }}>
-            <PrimaryButton
-              title="Decline"
-              loadingTitle="Declining…"
-              loading={declineInvite.isPending}
-              onPress={() => {
-                if (!confirmDecline) return
-                void declineInvite
-                  .mutateAsync(confirmDecline.id)
-                  .then(() => setConfirmDeclineId(null))
-                  .catch(() => {
-                    // Surfaced via declineInvite.error inside the dialog; stay open to retry.
-                  })
-              }}
-            />
-          </View>
-        </View>
-      </Modal>
     </Screen>
   )
 }
@@ -573,7 +420,7 @@ function InQueue({ queues }: { queues: MatchingStatus[] }) {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`${label}, ${waiting} of ${CLUSTER_SIZE} in queue`}
-              style={{ backgroundColor: t.surfaceCard, borderRadius: radii.xl, padding: 16, marginBottom: 16 }}
+              style={{ backgroundColor: t.surfaceCard, borderRadius: radii.xl, padding: 16, marginBottom: 16, ...shadowShape, shadowColor: t.shadowColor }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                 <Icon size={20} color={t.primary} />

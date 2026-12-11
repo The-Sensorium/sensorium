@@ -4,7 +4,7 @@ import { Link, useLocalSearchParams } from 'expo-router'
 import { CaretDownIcon, ChatCenteredTextIcon, PlusIcon } from 'phosphor-react-native'
 import { useClusterMembers } from '../../../../src/features/matching'
 import { useCluster } from '../../../../src/features/introductions'
-import { useClusterSignals, useSignalReplies, useRaiseSignal, type Signal } from '../../../../src/features/signals'
+import { useClusterSignals, useSignalReplyCounts, useRaiseSignal, type Signal } from '../../../../src/features/signals'
 import { useAuth } from '../../../../src/auth-context'
 import { Avatar } from '../../../../src/components/Avatar'
 import { ClusterSectionHeader } from '../../../../src/components/ClusterMenu'
@@ -40,7 +40,7 @@ function SignalsScreenContent() {
   const userId = auth.state === 'signedIn' ? auth.userId : null
 
   const signals = useClusterSignals(clusterId || null)
-  const replies = useSignalReplies(clusterId || null, null)
+  const replyCounts = useSignalReplyCounts(clusterId || null)
   const members = useClusterMembers(clusterId || null)
   const cluster = useCluster(clusterId || null)
   // Keep the list live while watching: signal_new taps must not render stale.
@@ -55,7 +55,7 @@ function SignalsScreenContent() {
   const mutedSet = useMemo(() => mutedIds(myMutes.data), [myMutes.data])
   const pull = usePullToRefresh([
     () => signals.refetch(),
-    () => replies.refetch(),
+    () => replyCounts.refetch(),
     () => members.refetch(),
     () => myMutes.refetch(),
   ])
@@ -65,10 +65,7 @@ function SignalsScreenContent() {
   }
 
   const memberById = new Map((members.data ?? []).map((m) => [m.id, m]))
-  const replyCount = new Map<string, number>()
-  for (const r of replies.data ?? []) {
-    replyCount.set(r.signal_id, (replyCount.get(r.signal_id) ?? 0) + 1)
-  }
+  const replyCount = new Map((replyCounts.data ?? []).map((r) => [r.signal_id, r.reply_count]))
 
   const active = (signals.data ?? []).filter((s) => s.status !== 'resolved')
   const resolved = (signals.data ?? []).filter((s) => s.status === 'resolved')

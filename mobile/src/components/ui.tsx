@@ -282,7 +282,8 @@ export function PrimaryButton({
         alignItems: 'center',
         justifyContent: 'center',
         flexShrink: 0,
-        opacity: inactive ? (quietDisabled ? 0.35 : 0.6) : 1,
+        // Working is not the same as unavailable: only a disabled button fades.
+        opacity: inactive && !loading ? (quietDisabled ? 0.35 : 0.6) : 1,
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>

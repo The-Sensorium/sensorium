@@ -180,7 +180,7 @@ function patchPostComment(
   }
 }
 
-/** Route a comment-like INSERT/DELETE to its cluster cache (likes carry cluster_id). */
+/** Route a comment-like INSERT/DELETE to its cluster's caches (likes carry cluster_id). */
 function patchCommentLike(
   queryClient: ReturnType<typeof useQueryClient>,
   like: CommentLikeRealtime,
@@ -188,7 +188,8 @@ function patchCommentLike(
 ) {
   const clusterId = like.cluster_id
   if (!clusterId) return
-  queryClient.setQueryData<CommentLikeRealtime[]>(['comment-likes', clusterId], (cur) => {
+  // Prefix match: the per-post caches (['comment-likes', clusterId, 'post', postId]).
+  queryClient.setQueriesData<CommentLikeRealtime[]>({ queryKey: ['comment-likes', clusterId] }, (cur) => {
     if (!cur) return cur
     if (kind === 'insert') {
       const dup = cur.some((l) => l.comment_id === like.comment_id && l.user_id === like.user_id)

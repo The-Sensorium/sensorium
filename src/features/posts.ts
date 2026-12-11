@@ -293,31 +293,11 @@ export function usePostLikes(postId: string | null) {
   })
 }
 
-/** Likes on the comments currently loaded (one filtered query per cluster). */
-export function useClusterCommentLikes(clusterId: string | null) {
-  return useQuery({
-    queryKey: ['comment-likes', clusterId ?? 'none'],
-    enabled: clusterId !== null,
-    staleTime: 30_000,
-    queryFn: async () => {
-      if (!clusterId) throw new Error('No cluster')
-      const supabase = requireSupabase()
-      const { data, error } = await supabase
-        .from('comment_likes')
-        .select('comment_id,user_id')
-        .eq('cluster_id', clusterId)
-        .limit(2000)
-      if (error) throw error
-      return (data ?? []) as CommentLike[]
-    },
-  })
-}
-
 /** Likes on one post's comments (RLS: active members). Filtered through the
  * comment's post, so a detail page reads only its own rows and counts stay
  * exact however busy the cluster is. Keyed under ['comment-likes', clusterId]
- * so the optimistic toggle and the live channel patch it with the cluster
- * cache; readers key by comment id. */
+ * so the optimistic toggle and the live channel patch it by cluster; readers
+ * key by comment id. */
 export function usePostCommentLikes(clusterId: string | null, postId: string | null) {
   return useQuery({
     queryKey: ['comment-likes', clusterId ?? 'none', 'post', postId ?? 'none'],
@@ -350,7 +330,7 @@ export function useToggleCommentLike(clusterId: string | null) {
     },
     onMutate: async (commentId) => {
       if (!clusterId || !userId) return
-      // Cluster-wide and per-post caches share this prefix; toggle them all.
+      // Every per-post cache of the cluster shares this prefix.
       const prefix = { queryKey: ['comment-likes', clusterId] } as const
       await queryClient.cancelQueries(prefix)
       const prev = queryClient.getQueriesData<CommentLike[]>(prefix)
@@ -359,11 +339,7 @@ export function useToggleCommentLike(clusterId: string | null) {
         if (liked) return base.filter((l) => !(l.comment_id === commentId && l.user_id === userId))
         return [...base, { comment_id: commentId, user_id: userId, cluster_id: clusterId, liked_at: new Date().toISOString() }]
       }
-      if (prev.length === 0) {
-        queryClient.setQueryData<CommentLike[]>(['comment-likes', clusterId], (cur) => toggle(cur ?? []))
-      } else {
-        queryClient.setQueriesData<CommentLike[]>(prefix, (cur) => toggle(cur ?? []))
-      }
+      queryClient.setQueriesData<CommentLike[]>(prefix, (cur) => (cur ? toggle(cur) : cur))
       return { prev }
     },
     onError: (_e, _commentId, ctx) => {

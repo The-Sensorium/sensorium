@@ -16,6 +16,7 @@ import { useMyClusters } from '../../../src/features/matching'
 import { radii, shadowShape, spacing } from '../../../src/lib/theme-tokens'
 import { toErrorMessage } from '../../../src/lib/error'
 import { useTheme } from '../../../src/lib/use-theme'
+import { ConfirmDialog } from '../../../src/components/ConfirmDialog'
 import { Card, EmptyState, ErrorText, IconButton, LoadingView, SegmentedControl } from '../../../src/components/ui'
 import { usePullToRefresh } from '../../../src/lib/use-pull-to-refresh'
 import {
@@ -96,6 +97,7 @@ export default function NotificationsScreen() {
   const [filter, setFilter] = useState<'all' | 'unread'>('all')
   const menuButton = useRef<ViewInstance>(null)
   const [menuAt, setMenuAt] = useState<{ left: number; top: number } | null>(null)
+  const [confirmingClear, setConfirmingClear] = useState(false)
 
   function openMenu() {
     menuButton.current?.measureInWindow((x, y, width, height) => {
@@ -172,7 +174,6 @@ export default function NotificationsScreen() {
               </View>
             ) : null}
             <ErrorText message={notifications.isError ? null : pull.error} />
-            <ErrorText message={clearAll.error ? toErrorMessage(clearAll.error, 'Could not delete notifications. Please try again.') : null} />
           </>
         }
         ListEmptyComponent={
@@ -262,9 +263,9 @@ export default function NotificationsScreen() {
               <Pressable
                 onPress={() => {
                   setMenuAt(null)
-                  clearAll.mutate()
+                  clearAll.reset()
+                  setConfirmingClear(true)
                 }}
-                disabled={clearAll.isPending}
                 accessibilityLabel="Delete all notifications"
                 accessibilityRole="button"
                 style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, minHeight: 52, backgroundColor: pressed ? t.surfaceContainer : 'transparent' })}
@@ -276,6 +277,17 @@ export default function NotificationsScreen() {
           ) : null}
         </View>
       </RNModal>
+      <ConfirmDialog
+        open={confirmingClear}
+        onClose={() => setConfirmingClear(false)}
+        title="Delete all notifications?"
+        error={clearAll.error ? toErrorMessage(clearAll.error, 'Could not delete notifications. Please try again.') : null}
+        confirmTitle="Delete all"
+        confirmLoadingTitle="Deleting…"
+        loading={clearAll.isPending}
+        tone="error"
+        onConfirm={() => clearAll.mutate(undefined, { onSuccess: () => setConfirmingClear(false) })}
+      />
     </SafeAreaView>
   )
 }

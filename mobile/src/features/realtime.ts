@@ -97,6 +97,7 @@ async function patchSignalReply(queryClient: ReturnType<typeof useQueryClient>, 
       return [...cur, reply].sort((a, b) => a.created_at.localeCompare(b.created_at))
     })
   }
+  void queryClient.invalidateQueries({ queryKey: ['signal-reply-counts', clusterId] })
 }
 
 /**
@@ -215,8 +216,7 @@ async function patchCommentLike(
   if (error || !data) return
   const clusterId = (data.posts as { cluster_id: string } | null)?.cluster_id
   if (!clusterId) return
-  // Prefix match: the cluster cache and per-post detail caches
-  // (['comment-likes', clusterId, 'post', postId]) both live under it.
+  // Prefix match: the per-post caches (['comment-likes', clusterId, 'post', postId]).
   queryClient.setQueriesData<CommentLikeRealtime[]>({ queryKey: ['comment-likes', clusterId] }, (cur) => {
     if (!cur) return cur
     if (kind === 'insert') {

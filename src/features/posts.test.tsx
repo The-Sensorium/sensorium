@@ -18,7 +18,6 @@ import {
   useClusterPostComments,
   useClusterPostLikes,
   useClusterPosts,
-  useClusterCommentLikes,
   useCreateComment,
   useCreatePost,
   useDeleteComment,
@@ -356,14 +355,6 @@ describe('posts', () => {
     ])
   })
 
-  it('useClusterCommentLikes queries the whole cluster in one filtered read', async () => {
-    mockResult.value = { data: [{ comment_id: 'x1', user_id: 'u1' }], error: null }
-    const { result } = renderHook(() => useClusterCommentLikes('c1'), { wrapper })
-    await waitFor(() => expect(result.current.data).toEqual([{ comment_id: 'x1', user_id: 'u1' }]))
-    const c = requireSupabaseMock.mock.results[0].value
-    expect(c.from('comment_likes').eq).toHaveBeenCalledWith('cluster_id', 'c1')
-  })
-
   it('useToggleCommentLike calls toggle_comment_like and invalidates', async () => {
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
     const { result } = renderHook(() => useToggleCommentLike('c1'), { wrapper })
@@ -377,12 +368,18 @@ describe('posts', () => {
   it('useToggleCommentLike writes the caller’s like optimistically before the round-trip', async () => {
     const pending = new Promise<never>(() => {})
     requireSupabaseMock.mockReturnValue({ rpc: vi.fn(() => pending) } as never)
+    queryClient.setQueryData(['comment-likes', 'c1', 'post', 'p1'], [])
     const { result } = renderHook(() => useToggleCommentLike('c1'), { wrapper })
     result.current.mutate('x1')
     await act(async () => {
       await new Promise((r) => setTimeout(r, 0))
     })
-    const cached = queryClient.getQueryData<{ comment_id: string; user_id: string }[]>(['comment-likes', 'c1'])
+    const cached = queryClient.getQueryData<{ comment_id: string; user_id: string }[]>([
+      'comment-likes',
+      'c1',
+      'post',
+      'p1',
+    ])
     expect(cached).toEqual(
       expect.arrayContaining([expect.objectContaining({ comment_id: 'x1', user_id: 'u1' })]),
     )
@@ -420,7 +417,6 @@ describe('posts', () => {
       expect.objectContaining({ comment_id: 'x1', user_id: 'u1' }),
     ])
     expect(queryClient.getQueryData(['comment-likes', 'c1', 'post', 'p1'])).toEqual([other])
-    expect(queryClient.getQueryData(['comment-likes', 'c1'])).toBeUndefined()
   })
 
   it('usePost renders a post already loaded by a feed, then refetches it', async () => {
