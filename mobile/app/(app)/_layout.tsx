@@ -91,8 +91,10 @@ export default function AppStack() {
     <View style={{ flex: 1 }}>
       <Stack screenOptions={{ headerShown: false }}>
         <Stack.Screen name="(tabs)" />
+        {/* Singular: a double press must not stack two composers for one post. */}
         <Stack.Screen
           name="posts/new"
+          dangerouslySingular
           options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
         />
         <Stack.Screen

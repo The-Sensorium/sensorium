@@ -22,6 +22,8 @@ import { useMarkPostsSeen, useNewPostsCounts } from '../../../src/features/posts
 import { isMutedAuthor, mutedIds, toggleRevealedId, useMyMutes } from '../../../src/features/moderation'
 import { MutedHideBar, MutedPlaceholder } from '../../../src/components/MutedPlaceholder'
 import { PostCard } from '../../../src/components/PostCard'
+import { PostPublications } from '../../../src/components/PostPublications'
+import { usePostPublications } from '../../../src/features/post-publishing'
 import { radii, spacing } from '../../../src/lib/theme-tokens'
 import { useTheme } from '../../../src/lib/use-theme'
 import { Card, EmptyState, ErrorText, FeedSkeleton, SegmentedControl } from '../../../src/components/ui'
@@ -83,6 +85,15 @@ export default function PostsFeedScreen() {
   }
 
   useClusterChannel(clusterId)
+
+  // A post just sent belongs at the top, which only the New sort guarantees.
+  // Only a higher id is a new send; dismissing a row must not undo a Top sort.
+  const latestSend = Math.max(0, ...usePostPublications().map((p) => p.mutationId))
+  const [sortedFor, setSortedFor] = useState(latestSend)
+  if (latestSend > sortedFor) {
+    setSortedFor(latestSend)
+    setSort('new')
+  }
 
   const memberById = useMemo(
     () => new Map((members.data ?? []).map((m) => [m.id, m])),
@@ -223,6 +234,7 @@ export default function PostsFeedScreen() {
                 </Pressable>
               </Link>
             ) : null}
+            <PostPublications />
           </>
         }
         ListEmptyComponent={
