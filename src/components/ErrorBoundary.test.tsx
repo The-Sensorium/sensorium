@@ -6,6 +6,10 @@ const { captureException } = vi.hoisted(() => ({ captureException: vi.fn() }))
 
 vi.mock('@sentry/react', () => ({ captureException }))
 
+const { isChunkLoadError } = vi.hoisted(() => ({ isChunkLoadError: vi.fn(() => false) }))
+
+vi.mock('../lib/chunk-recovery', () => ({ isChunkLoadError }))
+
 let shouldThrow = false
 
 function Bomb() {
@@ -23,6 +27,7 @@ beforeEach(() => {
 
 afterEach(() => {
   errorSpy.mockRestore()
+  vi.unstubAllGlobals()
 })
 
 describe('ErrorBoundary', () => {
@@ -75,5 +80,21 @@ describe('ErrorBoundary', () => {
 
     expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument()
     expect(screen.getByText('Recovered content')).toBeInTheDocument()
+  })
+
+  it('reloads the page when Try again follows a failed code download', () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { reload })
+    isChunkLoadError.mockReturnValueOnce(true)
+    shouldThrow = true
+    render(
+      <ErrorBoundary>
+        <Bomb />
+      </ErrorBoundary>,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(reload).toHaveBeenCalledTimes(1)
   })
 })

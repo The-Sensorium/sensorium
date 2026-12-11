@@ -1,5 +1,6 @@
 import * as Sentry from '@sentry/react'
 import { Component, type ErrorInfo, type ReactNode } from 'react'
+import { isChunkLoadError } from '../lib/chunk-recovery'
 
 interface ErrorBoundaryProps {
   children: ReactNode
@@ -27,6 +28,12 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
     console.error('Sensorium error boundary caught an error.', error, info.componentStack)
   }
 
+  // lazy() keeps a failed import, so only a reload can fetch that file again.
+  retry = () => {
+    if (this.state.error && isChunkLoadError(this.state.error)) window.location.reload()
+    else this.setState({ error: null })
+  }
+
   render() {
     if (!this.state.error) return this.props.children
     return (
@@ -39,7 +46,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <div className="mt-6 flex gap-3">
           <button
             type="button"
-            onClick={() => this.setState({ error: null })}
+            onClick={this.retry}
             className="inline-flex min-h-[48px] items-center rounded-pill bg-primary px-5 py-3 text-sm font-semibold text-on-primary hover:bg-primary-container"
           >
             Try again
