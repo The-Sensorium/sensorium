@@ -21,5 +21,5 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["e2e", "tests", "playwright.config.ts", "vitest.integration.config.ts"]
+  "include": ["e2e", "tests", "src/test", "playwright.config.ts", "vitest.integration.config.ts"]
 }

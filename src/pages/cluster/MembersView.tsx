@@ -21,6 +21,7 @@ import { MemberCardMenu } from '../../components/MemberCardMenu'
 import { MemberLocalTime } from '../../components/MemberLocalTime'
 import { PronounBadge } from '../../components/PronounBadge'
 import { ReportModal } from '../../components/ReportModal'
+import { QueryErrorState } from '../../components/QueryErrorState'
 import { countryName } from '../../lib/countries'
 import { inviteErrorMessage, toErrorMessage } from '../../lib/error'
 import { isValidTimeZone } from '../../lib/timezones'
@@ -40,6 +41,15 @@ export function MembersView() {
       <div className="flex items-center gap-2 text-sm text-on-surface-variant">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading members…
       </div>
+    )
+  }
+
+  if (members.isError && !members.data) {
+    return (
+      <QueryErrorState
+        message="Couldn’t load the members. Check your connection and try again."
+        onRetry={() => void members.refetch()}
+      />
     )
   }
 

@@ -31,6 +31,7 @@ import { LinkifiedText } from '../components/LinkifiedText'
 import { ReportModal } from '../components/ReportModal'
 import { MuteButton } from '../components/MuteButton'
 import { BlockButton } from '../components/BlockButton'
+import { QueryErrorState } from '../components/QueryErrorState'
 import { countryName } from '../lib/countries'
 import { isValidTimeZone } from '../lib/timezones'
 import { cn } from '../lib/utils'
@@ -114,6 +115,19 @@ function MemberProfile({ clusterId, userId }: { clusterId: string; userId: strin
       <div className="flex items-center gap-2 text-sm text-on-surface-variant">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…
       </div>
+    )
+  }
+
+  if ((members.isError && !members.data) || (myClusters.isError && !myClusters.data)) {
+    return (
+      <QueryErrorState
+        message="Couldn’t load this member. Check your connection and try again."
+        onRetry={() => {
+          void members.refetch()
+          void myClusters.refetch()
+        }}
+        className="mx-auto max-w-xl"
+      />
     )
   }
 

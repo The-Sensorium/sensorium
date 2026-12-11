@@ -11,6 +11,10 @@ release) for the release ritual.
 
 ## [Unreleased]
 
+### Fixed
+
+- Photos you upload no longer carry hidden location or camera details (EXIF metadata), including photos small enough to upload without resizing.
+
 ## [1.5.0]
 
 ### Added

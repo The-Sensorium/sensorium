@@ -287,6 +287,17 @@ afterEach(() => {
 })
 
 describe('RoomView timeline', () => {
+  it('offers a retry instead of the empty room when loading fails', async () => {
+    const user = userEvent.setup()
+    const refetch = vi.fn()
+    Object.assign(hooks.messages, { data: undefined, isError: true, isFetching: false, refetch })
+    renderRoom()
+
+    expect(screen.getByRole('alert')).toHaveTextContent("Couldn’t load the room.")
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
   it('locks page scroll while the room is mounted and restores it on exit', () => {
     const prev = document.documentElement.style.overflow
     const { unmount } = renderRoom()

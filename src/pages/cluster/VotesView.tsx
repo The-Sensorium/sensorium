@@ -20,6 +20,7 @@ import {
 import { Modal } from '../../components/Modal'
 import { Avatar } from '../../components/Avatar'
 import { CountdownTimer } from '../../components/CountdownTimer'
+import { QueryErrorState } from '../../components/QueryErrorState'
 import { rateLimitMessage } from '../../lib/error'
 
 type MemberCard = { id: string; display_name: string; avatar_url: string | null }
@@ -121,6 +122,15 @@ export function VotesView() {
       <div className="flex items-center gap-2 text-sm text-on-surface-variant">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading votes…
       </div>
+    )
+  }
+
+  if (votes.isError && !votes.data) {
+    return (
+      <QueryErrorState
+        message="Couldn’t load votes. Check your connection and try again."
+        onRetry={() => void votes.refetch()}
+      />
     )
   }
 

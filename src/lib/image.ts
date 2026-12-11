@@ -1,4 +1,26 @@
+import { stripImageMetadata } from './image-metadata'
+
 const RESIZABLE = new Set(['image/jpeg', 'image/png', 'image/webp'])
+
+/**
+ * Drop location and identity metadata without re-encoding (JPEG orientation is
+ * kept). Returns the same File when there is nothing to strip, so callers can
+ * keep reference-equality checks.
+ */
+async function stripFileMetadata(file: File): Promise<File> {
+  if (file.type === 'image/gif') return file
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    const stripped = stripImageMetadata(bytes)
+    if (stripped === bytes) return file
+    return new File([stripped.buffer as ArrayBuffer], file.name, {
+      type: file.type,
+      lastModified: file.lastModified,
+    })
+  } catch {
+    return file
+  }
+}
 
 /** Longest edge for the fullscreen avatar variant shown in AvatarViewer. */
 export const AVATAR_FULL_MAX_DIMENSION = 1024
@@ -19,27 +41,28 @@ export interface PrepareImageOptions {
  * Downscale + re-encode a user-picked image to WebP before upload.
  * Uploading a full-res JPEG and letting the browser downscale it at render
  * time produces grainy/aliased results at small display sizes, and wastes
- * storage. Images already at or below `maxDimension` are returned untouched.
+ * storage. Images already at or below `maxDimension` skip the resize but still
+ * lose their EXIF/XMP metadata (orientation is preserved) before upload.
  * Animated GIFs are returned untouched to preserve animation.
  */
 export async function prepareImage(
   file: File,
   { maxDimension = 512, quality = 0.85 }: PrepareImageOptions = {},
 ): Promise<File> {
-  if (file.type === 'image/gif' || !RESIZABLE.has(file.type)) return file
+  if (file.type === 'image/gif' || !RESIZABLE.has(file.type)) return stripFileMetadata(file)
 
   let bitmap: ImageBitmap
   try {
     bitmap = await createImageBitmap(file)
   } catch {
-    return file
+    return stripFileMetadata(file)
   }
 
   const { width, height } = bitmap
   const scale = Math.min(1, maxDimension / Math.max(width, height))
   if (scale >= 1) {
     bitmap.close()
-    return file
+    return stripFileMetadata(file)
   }
 
   const w = Math.max(1, Math.round(width * scale))
@@ -50,7 +73,7 @@ export async function prepareImage(
   const ctx = canvas.getContext('2d')
   if (!ctx) {
     bitmap.close()
-    return file
+    return stripFileMetadata(file)
   }
   ctx.imageSmoothingEnabled = true
   ctx.imageSmoothingQuality = 'high'
@@ -58,7 +81,7 @@ export async function prepareImage(
   bitmap.close()
 
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', quality))
-  if (!blob) return file
+  if (!blob) return stripFileMetadata(file)
   const name = file.name.replace(/\.[^.]+$/, '') + '.webp'
   return new File([blob], name, { type: 'image/webp' })
 }
@@ -106,9 +129,26 @@ async function canvasToWebP(
  * Build the dual avatar variants from a cropped square file.
  * Full is capped at 1024px for the viewer; thumb is drawn from the full
  * canvas at 256px for lists. GIFs and non-resizable files return the same
- * file for both variants to preserve animation.
+ * file for both variants to preserve animation. Every variant is stripped of
+ * EXIF/XMP metadata before it reaches storage, including files that skip the
+ * resize (a small original would otherwise keep its GPS coordinates).
  */
 export async function prepareAvatarVariants(
+  file: File,
+  { quality = 0.85 }: { quality?: number } = {},
+): Promise<AvatarVariants> {
+  const variants = await buildAvatarVariants(file, { quality })
+  if (variants.full === variants.thumb) {
+    const clean = await stripFileMetadata(variants.full)
+    return { full: clean, thumb: clean }
+  }
+  return {
+    full: await stripFileMetadata(variants.full),
+    thumb: await stripFileMetadata(variants.thumb),
+  }
+}
+
+async function buildAvatarVariants(
   file: File,
   { quality = 0.85 }: { quality?: number } = {},
 ): Promise<AvatarVariants> {
