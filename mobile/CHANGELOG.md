@@ -11,6 +11,10 @@ release) for the release ritual.
 
 ## [Unreleased]
 
+### Changed
+
+- Posting now shows what is happening: the composer closes right away and the Posts tab shows your post being sent, then confirms it. If it fails, you can retry or edit it while the app stays open, without writing it again. A post waiting for a connection can be discarded.
+
 ### Fixed
 
 - Photos you upload no longer carry hidden location or camera details (EXIF metadata), including photos small enough to upload without resizing.

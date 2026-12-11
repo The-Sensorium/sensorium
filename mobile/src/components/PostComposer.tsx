@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native'
 import { Image } from 'expo-image'
 import { router, usePreventRemove } from 'expo-router'
@@ -9,67 +9,74 @@ import { GifPicker } from './room/GifPicker'
 import { GifBadge } from './GifBadge'
 import { ConfirmDialog } from './ConfirmDialog'
 import {
-  useCreatePost,
   useEditPost,
   usePostImageUrl,
-  uploadPostImage,
   POST_CONTENT_MAX,
   POST_TITLE_MAX,
   type Post,
 } from '../features/posts'
+import { usePublishActions } from '../features/post-publishing'
 import type { Gif } from '../features/gifs'
 import { toErrorMessage } from '../lib/error'
-import { errorHaptic, successHaptic } from '../lib/haptics'
+import type { PublishPostImage, PublishPostInput } from '../lib/post-publication'
+import { newStorageId } from '../lib/upload-image'
+import { errorHaptic, lightHaptic, successHaptic } from '../lib/haptics'
 import { radii, spacing } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { canCrop } from '../lib/attach-image'
 import { requestCrop } from '../lib/crop-session'
 import { askPhotoSource, pickAttachPhoto, pickFailedMessage, type PhotoSource } from '../lib/pick-attach-photo'
 
-export interface PickedPostImage {
-  uri: string
-  mime: string
-  width: number
-  height: number
-  name: string
-}
-
 /** Full-screen post composer: plain title and body fields, the media shown in
  * the same square frame the feed uses, and a toolbar that rides the keyboard.
  * Given `post`, it edits that post's title and text instead; its media is
- * shown but cannot be changed, since edit_post only updates text. Leaving with
- * unsaved changes asks before discarding them. */
+ * shown but cannot be changed, since edit_post only updates text. A new post
+ * is published in the background and the composer closes at once; an edit
+ * saves before closing. Leaving with unsaved changes asks before discarding
+ * them. */
 export function PostComposer({
   clusterId,
   clusterName,
   post,
+  unsent,
 }: {
   clusterId: string
   clusterName?: string
   post?: Post
+  unsent?: PublishPostInput
 }) {
   const t = useTheme()
   const { bottom } = useSafeAreaInsets()
   const keyboardVisible = useKeyboardState((s) => s.isVisible)
   const editing = post !== undefined
-  const initialDraft = post?.content ?? ''
-  const initialTitle = post?.title ?? ''
+  const initialDraft = post?.content ?? unsent?.content ?? ''
+  const initialTitle = post?.title ?? unsent?.title ?? ''
+  const initialImage = unsent?.image ?? null
+  const initialGifUrl = unsent?.gifUrl ?? null
   const [draft, setDraft] = useState(initialDraft)
   const [title, setTitle] = useState(initialTitle)
-  const [image, setImage] = useState<PickedPostImage | null>(null)
-  const [gif, setGif] = useState<Gif | null>(null)
+  const [image, setImage] = useState<PublishPostImage | null>(initialImage)
+  const [gif, setGif] = useState<Pick<Gif, 'url' | 'title'> | null>(
+    initialGifUrl ? { url: initialGifUrl, title: '' } : null,
+  )
   const [gifOpen, setGifOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null)
-  const create = useCreatePost(clusterId)
+  const { publish } = usePublishActions()
+  const published = useRef(false)
   const edit = useEditPost(clusterId)
   const storedImage = usePostImageUrl(post?.image_url ?? null)
-  const pending = create.isPending || edit.isPending
+  const pending = edit.isPending
 
   const hasContent = Boolean(draft.trim() || image || gif)
-  const dirty = editing
-    ? draft !== initialDraft || title !== initialTitle
-    : Boolean(draft.trim() || title.trim() || image || gif)
+  const changed =
+    draft !== initialDraft ||
+    title !== initialTitle ||
+    image !== initialImage ||
+    (gif?.url ?? null) !== initialGifUrl
+  // A new post has something to lose once anything is in it; an edit or a
+  // reopened failed post only once it differs from what is already kept.
+  const dirty = editing || unsent ? changed : Boolean(draft.trim() || title.trim() || image || gif)
   // edit_post requires text, even on a post that has media.
   const canSubmit = editing ? dirty && draft.trim().length > 0 : hasContent
   const disablePrevention = usePreventRemove(dirty, ({ repeat }) => {
@@ -111,29 +118,43 @@ export function PostComposer({
     }
   }
 
-  async function handleSubmit() {
-    const content = draft.trim()
-    const trimmedTitle = title.trim() || null
-    if (!canSubmit || pending) return
+  function leaveAfterSubmit() {
+    disablePrevention()
+    close()
+  }
+
+  async function saveEdit(postId: string) {
     setError(null)
     try {
-      if (post) {
-        await edit.mutateAsync({ postId: post.id, content, title: trimmedTitle })
-      } else if (gif) {
-        await create.mutateAsync({ content: content || null, gifUrl: gif.url, title: trimmedTitle })
-      } else if (image) {
-        const path = await uploadPostImage(clusterId, image.uri, image.mime, image.width, image.height)
-        await create.mutateAsync({ content: content || null, imageUrl: path, title: trimmedTitle })
-      } else {
-        await create.mutateAsync({ content: content || null, title: trimmedTitle })
-      }
+      await edit.mutateAsync({ postId, content: draft.trim(), title: title.trim() || null })
       successHaptic()
-      disablePrevention()
-      close()
+      leaveAfterSubmit()
     } catch (e) {
       errorHaptic()
-      setError(toErrorMessage(e, editing ? 'Could not save your changes. Try again.' : 'Could not post. Try again.'))
+      setError(toErrorMessage(e, 'Could not save your changes. Try again.'))
     }
+  }
+
+  function handleSubmit() {
+    if (!canSubmit || pending) return
+    if (post) {
+      void saveEdit(post.id)
+      return
+    }
+    // The screen stays touchable while it slides away.
+    if (published.current) return
+    published.current = true
+    lightHaptic()
+    publish({
+      draftId: unsent?.draftId ?? newStorageId(),
+      clusterId,
+      clusterName,
+      title: title.trim() || null,
+      content: draft.trim() || null,
+      image,
+      gifUrl: gif?.url ?? null,
+    })
+    leaveAfterSubmit()
   }
 
   const mediaUri = editing
@@ -141,7 +162,7 @@ export function PostComposer({
     : (image?.uri ?? gif?.url ?? null)
   const mediaIsGif = editing ? Boolean(post.gif_url) : Boolean(gif)
   const submitDisabled = !canSubmit || pending
-  const submitLabel = editing ? (pending ? 'Saving...' : 'Save') : (pending ? 'Posting...' : 'Post')
+  const submitLabel = editing ? (pending ? 'Saving...' : 'Save') : 'Post'
 
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.background }}>
@@ -181,7 +202,7 @@ export function PostComposer({
           accessibilityRole="button"
           accessibilityLabel={editing ? 'Save changes' : 'Post'}
           accessibilityState={{ disabled: submitDisabled, busy: pending }}
-          onPress={() => void handleSubmit()}
+          onPress={handleSubmit}
           style={{
             flexDirection: 'row',
             alignItems: 'center',
@@ -375,8 +396,8 @@ export function PostComposer({
       <ConfirmDialog
         open={pendingLeave !== null}
         onClose={() => setPendingLeave(null)}
-        title={editing ? 'Discard changes?' : 'Discard post?'}
-        body={editing ? 'Your edits will be lost.' : 'Your draft will be lost.'}
+        title={editing || unsent ? 'Discard changes?' : 'Discard post?'}
+        body={editing || unsent ? 'Your edits will be lost.' : 'Your draft will be lost.'}
         confirmTitle="Discard"
         cancelTitle="Keep editing"
         tone="error"
