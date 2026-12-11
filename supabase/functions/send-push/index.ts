@@ -31,7 +31,7 @@ interface ExpoReceipt {
 async function claimPush(
   supabaseUrl: string,
   serviceRoleKey: string,
-  limit = 50,
+  limit = 100,
 ): Promise<ClaimedPush[]> {
   const res = await fetch(`${supabaseUrl}/rest/v1/rpc/claim_push_notifications`, {
     method: 'POST',
