@@ -124,11 +124,12 @@ export const spacing = {
   sectionGap: 40,
 } as const
 
-/** Raised-card treatment: elevation for the lift, shadow tint pulled from the
- * active theme (terracotta in light, neutral black in dark). */
+/** Raised-card treatment: elevation for the lift on Android, the shadow* values
+ * on iOS, tinted by the active theme (terracotta in light, neutral black in
+ * dark). The iOS blur stays tight so cards keep a visible edge on cream. */
 export const shadowShape = {
   elevation: 2,
-  shadowOpacity: 0.14,
-  shadowRadius: 10,
-  shadowOffset: { width: 0, height: 4 },
+  shadowOpacity: 0.22,
+  shadowRadius: 6,
+  shadowOffset: { width: 0, height: 3 },
 } as const
