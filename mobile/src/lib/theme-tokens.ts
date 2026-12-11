@@ -133,3 +133,12 @@ export const shadowShape = {
   shadowRadius: 6,
   shadowOffset: { width: 0, height: 3 },
 } as const
+
+/** Stronger lift for filled page-level buttons: the card shadow disappears
+ * next to a solid fill. */
+export const liftShadow = {
+  elevation: 6,
+  shadowOpacity: 0.4,
+  shadowRadius: 8,
+  shadowOffset: { width: 0, height: 5 },
+} as const

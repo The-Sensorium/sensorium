@@ -9,7 +9,7 @@ import { AVAILABLE_MATCHING_MODES } from '../../../src/lib/mode-availability'
 import { usePublicClusterCounts } from '../../../src/features/discovery'
 import { useMyQueueStatus, useMyClusters, type MyCluster } from '../../../src/features/matching'
 import { isPendingCreated } from '../../../src/features/created-clusters'
-import { radii, shadowShape } from '../../../src/lib/theme-tokens'
+import { liftShadow, radii, shadowShape } from '../../../src/lib/theme-tokens'
 import { useTheme } from '../../../src/lib/use-theme'
 import { EmptyState, ErrorText, LoadingView, Screen } from '../../../src/components/ui'
 import { usePullToRefresh } from '../../../src/lib/use-pull-to-refresh'
@@ -53,7 +53,7 @@ export default function ClustersScreen() {
               paddingVertical: 12,
               minHeight: 48,
               alignSelf: 'flex-start',
-              ...shadowShape,
+              ...liftShadow,
               shadowColor: t.shadowColor,
             }}
           >
