@@ -23,6 +23,8 @@ release) for the release ritual.
 - Accepting or declining one invitation no longer shows progress or errors on your other invitations, and errors are written in plain words.
 - Photos you upload no longer carry hidden location or camera details (EXIF metadata), including photos small enough to upload without resizing.
 - Signal reply counts stay accurate in clusters with many replies.
+- On iPhone, cards now stand out more clearly from the page.
+- The New post and Create a cluster buttons are now raised like the cards around them.
 
 ## [1.5.0]
 

@@ -24,7 +24,7 @@ import { MutedHideBar, MutedPlaceholder } from '../../../src/components/MutedPla
 import { PostCard } from '../../../src/components/PostCard'
 import { PostPublications } from '../../../src/components/PostPublications'
 import { usePostPublications } from '../../../src/features/post-publishing'
-import { radii, spacing } from '../../../src/lib/theme-tokens'
+import { liftShadow, radii, spacing } from '../../../src/lib/theme-tokens'
 import { useTheme } from '../../../src/lib/use-theme'
 import { Card, EmptyState, ErrorText, FeedSkeleton, SegmentedControl } from '../../../src/components/ui'
 import { usePullToRefresh } from '../../../src/lib/use-pull-to-refresh'
@@ -227,7 +227,7 @@ export default function PostsFeedScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="New post"
-                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.primary, borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 12, minHeight: 48, alignSelf: 'flex-start', marginBottom: 16 }}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.primary, borderRadius: radii.pill, paddingHorizontal: 16, paddingVertical: 12, minHeight: 48, alignSelf: 'flex-start', marginBottom: 16, ...liftShadow, shadowColor: t.shadowColor }}
                 >
                   <PlusIcon size={16} color={t.onPrimary} weight="bold" />
                   <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onPrimary }}>New post</Text>
