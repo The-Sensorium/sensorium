@@ -1,6 +1,7 @@
 import { useState, type RefObject } from 'react'
 import { Pressable, Text, View, type ViewInstance } from 'react-native'
 import { ArrowBendUpLeftIcon, DotsThreeVerticalIcon, HeartIcon } from 'phosphor-react-native'
+import Animated, { FadeOut } from 'react-native-reanimated'
 import { useAuth } from '../auth-context'
 import { Avatar } from './Avatar'
 import { MentionText } from './room/MentionText'
@@ -13,6 +14,7 @@ import { useDeleteComment, type PostComment } from '../features/posts'
 import { toErrorMessage } from '../lib/error'
 import { lightHaptic } from '../lib/haptics'
 import { dateTimeFormatter } from './room/format'
+import { radii, withAlpha } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 
 export function CommentItem({
@@ -69,6 +71,25 @@ export function CommentItem({
         gap: 12,
       }}
     >
+      {/* First child, so it sits behind the whole comment. It reaches past the
+          row without taking layout space, and fades once it is cleared. */}
+      {highlighted ? (
+        <Animated.View
+          exiting={FadeOut.duration(300)}
+          pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          style={{
+            position: 'absolute',
+            top: -8,
+            bottom: -4,
+            start: -8,
+            end: -8,
+            borderRadius: radii.md,
+            backgroundColor: withAlpha(t.primary, 0.12),
+          }}
+        />
+      ) : null}
       <Avatar name={author?.display_name ?? 'Member'} src={author?.avatar_url} thumbSrc={author?.avatar_thumb_url ?? author?.avatar_url} size={32} />
       <View style={{ flex: 1 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -82,21 +103,7 @@ export function CommentItem({
           </Text>
         </View>
         {comment.content || comment.image_url || comment.gif_url ? (
-          // Highlight hugs only the comment body, not the author row or actions.
-          // Border and padding are always rendered (transparent when idle) so
-          // the ring flash never shifts surrounding layout.
-          // Bodies shift left by border (2) + padding (8) so the
-          // text starts flush with the header.
-          <View
-            style={{
-              borderWidth: 2,
-              borderColor: highlighted ? t.primary : 'transparent',
-              borderRadius: 12,
-              paddingHorizontal: 8,
-              paddingVertical: 4,
-              marginLeft: -10,
-            }}
-          >
+          <View style={{ paddingVertical: 6 }}>
             {comment.content ? (
               <Text style={{ marginTop: 2, fontSize: 14, lineHeight: 20, color: t.onSurface }}>
                 {repliedToName ? (
