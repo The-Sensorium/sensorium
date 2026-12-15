@@ -132,7 +132,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
 
 export const PRIVACY_DOCUMENT: LegalDocument = {
   title: 'Privacy Policy',
-  updated: 'December 10, 2026',
+  updated: 'December 15, 2026',
   intro:
     'Sensorium connects you with a small, permanent group of people (a “cluster”). This policy explains what personal data Sensorium collects, why, who it shares it with, how long it keeps it, and the choices you have. It covers the Sensorium website, the mobile app, and the services behind them. You must be at least 18 years old to use Sensorium.',
   sections: [
@@ -166,7 +166,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
             'Device and connection data: IP address, device model and operating system, app version, language, and sign-in times.',
             'Push notification tokens issued by Expo and Firebase Cloud Messaging, linked to your account so Sensorium can deliver notifications.',
             'Usage and security records: which screens and features you use, session and authentication events, and bot-protection results from Cloudflare Turnstile.',
-            'Crash and error diagnostics: when the mobile app or website hits an unexpected error, it sends a report to Sentry with the error message, stack trace, device or browser details, app version, and environment. Google Play and Apple also report crashes from their app stores. Sensorium does not attach your name or email, and removes emails, tokens, and other credentials before a report is sent.',
+            'Crash and performance diagnostics: Google Play and, on iOS, Apple report crashes and performance from their app stores. These can include device model, operating system version, app version, and a stack trace. Sensorium does not attach your name or email to these reports.',
           ],
         },
         {
@@ -229,7 +229,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
             ],
             [
               'Run cluster chat, signals, votes, introductions, and calls',
-              'Content you create, profile details, call connection data',
+              'Content you create, profile details',
               'Contract',
               'Until you delete your account or the content',
             ],
@@ -288,19 +288,19 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
               'Supabase',
               'Database, authentication, file storage, realtime messaging',
               'Account, profile, content, photos, voice notes, tokens',
-              'United States (N. Virginia). DPA; standard contractual clauses where data leaves the EEA or UK',
+              'United States (N. Virginia). DPA; EU standard contractual clauses (EU SCCs) where data leaves the EEA or UK',
             ],
             [
               'Vercel',
               'Hosts the Sensorium website, including the sign-in verification page',
               'IP address, device and page data, analytics events',
-              'Global edge network, United States',
+              'Global edge network, United States. DPF (EU-US Data Privacy Framework)',
             ],
             [
-              'LiveKit',
-              'Voice and video for cluster calls',
-              'Call connection metadata; audio and video are not recorded',
-              'Global, routed to the region nearest the caller',
+              'BigDataCloud',
+              'Turns approximate coordinates into a place and country',
+              'Approximate coordinates; no name or email',
+              'Australia and the United States. Contractual safeguards',
             ],
             [
               'Expo and Firebase Cloud Messaging (Google)',
@@ -331,12 +331,6 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
               'Sign in with Google',
               'Email address and approved profile data',
               'United States. DPA; SCCs',
-            ],
-            [
-              'Sentry (Functional Software, Inc.)',
-              'Error and crash reporting for the mobile and web apps',
-              'Error message and stack trace, device or browser details, app version, environment',
-              'European Union (Germany). DPA; SCCs',
             ],
             [
               'Google Play and Apple',
@@ -404,10 +398,10 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         {
           kind: 'bullets',
           items: [
-            'Account, profile, and content: deleted when you delete your account, except content that belongs to other members (for example a reply in someone else’s signal), which is removed from display and detached from your identity.',
+            'Account, profile, and content: deleted when you delete your account, except content that belongs to other members (for example a reply in someone else’s signal), which is removed from display and detached from your identity. If you do not sign in for 3 years, Sensorium deletes your account.',
             'Moderation records: kept up to 24 months so Sensorium can recognise repeat abuse, after which personal identifiers are removed and the audit trail is kept in anonymised form.',
             'Backups: where Sensorium’s providers keep rolling backups, they are overwritten on the provider’s own schedule rather than kept indefinitely.',
-            'Legal holds: where a law, a court order, or an open investigation requires it, Sensorium keeps the specific records involved for longer and limit access to them.',
+            'Legal holds: where a law, a court order, or an open investigation requires it, Sensorium keeps the specific records involved for as long as necessary to comply with that legal obligation or to preserve evidence for the matter concerned, and limits access to them.',
           ],
         },
         {
@@ -449,7 +443,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
             'To exercise any of these, email ',
           address: 'support@thesensoriumapp.com',
           after:
-            ' from your account address or use the in-app controls. Sensorium responds within 30 days.',
+            ' from your account address or use the in-app controls. Sensorium responds within the statutory time.',
         },
         {
           kind: 'p',
@@ -467,8 +461,8 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         {
           kind: 'bullets',
           items: [
-            'The app: no third-party analytics or advertising SDKs are embedded. Error and crash reporting uses Sentry, and the app stores also report crashes, as described in sections 2 and 3.',
-            'The website: error reporting uses Sentry, as described in sections 2 and 3. The only analytics Sensorium runs is Vercel Analytics on the sign-in verification page. It is cookieless and reports aggregate page views and device categories, not individual profiles.',
+            'The app: no third-party analytics or advertising SDKs are embedded. Crash reporting comes from the app stores, as described in section 2.',
+            'The website: the only analytics Sensorium runs is Vercel Analytics on the sign-in verification page. It is cookieless and reports aggregate page views and device categories, not individual profiles.',
             'Strictly necessary storage: the web app stores your session so you stay signed in. This is required to provide the service and is not used for tracking.',
           ],
         },
@@ -479,29 +473,16 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       ],
     },
     {
-      title: '9. Security and breaches',
+      title: '9. Age',
       blocks: [
         {
           kind: 'p',
-          text: 'Sensorium uses access controls, encryption in transit, private storage buckets with short-lived signed links, and row-level security in its database so a member can only read data they are entitled to. No service is perfectly secure.',
-        },
-        {
-          kind: 'p',
-          text: 'If a breach affects your personal data, Sensorium notifies the relevant regulator within the time the law allows (72 hours under the GDPR) and tells you without undue delay where the breach is likely to put you at risk.',
+          text: 'Sensorium is for adults. You must be at least 18 to create an account. Sensorium asks for your date of birth at signup and restricts accounts below 18. Sensorium does not knowingly collect data from children; if it learns an account belongs to someone under 18, it deactivates the account and deletes the data, subject to its child safety obligations.',
         },
       ],
     },
     {
-      title: '10. Age',
-      blocks: [
-        {
-          kind: 'p',
-          text: 'Sensorium is for adults. You must be at least 18. Sensorium asks for your date of birth at signup and restricts accounts below 18. Sensorium does not knowingly collect data from children; if it learns an account belongs to someone under 18, it deactivates the account and deletes the data, subject to its child safety obligations.',
-        },
-      ],
-    },
-    {
-      title: '11. Changes',
+      title: '10. Changes',
       blocks: [
         {
           kind: 'p',
@@ -510,7 +491,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       ],
     },
     {
-      title: '12. Contact',
+      title: '11. Contact',
       blocks: [
         {
           kind: 'email',
