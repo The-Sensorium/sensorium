@@ -26,7 +26,7 @@ describe('PrivacyPolicyPage', () => {
     expect(screen.getByText(`Last updated: ${PRIVACY_DOCUMENT.updated}`)).toBeVisible()
     expect(screen.getAllByRole('heading', { level: 2 })).toHaveLength(PRIVACY_DOCUMENT.sections.length)
     expect(screen.getByRole('heading', { level: 2, name: '1. What Sensorium collects' })).toBeVisible()
-    expect(screen.getByRole('heading', { level: 2, name: '12. Contact' })).toBeVisible()
+    expect(screen.getByRole('heading', { level: 2, name: '11. Contact' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Back to Sensorium' })).toHaveAttribute('href', '/')
   })
 })
