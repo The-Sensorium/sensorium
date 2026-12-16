@@ -132,7 +132,7 @@ export const TERMS_DOCUMENT: LegalDocument = {
 
 export const PRIVACY_DOCUMENT: LegalDocument = {
   title: 'Privacy Policy',
-  updated: 'December 10, 2026',
+  updated: 'December 16, 2026',
   intro:
     'Sensorium connects you with a small, permanent group of people (a “cluster”). This policy explains what personal data Sensorium collects, why, who it shares it with, how long it keeps it, and the choices you have. It covers the Sensorium website, the mobile app, and the services behind them. You must be at least 18 years old to use Sensorium.',
   sections: [
@@ -234,6 +234,18 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
               'Until you delete your account or the content',
             ],
             [
+              'Let you search for and send GIFs',
+              'Your search term, the GIF you select, and your IP address (shared with KLIPY)',
+              'Consent: GIFs are optional. By using them you agree that KLIPY collects your IP address and transfers it to the United States',
+              'Sensorium does not keep your search term',
+            ],
+            [
+              'Show GIFs that other members send',
+              'Your IP address (shared with KLIPY when a GIF loads)',
+              'Legitimate interests (displaying content that members share in your cluster)',
+              'Sensorium does not keep it',
+            ],
+            [
               'Deliver push notifications',
               'Push token, account details, message preview',
               'Contract for essential notices; consent for optional notifications',
@@ -288,19 +300,13 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
               'Supabase',
               'Database, authentication, file storage, realtime messaging',
               'Account, profile, content, photos, voice notes, tokens',
-              'United States (N. Virginia). DPA; standard contractual clauses where data leaves the EEA or UK',
+              'United States (N. Virginia). DPA; standard contractual clauses (EU SCCs) where data leaves the EEA or UK',
             ],
             [
               'Vercel',
               'Hosts the Sensorium website, including the sign-in verification page',
               'IP address, device and page data, analytics events',
-              'Global edge network, United States',
-            ],
-            [
-              'LiveKit',
-              'Voice and video for cluster calls',
-              'Call connection metadata; audio and video are not recorded',
-              'Global, routed to the region nearest the caller',
+              'Global edge network, United States. Certified under the EU-US Data Privacy Framework (DPF)',
             ],
             [
               'Expo and Firebase Cloud Messaging (Google)',
@@ -311,7 +317,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
             [
               'KLIPY',
               'GIF search in the message composer',
-              'Your search term, the GIF you select, and your IP address',
+              'Your search term, the GIF you select, and your IP address; your IP address is also shared when you view a GIF another member sent',
               'United States. Contractual safeguards',
             ],
             [
@@ -365,7 +371,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
         },
         {
           kind: 'p',
-          text: 'For members in the EEA, the UK, or Switzerland, Sensorium relies on the European Commission Standard Contractual Clauses and the UK International Data Transfer Addendum with the providers that offer them, together with the EU-US Data Privacy Framework where a provider is certified.',
+          text: 'For members in the EEA, the UK, or Switzerland, Sensorium relies on the European Commission Standard Contractual Clauses and the UK International Data Transfer Addendum with the providers that offer them, together with the DPF where a provider is certified.',
         },
         {
           kind: 'email',
@@ -399,15 +405,15 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       blocks: [
         {
           kind: 'p',
-          text: 'Section 3 sets out how long Sensorium keeps each category. In addition:',
+          text: 'Section 2 sets out how long Sensorium keeps each category. In addition:',
         },
         {
           kind: 'bullets',
           items: [
-            'Account, profile, and content: deleted when you delete your account, except content that belongs to other members (for example a reply in someone else’s signal), which is removed from display and detached from your identity.',
+            'Account, profile, and content: deleted when you delete your account, except content that belongs to other members (for example a reply in someone else’s signal), which is removed from display and detached from your identity. If you do not log in for 3 years, Sensorium deletes your account.',
             'Moderation records: kept up to 24 months so Sensorium can recognise repeat abuse, after which personal identifiers are removed and the audit trail is kept in anonymised form.',
             'Backups: where Sensorium’s providers keep rolling backups, they are overwritten on the provider’s own schedule rather than kept indefinitely.',
-            'Legal holds: where a law, a court order, or an open investigation requires it, Sensorium keeps the specific records involved for longer and limit access to them.',
+            'Legal holds: where a law, a court order, or an open investigation requires it, Sensorium keeps the specific records involved for as long as necessary to comply with that legal obligation or to preserve evidence for the matter concerned, and limits access to them.',
           ],
         },
         {
@@ -449,7 +455,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
             'To exercise any of these, email ',
           address: 'support@thesensoriumapp.com',
           after:
-            ' from your account address or use the in-app controls. Sensorium responds within 30 days.',
+            ' from your account address or use the in-app controls. Sensorium will respond within the statutory time.',
         },
         {
           kind: 'p',
@@ -479,29 +485,16 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       ],
     },
     {
-      title: '9. Security and breaches',
+      title: '9. Age',
       blocks: [
         {
           kind: 'p',
-          text: 'Sensorium uses access controls, encryption in transit, private storage buckets with short-lived signed links, and row-level security in its database so a member can only read data they are entitled to. No service is perfectly secure.',
-        },
-        {
-          kind: 'p',
-          text: 'If a breach affects your personal data, Sensorium notifies the relevant regulator within the time the law allows (72 hours under the GDPR) and tells you without undue delay where the breach is likely to put you at risk.',
+          text: 'Sensorium is for adults. You must be at least 18 to create an account. Sensorium asks for your date of birth at signup and restricts accounts below 18. Sensorium does not knowingly collect data from children; if it learns an account belongs to someone under 18, it deactivates the account and deletes the data, subject to its child safety obligations.',
         },
       ],
     },
     {
-      title: '10. Age',
-      blocks: [
-        {
-          kind: 'p',
-          text: 'Sensorium is for adults. You must be at least 18. Sensorium asks for your date of birth at signup and restricts accounts below 18. Sensorium does not knowingly collect data from children; if it learns an account belongs to someone under 18, it deactivates the account and deletes the data, subject to its child safety obligations.',
-        },
-      ],
-    },
-    {
-      title: '11. Changes',
+      title: '10. Changes',
       blocks: [
         {
           kind: 'p',
@@ -510,7 +503,7 @@ export const PRIVACY_DOCUMENT: LegalDocument = {
       ],
     },
     {
-      title: '12. Contact',
+      title: '11. Contact',
       blocks: [
         {
           kind: 'email',
