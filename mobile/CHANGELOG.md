@@ -19,6 +19,7 @@ release) for the release ritual.
 
 ### Fixed
 
+- On Android, email confirmation and password reset links from the Play Store app open in the app.
 - A comment or reply you send is now scrolled into view and highlighted with a soft tint that fades away. Comments opened from a notification use the same highlight.
 - Accepting or declining one invitation no longer shows progress or errors on your other invitations, and errors are written in plain words.
 - Photos you upload no longer carry hidden location or camera details (EXIF metadata), including photos small enough to upload without resizing.
