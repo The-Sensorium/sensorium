@@ -6,7 +6,9 @@
       "package_name": "online.thesensorium.app",
       "sha256_cert_fingerprints": [
         "95:34:3A:67:01:69:B8:77:37:64:21:95:76:CF:92:C9:A2:AB:08:AA:E5:79:4D:D2:9C:E4:10:5F:C9:B8:28:9E",
-        "F4:58:E8:F5:5F:6A:EB:14:3C:B4:93:DC:94:D7:CF:14:F7:BB:04:64:2C:ED:67:26:8C:F3:6A:C3:FD:31:D6:2E"
+        "F4:58:E8:F5:5F:6A:EB:14:3C:B4:93:DC:94:D7:CF:14:F7:BB:04:64:2C:ED:67:26:8C:F3:6A:C3:FD:31:D6:2E",
+        "0F:99:1D:83:F2:DB:C8:F4:63:EA:4B:09:73:2A:CA:E0:CA:D5:A5:60:11:E6:D7:DB:A7:31:B5:DC:F0:54:CB:E8",
+        "DD:BC:39:2B:3C:AA:5F:CE:39:CE:0D:1C:E3:2B:49:5C:F8:F5:93:6D:0D:C2:F3:98:BD:CE:59:56:42:09:F7:7E"
       ]
     }
   }
