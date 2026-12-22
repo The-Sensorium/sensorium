@@ -24,10 +24,13 @@ function VoicePlayer({ path, total, mine }: { path: string; total: number; mine:
   const [elemDuration, setElemDuration] = useState(0)
   // Set when play is pressed before the signed URL has resolved.
   const [playPending, setPlayPending] = useState(false)
+  // The URL whose audio could not be loaded. Keyed by URL so that a retry,
+  // which signs a new one, clears the failure by itself.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
   const { data: src, isError, refetch } = useVoiceNoteUrl(path, { refetch: !playing })
   // A fetch paused by a lost connection is still pending and resumes by itself,
   // so only a real error counts as unavailable.
-  const unavailable = !src && isError
+  const unavailable = src ? failedSrc === src : isError
   const duration = total > 0 ? total : elemDuration
 
   const pauseSelf = useCallback(() => {
@@ -85,8 +88,18 @@ function VoicePlayer({ path, total, mine }: { path: string; total: number; mine:
   }, [pauseSelf])
 
   useEffect(() => {
-    if (src && elRef.current) elRef.current.src = src
-  }, [src])
+    const el = elRef.current
+    if (!src || !el) return
+    // A media error fires no pause event, so playback state is reset here too.
+    const onError = () => {
+      setFailedSrc(src)
+      setPlaying(false)
+      releaseVoicePlayback(pauseSelf)
+    }
+    el.addEventListener('error', onError)
+    el.src = src
+    return () => el.removeEventListener('error', onError)
+  }, [src, pauseSelf])
 
   // Declared after the effect that sets the source, so the element is ready by
   // the time a pending play runs.
@@ -101,8 +114,9 @@ function VoicePlayer({ path, total, mine }: { path: string; total: number; mine:
     }
   }, [playPending, src, unavailable, start, pauseSelf])
 
-  // A finished note sits at the end position, where play() would resume zero
-  // milliseconds. Rewind first so every click plays from the start.
+  // A finished note is rewound first so every click plays from the start. The
+  // element decides when it has ended: the stored duration is rounded, so it
+  // would also restart notes paused close to the end.
   function toggle() {
     if (unavailable) {
       void refetch()
@@ -128,13 +142,7 @@ function VoicePlayer({ path, total, mine }: { path: string; total: number; mine:
       releaseVoicePlayback(pauseSelf)
       return
     }
-    if (duration > 0 && el.currentTime >= duration - 0.25) {
-      try {
-        el.currentTime = 0
-      } catch {
-        // fall through and try playing anyway
-      }
-    }
+    if (el.ended) el.currentTime = 0
     void start()
   }
 

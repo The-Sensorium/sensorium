@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { AppState } from 'react-native'
+import { AppState, Platform } from 'react-native'
+import { setAudioModeAsync } from 'expo-audio'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { startSupabaseAutoRefresh, stopSupabaseAutoRefresh, supabase, teardownRealtime } from './lib/supabase'
 import { clearPushBadge, refreshPushToken, registerPushToken } from './lib/push'
@@ -32,6 +33,14 @@ const queryClient = new QueryClient({
 
 export function AppProviders({ children }: { children: ReactNode }) {
   const [auth, setAuth] = useState<AuthStatus>({ state: 'loading' })
+
+  // iOS mutes playback with the silent switch on until a mode is set, which
+  // would silence voice notes. Set once at startup: changing the mode later
+  // stops active recordings and would override the audio session of a call.
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return
+    setAudioModeAsync({ playsInSilentMode: true }).catch(() => {})
+  }, [])
 
   useEffect(() => {
     ensureLiveKitGlobals()

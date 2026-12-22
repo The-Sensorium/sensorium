@@ -14,6 +14,7 @@ import { claimVoicePlayback, releaseVoicePlayback, stopActiveVoicePlayback } fro
 import { VOICE_MAX_SEC, extForVoiceMime, formatVoiceDuration } from '../../lib/audio-format'
 import { normalizePeaks } from '../../lib/audio-waveform'
 import { useTheme } from '../../lib/use-theme'
+import { isPlaybackFinished } from '../../lib/voice-playback'
 import { errorHaptic } from '../../lib/haptics'
 
 export interface VoiceRecording {
@@ -282,7 +283,7 @@ function VoicePreview({
       releaseVoicePlayback(pauseSelf)
       return
     }
-    if (durationSec > 0 && (status.currentTime ?? 0) >= durationSec - 0.25) {
+    if (isPlaybackFinished(player.currentStatus, durationSec)) {
       try {
         await player.seekTo(0)
       } catch {

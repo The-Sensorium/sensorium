@@ -23,6 +23,7 @@ class FakeAudio {
   currentTime = 0
   duration = 0
   paused = true
+  ended = false
   playResult: Promise<void> = Promise.resolve()
   private listeners = new Map<string, Set<() => void>>()
 
@@ -183,13 +184,44 @@ describe('VoiceBubble', () => {
   it('rewinds a finished note before playing again', async () => {
     renderBubble(10)
     const el = FakeAudio.instances[0]
-    el.currentTime = 9.9
+    el.currentTime = 9.6
+    el.ended = true
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Play voice note' }))
     })
     expect(el.currentTime).toBe(0)
     expect(el.paused).toBe(false)
+  })
+
+  it('resumes a note paused near the end of its rounded duration', async () => {
+    renderBubble(3)
+    const el = FakeAudio.instances[0]
+    el.currentTime = 2.9
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Play voice note' }))
+    })
+    expect(el.currentTime).toBe(2.9)
+    expect(el.paused).toBe(false)
+  })
+
+  it('offers a retry when the audio fails to load, and recovers on a new URL', async () => {
+    const view = renderBubble(5)
+    const el = FakeAudio.instances[0]
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Play voice note' }))
+    })
+    act(() => el.emit('error'))
+    expect(screen.getByText('Voice note unavailable (0:05)')).toBeInTheDocument()
+    expect(voice.release).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry loading voice note' }))
+    expect(note.url.refetch).toHaveBeenCalled()
+
+    note.url = { ...note.url, data: 'signed://voice-2' }
+    view.rerender(<VoiceBubble path="c1/note.m4a" durationSec={5} mine={false} />)
+    expect(el.src).toBe('signed://voice-2')
+    expect(screen.getByRole('button', { name: 'Play voice note' })).toBeInTheDocument()
   })
 
   it('releases the playback claim when play() is rejected', async () => {

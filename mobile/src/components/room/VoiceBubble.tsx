@@ -6,6 +6,7 @@ import { formatVoiceDuration } from '../../lib/audio-format'
 import { useVoiceNoteUrl } from '../../features/cluster'
 import { claimVoicePlayback, releaseVoicePlayback } from '../../features/voice-notes'
 import { useTheme } from '../../lib/use-theme'
+import { isPlaybackFinished } from '../../lib/voice-playback'
 
 export function VoiceBubble({
   path,
@@ -19,8 +20,10 @@ export function VoiceBubble({
   const { data: src, isError, refetch } = useVoiceNoteUrl(path, { refetch: false })
   const total = durationSec ?? 0
   // A fetch paused by a lost connection is still pending and resumes by itself,
-  // so only a real error counts as unavailable.
-  const unavailable = !src && isError
+  // so only a real error counts as unavailable. Audio failures are keyed by URL
+  // so that a retry, which signs a new one, clears them by itself.
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+  const unavailable = src ? failedSrc === src : isError
   // Set from the moment play is pressed until the audio has loaded, which can
   // cover both the signed URL and the first buffering.
   const [playPending, setPlayPending] = useState(false)
@@ -30,6 +33,16 @@ export function VoiceBubble({
   // Same query key as above: suspends rotation of the signed URL while this
   // note plays, so a refresh cannot rebuild the player mid-playback.
   useVoiceNoteUrl(path, { refetch: !status.playing })
+
+  // Read from the event, not `status`: the error is reported once and the next
+  // status update, which can land in the same render, no longer carries it.
+  useEffect(() => {
+    if (!src) return
+    const sub = player.addListener('playbackStatusUpdate', (update) => {
+      if (update.error) setFailedSrc(src)
+    })
+    return () => sub.remove()
+  }, [player, src])
 
   const duration = total > 0 ? total : Math.round(status.duration ?? 0)
   const elapsed = status.currentTime ?? 0
@@ -53,7 +66,7 @@ export function VoiceBubble({
   // Declared after the effect above, so an already loaded note still plays.
   // Loaded without playing means the system refused playback (such as during a
   // phone call), which must not leave the spinner running.
-  const settled = unavailable || Boolean(src && (status.playing || status.isLoaded || status.error))
+  const settled = unavailable || Boolean(src && (status.playing || status.isLoaded))
   useEffect(() => {
     if (playPending && settled) setPlayPending(false)
   }, [playPending, settled])
@@ -70,7 +83,7 @@ export function VoiceBubble({
     }
     // A finished note sits at the end position, where play() would resume
     // zero milliseconds. Rewind first so every tap plays from the start.
-    if (duration > 0 && elapsed >= duration - 0.25) {
+    if (isPlaybackFinished(player.currentStatus, total)) {
       try {
         await player.seekTo(0)
       } catch {

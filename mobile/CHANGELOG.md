@@ -20,6 +20,8 @@ release) for the release ritual.
 ### Fixed
 
 - Voice notes in chat show their play button and length right away instead of a line of text that turns into a player. Tapping play while a note is still loading starts it as soon as it is ready, and a note that fails to load can be retried.
+- On iPhone, voice notes play even when the silent switch is on.
+- Voice notes can be played again after they finish, without leaving the chat. The same goes for the preview before you send one.
 - On Android, email confirmation and password reset links from the Play Store app open in the app.
 - A comment or reply you send is now scrolled into view and highlighted with a soft tint that fades away. Comments opened from a notification use the same highlight.
 - Accepting or declining one invitation no longer shows progress or errors on your other invitations, and errors are written in plain words.
