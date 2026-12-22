@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Pause, Play } from 'lucide-react'
+import { Loader2, Pause, Play, RotateCw } from 'lucide-react'
 import { cn } from '../../../lib/utils'
 import { formatVoiceDuration } from '../../../lib/audio-format'
 import { useVoiceNoteUrl } from '../../../features/cluster'
@@ -22,16 +22,34 @@ function VoicePlayer({ path, total, mine }: { path: string; total: number; mine:
   const [playing, setPlaying] = useState(false)
   const [elapsed, setElapsed] = useState(0)
   const [elemDuration, setElemDuration] = useState(0)
-  const { data: src } = useVoiceNoteUrl(path, { refetch: !playing })
+  // Set when play is pressed before the signed URL has resolved.
+  const [playPending, setPlayPending] = useState(false)
+  const { data: src, isError, refetch } = useVoiceNoteUrl(path, { refetch: !playing })
+  // A fetch paused by a lost connection is still pending and resumes by itself,
+  // so only a real error counts as unavailable.
+  const unavailable = !src && isError
   const duration = total > 0 ? total : elemDuration
 
   const pauseSelf = useCallback(() => {
+    setPlayPending(false)
     elRef.current?.pause()
   }, [])
 
+  const start = useCallback(async () => {
+    const el = elRef.current
+    if (!el) return
+    claimVoicePlayback(pauseSelf)
+    try {
+      await el.play()
+    } catch {
+      releaseVoicePlayback(pauseSelf)
+    }
+  }, [pauseSelf])
+
+  // The element outlives the signed URL: browsers grant playback per element,
+  // so the one unlocked by a click must be the one that later plays.
   useEffect(() => {
-    if (!src) return
-    const el = new Audio(src)
+    const el = new Audio()
     el.preload = 'metadata'
     elRef.current = el
     const onTime = () => setElapsed(el.currentTime)
@@ -64,19 +82,45 @@ function VoicePlayer({ path, total, mine }: { path: string; total: number; mine:
       el.removeAttribute('src')
       if (elRef.current === el) elRef.current = null
     }
-  }, [src, pauseSelf])
+  }, [pauseSelf])
 
-  if (!src) {
-    return (
-      <span className="text-sm text-on-surface-variant">
-        Voice note ({formatVoiceDuration(total)})
-      </span>
-    )
-  }
+  useEffect(() => {
+    if (src && elRef.current) elRef.current.src = src
+  }, [src])
+
+  // Declared after the effect that sets the source, so the element is ready by
+  // the time a pending play runs.
+  useEffect(() => {
+    if (!playPending) return
+    if (src) {
+      setPlayPending(false)
+      void start()
+    } else if (unavailable) {
+      setPlayPending(false)
+      releaseVoicePlayback(pauseSelf)
+    }
+  }, [playPending, src, unavailable, start, pauseSelf])
 
   // A finished note sits at the end position, where play() would resume zero
   // milliseconds. Rewind first so every click plays from the start.
-  async function toggle() {
+  function toggle() {
+    if (unavailable) {
+      void refetch()
+      return
+    }
+    if (!src) {
+      if (playPending) {
+        setPlayPending(false)
+        releaseVoicePlayback(pauseSelf)
+      } else {
+        claimVoicePlayback(pauseSelf)
+        // Loading inside the click unlocks the element, so the play that runs
+        // after the URL resolves is not blocked as autoplay.
+        elRef.current?.load()
+        setPlayPending(true)
+      }
+      return
+    }
     const el = elRef.current
     if (!el) return
     if (playing) {
@@ -91,33 +135,45 @@ function VoicePlayer({ path, total, mine }: { path: string; total: number; mine:
         // fall through and try playing anyway
       }
     }
-    claimVoicePlayback(pauseSelf)
-    try {
-      await el.play()
-    } catch {
-      releaseVoicePlayback(pauseSelf)
-    }
+    void start()
   }
+
+  const label = unavailable
+    ? 'Retry loading voice note'
+    : playPending
+      ? 'Loading voice note'
+      : playing
+        ? 'Pause voice note'
+        : 'Play voice note'
 
   return (
     <span className="inline-flex items-center gap-3" data-e2e="voice-bubble">
       <button
         type="button"
-        aria-label={playing ? 'Pause voice note' : 'Play voice note'}
-        onClick={() => void toggle()}
+        aria-label={label}
+        aria-busy={playPending}
+        onClick={toggle}
         className={cn(
           'grid h-11 w-11 min-h-[44px] min-w-[44px] shrink-0 place-items-center rounded-full transition-colors',
           mine ? 'bg-on-primary/20 text-on-primary hover:bg-on-primary/30' : 'bg-primary text-on-primary hover:bg-primary-container',
         )}
       >
-        {playing ? (
+        {unavailable ? (
+          <RotateCw className="h-5 w-5" strokeWidth={1.5} aria-hidden />
+        ) : playPending ? (
+          <Loader2 className="h-5 w-5 animate-spin" strokeWidth={1.5} aria-hidden />
+        ) : playing ? (
           <Pause className="h-5 w-5" strokeWidth={1.5} aria-hidden />
         ) : (
           <Play className="h-5 w-5" strokeWidth={1.5} aria-hidden />
         )}
       </button>
       <span className={cn('text-sm font-semibold', mine ? 'text-on-primary/90' : 'text-on-surface')}>
-        {formatVoiceDuration(elapsed)} / {formatVoiceDuration(duration)}
+        {unavailable
+          ? duration > 0
+            ? `Voice note unavailable (${formatVoiceDuration(duration)})`
+            : 'Voice note unavailable'
+          : `${formatVoiceDuration(elapsed)} / ${formatVoiceDuration(duration)}`}
       </span>
     </span>
   )

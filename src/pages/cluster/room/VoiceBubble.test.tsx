@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { VoiceBubble } from './VoiceBubble'
 
-const note = vi.hoisted(() => ({ url: { data: undefined as string | undefined } }))
+const note = vi.hoisted(() => ({
+  url: { data: undefined as string | undefined, isError: false, refetch: vi.fn() },
+}))
 const voice = vi.hoisted(() => ({ claim: vi.fn(), release: vi.fn() }))
 
 vi.mock('../../../features/cluster', () => ({
@@ -15,7 +17,8 @@ vi.mock('../../../features/voice-notes', () => ({
 
 class FakeAudio {
   static instances: FakeAudio[] = []
-  src: string
+  src = ''
+  loadCalls = 0
   preload = ''
   currentTime = 0
   duration = 0
@@ -23,8 +26,7 @@ class FakeAudio {
   playResult: Promise<void> = Promise.resolve()
   private listeners = new Map<string, Set<() => void>>()
 
-  constructor(src: string) {
-    this.src = src
+  constructor() {
     FakeAudio.instances.push(this)
   }
 
@@ -36,6 +38,10 @@ class FakeAudio {
 
   removeEventListener(type: string, handler: () => void) {
     this.listeners.get(type)?.delete(handler)
+  }
+
+  load() {
+    this.loadCalls += 1
   }
 
   removeAttribute(name: string) {
@@ -63,7 +69,7 @@ function renderBubble(durationSec: number | null = 5, mine = false) {
 }
 
 beforeEach(() => {
-  note.url = { data: 'signed://voice' }
+  note.url = { data: 'signed://voice', isError: false, refetch: vi.fn() }
   voice.claim.mockReset()
   voice.release.mockReset()
   FakeAudio.instances = []
@@ -75,12 +81,54 @@ afterEach(() => {
 })
 
 describe('VoiceBubble', () => {
-  it('renders a static label while the signed URL is unavailable', () => {
-    note.url = { data: undefined }
+  it('shows the play button and duration while the signed URL loads', () => {
+    note.url = { ...note.url, data: undefined, isError: false }
     renderBubble(42)
-    expect(screen.getByText('Voice note (0:42)')).toBeInTheDocument()
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    expect(FakeAudio.instances).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Play voice note' })).toBeInTheDocument()
+    expect(screen.getByText('0:00 / 0:42')).toBeInTheDocument()
+    expect(FakeAudio.instances[0].src).toBe('')
+  })
+
+  it('starts a note pressed while loading once the URL resolves', async () => {
+    note.url = { ...note.url, data: undefined, isError: false }
+    const view = renderBubble(42)
+    fireEvent.click(screen.getByRole('button', { name: 'Play voice note' }))
+    expect(screen.getByRole('button', { name: 'Loading voice note' })).toBeInTheDocument()
+    expect(FakeAudio.instances[0].loadCalls).toBe(1)
+
+    note.url = { ...note.url, data: 'signed://voice', isError: false }
+    await act(async () => {
+      view.rerender(<VoiceBubble path="c1/note.m4a" durationSec={42} mine={false} />)
+    })
+    expect(FakeAudio.instances).toHaveLength(1)
+    expect(FakeAudio.instances[0].src).toBe('signed://voice')
+    expect(FakeAudio.instances[0].paused).toBe(false)
+    expect(screen.getByRole('button', { name: 'Pause voice note' })).toBeInTheDocument()
+  })
+
+  it.each([
+    ['pressed again', () => void fireEvent.click(screen.getByRole('button'))],
+    ['another note takes the focus', () => act(() => voice.claim.mock.calls[0][0]())],
+  ])('cancels a pending play when %s', async (_name, cancel) => {
+    note.url = { ...note.url, data: undefined, isError: false }
+    const view = renderBubble(42)
+    fireEvent.click(screen.getByRole('button', { name: 'Play voice note' }))
+    cancel()
+
+    note.url = { ...note.url, data: 'signed://voice', isError: false }
+    await act(async () => {
+      view.rerender(<VoiceBubble path="c1/note.m4a" durationSec={42} mine={false} />)
+    })
+    expect(FakeAudio.instances[0].paused).toBe(true)
+    expect(screen.getByRole('button', { name: 'Play voice note' })).toBeInTheDocument()
+  })
+
+  it('offers a retry when the signed URL fails', () => {
+    note.url = { ...note.url, data: undefined, isError: true }
+    renderBubble(42)
+    expect(screen.getByText('Voice note unavailable (0:42)')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Retry loading voice note' }))
+    expect(note.url.refetch).toHaveBeenCalled()
   })
 
   it('renders the player with the stored duration once the URL resolves', () => {
