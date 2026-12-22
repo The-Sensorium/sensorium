@@ -513,6 +513,16 @@ describe('posts', () => {
     expect(c.rpc).toHaveBeenCalledWith('delete_post', { p_post_id: 'p1' })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['cluster-posts', 'single', 'p1'] })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: ['post-likes', 'c1'] })
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['user-posts'] })
+  })
+
+  it('useDeletePost removes the post from profile post lists at once', async () => {
+    const keep = { id: 'p2', cluster_id: 'c2' } as Post
+    queryClient.setQueryData(['user-posts', 'u1'], [{ id: 'p1', cluster_id: 'c1' } as Post, keep])
+    const { result } = renderHook(() => useDeletePost('c1'), { wrapper })
+    result.current.mutate('p1')
+    await waitFor(() => expect(result.current.isSuccess).toBe(true))
+    expect(queryClient.getQueryData(['user-posts', 'u1'])).toEqual([keep])
   })
 
   it('useTogglePostLike calls toggle_post_like and invalidates likes', async () => {
