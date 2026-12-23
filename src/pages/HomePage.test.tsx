@@ -406,21 +406,23 @@ describe('HomePage formed cluster banner', () => {
 })
 
 describe('HomePage queues', () => {
-  it('lists only waiting, available queues with a clamped progress bar', () => {
+  it('lists only waiting, available queues', () => {
     hooks.queueStatus.data = [
       queueRow({ waiting: 11 }),
       queueRow({ mode: 'local', waiting: 3 }),
       queueRow({ mode: 'birth_year', cluster_id: 'c1' }),
+      queueRow({ mode: 'generation', waiting: 11 }),
     ]
     render(<HomePage />)
 
     expect(screen.getByRole('heading', { name: 'In queue' })).toBeVisible()
     expect(screen.getByText('Open Mix')).toBeVisible()
-    expect(screen.getByRole('progressbar', { name: 'Open Mix queue' })).toHaveAttribute(
+    expect(screen.getByRole('progressbar')).toHaveAttribute(
       'aria-valuenow',
       '8',
     )
     expect(screen.getByText('8 of 8 in queue')).toBeVisible()
+    expect(screen.getByText('11 waiting')).toBeVisible()
     expect(screen.getByRole('link', { name: /Open Mix/ })).toHaveAttribute(
       'href',
       '/discovery/open_mix',

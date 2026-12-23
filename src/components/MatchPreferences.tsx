@@ -14,7 +14,7 @@ import {
   useSetOpenMixAgePrefs,
   type AgePrefMode,
 } from '../features/matching'
-import { toErrorMessage } from '../lib/error'
+import { rateLimitMessage, toErrorMessage } from '../lib/error'
 
 function clampValue(v: number): number {
   return Math.min(Math.max(AGE_MIN, v), AGE_MAX)
@@ -138,7 +138,7 @@ export function MatchPreferencesSheet({
       setError(
         raw.includes('invalid_age_range')
           ? 'Choose an age range between 18 and 99, or Any age.'
-          : toErrorMessage(err, 'Could not save preferences.'),
+          : rateLimitMessage(err, 'Could not save preferences.'),
       )
     }
   }

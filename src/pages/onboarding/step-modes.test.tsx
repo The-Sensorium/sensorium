@@ -28,7 +28,7 @@ describe('StepModes', () => {
     expect(screen.getByText('Generation')).toBeVisible()
     expect(screen.getByText('Born within the same 5 years')).toBeVisible()
     expect(screen.getByText('Open Mix')).toBeVisible()
-    expect(screen.getByText('First 8 in, with optional age preferences')).toBeVisible()
+    expect(screen.getByText('Meet anyone, with optional age preferences')).toBeVisible()
     expect(screen.queryByText('Local Radius')).toBeNull()
   })
 

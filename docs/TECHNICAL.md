@@ -201,7 +201,7 @@ Staff can enroll Supabase Auth TOTP, and enforcement is opt-in per staff account
 
 Local Radius and Open Mix support an optional mutual age filter.
 
-- **Schema and matching (0190-0192)**: `profiles.local_pref_age_min/max` and `open_mix_pref_age_min/max` are separate so the modes never couple. `age_of` and `local_age_compatible` drive a greedy 8-way mutual clique in `maybe_form_cluster` and a mutual check in `source_candidates`; `set_local_age_prefs` / `set_open_mix_age_prefs` write the ranges and the matching modules render them. Local clusters suppress `birth_year` in `get_member_profiles`.
+- **Schema and matching (0190-0192)**: `profiles.local_pref_age_min/max` and `open_mix_pref_age_min/max` are separate so the modes never couple. `age_of` and `local_age_compatible` drive a greedy 8-way mutual clique in `maybe_form_cluster` and a mutual check in `source_candidates`; `set_local_age_prefs` / `set_open_mix_age_prefs` write the ranges and the matching modules render them. Since 0232, saving a changed range while queued also reruns `maybe_form_cluster`, so a set of 8 that becomes compatible forms right away (at most 20 retries per hour per member, shared by both modes). Because 8 waiters are not always a compatible 8, these modes show a plain waiting count with no n/8 bar (`queueCountLabel` in `mode-availability.ts`). Local clusters suppress `birth_year` in `get_member_profiles`.
 - **Location**: Local matching keys off the reverse-geocoded area slug (`local_area` / `local_country_code`) and radius, never raw coordinates. `profiles.latitude/longitude` remain unused and are nulled in 0192.
 - **Current UI**: Local Radius remains fully implemented but is hidden from both clients through `HIDDEN_MODES`; Open Mix stays visible.
 

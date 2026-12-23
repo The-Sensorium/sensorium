@@ -23,7 +23,7 @@ import { useUnreadChatCounts } from '../features/notifications'
 import { toErrorMessage } from '../lib/error'
 import { CLUSTER_SIZE } from '../lib/constants'
 import { modeInfo, type MatchingMode } from '../lib/modes'
-import { isModeAvailable, waitingQueues } from '../lib/mode-availability'
+import { isAgeFilteredMode, isModeAvailable, queueCountLabel, waitingQueues } from '../lib/mode-availability'
 
 const ALL_GET_STARTED_STEPS: { to: string; title: string; desc: string; mode?: MatchingMode }[] = [
   {
@@ -373,6 +373,7 @@ function InQueue({ queues }: { queues: MatchingStatus[] }) {
         {queues.map((q) => {
           const { label, icon: Icon } = modeInfo(q.mode)
           const waiting = Math.min(q.waiting, CLUSTER_SIZE)
+          const ageFiltered = isAgeFilteredMode(q.mode)
           return (
             <Link
               key={q.mode}
@@ -390,18 +391,20 @@ function InQueue({ queues }: { queues: MatchingStatus[] }) {
                   aria-hidden
                 />
               </div>
-              <div
-                role="progressbar"
-                aria-label={`${label} queue`}
-                aria-valuemin={0}
-                aria-valuemax={CLUSTER_SIZE}
-                aria-valuenow={waiting}
-                className="mt-4 h-1.5 overflow-hidden rounded-pill bg-surface-lowest"
-              >
-                <div className="h-full rounded-pill bg-primary" style={{ width: `${(waiting / CLUSTER_SIZE) * 100}%` }} />
-              </div>
+              {!ageFiltered && (
+                <div
+                  role="progressbar"
+                  aria-label={`${label} queue`}
+                  aria-valuemin={0}
+                  aria-valuemax={CLUSTER_SIZE}
+                  aria-valuenow={waiting}
+                  className="mt-4 h-1.5 overflow-hidden rounded-pill bg-surface-lowest"
+                >
+                  <div className="h-full rounded-pill bg-primary" style={{ width: `${(waiting / CLUSTER_SIZE) * 100}%` }} />
+                </div>
+              )}
               <p className="mt-2 text-xs font-semibold text-on-surface-variant">
-                {waiting} of {CLUSTER_SIZE} in queue
+                {queueCountLabel(q.mode, ageFiltered ? q.waiting : waiting)}
               </p>
             </Link>
           )

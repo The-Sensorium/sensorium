@@ -5,7 +5,7 @@ import { ArrowRightIcon, PlusIcon, UsersIcon } from 'phosphor-react-native'
 import type { Icon as PhosphorIcon } from 'phosphor-react-native'
 
 import { CLUSTER_SIZE } from '../../../src/lib/constants'
-import { AVAILABLE_MATCHING_MODES } from '../../../src/lib/mode-availability'
+import { AVAILABLE_MATCHING_MODES, queueCountLabel } from '../../../src/lib/mode-availability'
 import { usePublicClusterCounts } from '../../../src/features/discovery'
 import { useMyQueueStatus, useMyClusters, type MyCluster } from '../../../src/features/matching'
 import { isPendingCreated } from '../../../src/features/created-clusters'
@@ -151,7 +151,7 @@ function ModeTile({
     ? status.cluster_id
       ? "You're in a cluster"
       : status.joined
-        ? `${status.waiting} of ${CLUSTER_SIZE} in queue`
+        ? queueCountLabel(value, status.waiting)
         : 'No queue yet'
     : 'No queue yet'
 

@@ -162,9 +162,9 @@ describe('ModePanel join card', () => {
     render(<ModePanel mode="open_mix" />)
 
     expect(screen.getByText('Open pool')).toBeVisible()
-    expect(screen.getByText('4 of 8 in queue')).toBeVisible()
+    expect(screen.getByText('4 waiting')).toBeVisible()
     expect(
-      screen.getByText('Join and you’ll be grouped with the next 7 people in line, whoever they are.'),
+      screen.getByText('Join now. A cluster forms when 8 people fit each other’s age preferences.'),
     ).toBeVisible()
 
     fireEvent.click(screen.getByRole('button', { name: 'Join this queue' }))
@@ -203,7 +203,7 @@ describe('ModePanel join card', () => {
     hooks.status.data = [row({ waiting: 4 })]
     hooks.queueCount.mockReturnValue({ count: 6, isLoading: false, isError: false })
     render(<ModePanel mode="open_mix" />)
-    expect(screen.getByText('6 of 8 in queue')).toBeVisible()
+    expect(screen.getByText('6 waiting')).toBeVisible()
   })
 
   it('describes narrowed open-mix preferences and opens the sheet', () => {
@@ -229,7 +229,8 @@ describe('ModePanel joined card', () => {
 
     expect(screen.getByText('You’re queued')).toBeVisible()
     expect(screen.getByText('Open pool')).toBeVisible()
-    expect(screen.getByText('3 of 8 in queue')).toBeVisible()
+    expect(screen.getByText('3 waiting')).toBeVisible()
+    expect(screen.getByText('A cluster forms when 8 people fit each other’s age preferences.')).toBeVisible()
     expect(screen.getByRole('link', { name: /View queue/ })).toHaveAttribute(
       'href',
       '/queue/open_mix',
@@ -312,7 +313,7 @@ describe('ModePanel local setup', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /50 km/ }))
     const dialog = screen.getByRole('dialog', { name: 'Join the 50 km queue?' })
-    expect(dialog).toHaveTextContent('You’ll be matched within 50 km of Austin, where 2 of 8 are waiting.')
+    expect(dialog).toHaveTextContent('You’ll be matched within 50 km of Austin, where 2 people are waiting.')
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Join queue' }))
     await waitFor(() => {

@@ -256,6 +256,8 @@ it('useQueueCount stays disabled without a queue key', () => {
       p_max: 35,
     })
     expect(spy).toHaveBeenCalledWith({ queryKey: ['local-compatible-count'] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['my-clusters', 'u1'] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['queue-count'] })
   })
 
   it('useSetLocalAgePrefs propagates an invalid range error', async () => {
@@ -313,6 +315,8 @@ it('useQueueCount stays disabled without a queue key', () => {
       p_max: 35,
     })
     expect(spy).toHaveBeenCalledWith({ queryKey: ['open-mix-compatible-count'] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['my-clusters', 'u1'] })
+    expect(spy).toHaveBeenCalledWith({ queryKey: ['queue-count'] })
   })
 
   it('useSetOpenMixAgePrefs propagates an invalid range error', async () => {

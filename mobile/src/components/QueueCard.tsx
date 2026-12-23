@@ -1,6 +1,7 @@
 import { Pressable, Text, View } from 'react-native'
 import { Link } from 'expo-router'
 import { CLUSTER_SIZE } from '../lib/constants'
+import { AGE_MATCH_NOTE, isAgeFilteredMode, queueCountLabel } from '../lib/mode-availability'
 import { useQueueCount, type MyQueueEntry } from '../features/matching'
 import { modeInfo } from '../lib/modes'
 import { WhatsNextSteps } from './WhatsNextSteps'
@@ -11,13 +12,26 @@ export function QueueProgress({ mode, queueKey }: { mode: MyQueueEntry['mode']; 
   const t = useTheme()
   const { count, isLoading } = useQueueCount(mode, queueKey)
   const current = count ?? 0
+  const label = isLoading && count === null ? 'Checking…' : queueCountLabel(mode, current)
+
+  if (isAgeFilteredMode(mode)) {
+    return (
+      <View>
+        <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>{label}</Text>
+        <Text style={{ marginTop: 6, fontSize: 14, lineHeight: 22, color: t.onSurfaceVariant }}>
+          {AGE_MATCH_NOTE}
+        </Text>
+      </View>
+    )
+  }
+
   const pct = Math.min(100, Math.round((current / CLUSTER_SIZE) * 100))
 
   return (
     <View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
         <Text style={{ fontSize: 14, color: t.onSurfaceVariant }}>
-          {isLoading && count === null ? 'Checking…' : `${current} of ${CLUSTER_SIZE} in queue`}
+          {label}
         </Text>
         <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>{pct}%</Text>
       </View>

@@ -67,8 +67,9 @@ describe('QueuePage populated', () => {
 
     expect(screen.getByRole('heading', { name: 'Open pool' })).toBeVisible()
     expect(screen.getByText('Open Mix')).toBeVisible()
-    expect(screen.getByText('3 of 8 in queue')).toBeVisible()
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3')
+    expect(screen.getByText('3 waiting')).toBeVisible()
+    expect(screen.getByText('A cluster forms when 8 people fit each other’s age preferences.')).toBeVisible()
+    expect(screen.queryByRole('progressbar')).toBeNull()
     expect(screen.getByRole('region', { name: 'What happens next' })).toBeVisible()
     expect(screen.getByRole('link', { name: 'Explore other modes' })).toHaveAttribute('href', '/clusters')
   })
