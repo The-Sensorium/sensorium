@@ -545,6 +545,10 @@ export function useDeletePost(clusterId: string | null) {
           (cur ?? []).filter((p) => p.id !== postId),
         )
         queryClient.setQueryData<Post | null>(['cluster-posts', 'single', postId], () => null)
+        queryClient.setQueriesData<Post[]>({ queryKey: ['user-posts'] }, (cur) =>
+          cur?.filter((p) => p.id !== postId),
+        )
+        void queryClient.invalidateQueries({ queryKey: ['user-posts'] })
         void queryClient.invalidateQueries({ queryKey: ['cluster-posts', clusterId] })
         void queryClient.invalidateQueries({ queryKey: ['cluster-posts', 'single', postId] })
         void queryClient.invalidateQueries({ queryKey: ['recent-posts'] })
