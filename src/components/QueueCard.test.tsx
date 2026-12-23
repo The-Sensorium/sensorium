@@ -21,16 +21,26 @@ describe('QueueProgress', () => {
   it('shows the live count and percentage', () => {
     queue.count = 3
     queue.isLoading = false
-    render(<QueueProgress mode="open_mix" queueKey="pool-1" />)
+    render(<QueueProgress mode="generation" queueKey="1995-1999" />)
     expect(screen.getByText('3 of 8 in queue')).toBeVisible()
     expect(screen.getByText('38%')).toBeVisible()
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '3')
   })
 
+  it('shows a plain waiting count for age-filtered modes, even past 8', () => {
+    queue.count = 10
+    queue.isLoading = false
+    render(<QueueProgress mode="open_mix" queueKey="open" />)
+    expect(screen.getByText('10 waiting')).toBeVisible()
+    expect(screen.getByText('A cluster forms when 8 people fit each other’s age preferences.')).toBeVisible()
+    expect(screen.queryByRole('progressbar')).toBeNull()
+    expect(screen.queryByText(/%/)).toBeNull()
+  })
+
   it('shows a checking label while the first count loads', () => {
     queue.count = null
     queue.isLoading = true
-    render(<QueueProgress mode="open_mix" queueKey="pool-1" />)
+    render(<QueueProgress mode="generation" queueKey="1995-1999" />)
     expect(screen.getByText('Checking…')).toBeVisible()
     expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '0')
   })

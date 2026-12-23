@@ -1,6 +1,5 @@
 import { Text, View, type ViewStyle } from 'react-native'
 import { BellIcon, ChatCenteredTextIcon, ClockIcon } from 'phosphor-react-native'
-import { CLUSTER_SIZE } from '../lib/constants'
 import { useTheme } from '../lib/use-theme'
 
 export function WhatsNextSteps({
@@ -28,7 +27,7 @@ export function WhatsNextSteps({
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>
           <BellIcon size={iconSize} color={t.primary} />
           <Text style={{ flex: 1, fontSize: bodySize, lineHeight: bodyLine, color: t.onSurfaceVariant }}>
-            We&rsquo;ll notify you once {CLUSTER_SIZE} are in and your cluster forms.
+            We&rsquo;ll notify you as soon as your cluster is ready.
           </Text>
         </View>
         <View style={{ flexDirection: 'row', gap: 8, alignItems: 'flex-start' }}>

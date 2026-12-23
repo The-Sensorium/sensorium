@@ -15,7 +15,7 @@ import {
   type AgePrefMode,
 } from '../features/matching'
 import { useProfile } from '../lib/use-profile'
-import { toErrorMessage } from '../lib/error'
+import { rateLimitMessage, toErrorMessage } from '../lib/error'
 import { radii, withAlpha } from '../lib/theme-tokens'
 import { useResolvedScheme } from '../lib/theme-choice'
 import { STATUS_PALETTE } from '../lib/status-palette'
@@ -157,7 +157,7 @@ function MatchPreferencesForm({
       setError(
         raw.includes('invalid_age_range')
           ? 'Choose an age range between 18 and 99, or Any age.'
-          : toErrorMessage(err, 'Could not save preferences.'),
+          : rateLimitMessage(err, 'Could not save preferences.'),
       )
     }
   }

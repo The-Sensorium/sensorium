@@ -3,7 +3,7 @@ import { ArrowRight, Loader2, Plus, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { useDocumentTitle } from '../lib/use-document-title'
 import { CLUSTER_SIZE } from '../lib/constants'
-import { AVAILABLE_MATCHING_MODES } from '../lib/mode-availability'
+import { AVAILABLE_MATCHING_MODES, queueCountLabel } from '../lib/mode-availability'
 import { usePublicClusterCounts } from '../features/discovery'
 import { useMyQueueStatus, useMyClusters, type MyCluster } from '../features/matching'
 import { isPendingCreated } from '../features/created-clusters'
@@ -143,7 +143,7 @@ function ModeTile({
     ? status.cluster_id
       ? "You're in a cluster"
       : status.joined
-        ? `${status.waiting} of ${CLUSTER_SIZE} in queue`
+        ? queueCountLabel(value, status.waiting)
         : 'No queue yet'
     : 'No queue yet'
 

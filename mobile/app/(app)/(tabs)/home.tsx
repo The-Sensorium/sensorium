@@ -28,7 +28,7 @@ import {
 } from '../../../src/lib/home-gating'
 import { modeInfo, type MatchingMode } from '../../../src/lib/modes'
 import { CLUSTER_SIZE } from '../../../src/lib/constants'
-import { isModeAvailable, waitingQueues } from '../../../src/lib/mode-availability'
+import { isAgeFilteredMode, isModeAvailable, queueCountLabel, waitingQueues } from '../../../src/lib/mode-availability'
 import { radii, shadowShape } from '../../../src/lib/theme-tokens'
 import { useResolvedScheme } from '../../../src/lib/theme-choice'
 import { STATUS_PALETTE } from '../../../src/lib/status-palette'
@@ -415,11 +415,13 @@ function InQueue({ queues }: { queues: MatchingStatus[] }) {
       {queues.map((q) => {
         const { label, icon: Icon } = modeInfo(q.mode)
         const waiting = Math.min(q.waiting, CLUSTER_SIZE)
+        const ageFiltered = isAgeFilteredMode(q.mode)
+        const countLabel = queueCountLabel(q.mode, ageFiltered ? q.waiting : waiting)
         return (
           <Link key={q.mode} href={{ pathname: '/mode/[modeId]', params: { modeId: q.mode } }} asChild>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`${label}, ${waiting} of ${CLUSTER_SIZE} in queue`}
+              accessibilityLabel={`${label}, ${countLabel}`}
               style={{ backgroundColor: t.surfaceCard, borderRadius: radii.xl, padding: 16, marginBottom: 16, ...shadowShape, shadowColor: t.shadowColor }}
             >
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
@@ -429,15 +431,17 @@ function InQueue({ queues }: { queues: MatchingStatus[] }) {
                 </Text>
                 <ArrowRightIcon size={16} color={t.primary} weight="bold" />
               </View>
-              <View
-                style={{ marginTop: 16, height: 6, borderRadius: radii.pill, overflow: 'hidden', backgroundColor: t.surfaceRaised }}
-              >
+              {!ageFiltered ? (
                 <View
-                  style={{ height: '100%', width: `${(waiting / CLUSTER_SIZE) * 100}%`, borderRadius: radii.pill, backgroundColor: t.primary }}
-                />
-              </View>
+                  style={{ marginTop: 16, height: 6, borderRadius: radii.pill, overflow: 'hidden', backgroundColor: t.surfaceRaised }}
+                >
+                  <View
+                    style={{ height: '100%', width: `${(waiting / CLUSTER_SIZE) * 100}%`, borderRadius: radii.pill, backgroundColor: t.primary }}
+                  />
+                </View>
+              ) : null}
               <Text style={{ marginTop: 8, fontSize: 12, fontWeight: '600', color: t.onSurfaceVariant }}>
-                {waiting} of {CLUSTER_SIZE} in queue
+                {countLabel}
               </Text>
             </Pressable>
           </Link>

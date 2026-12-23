@@ -147,7 +147,7 @@ describe('ClustersPage matching modes', () => {
     expect(screen.getByRole('link', { name: /Open Mix/ })).toHaveAttribute('href', '/discovery/open_mix')
     expect(screen.getByText('1 cluster', { exact: false })).toBeVisible()
     expect(screen.getByText('4 clusters', { exact: false })).toBeVisible()
-    expect(screen.getByText('3 of 8 in queue')).toBeVisible()
+    expect(screen.getByText('3 waiting')).toBeVisible()
     expect(screen.getByText("You're in a cluster")).toBeVisible()
     expect(screen.getAllByText('No queue yet').length).toBeGreaterThan(0)
     expect(screen.queryByText('Local Radius')).toBeNull()

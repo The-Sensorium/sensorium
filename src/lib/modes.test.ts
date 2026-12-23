@@ -41,7 +41,7 @@ describe('modes', () => {
   it('modeInfo covers open_mix', () => {
     const info = modeInfo('open_mix')
     expect(info.label).toBe('Open Mix')
-    expect(info.detail).toContain('First 8')
+    expect(info.detail).toContain('Meet anyone')
   })
 
   it('cooldownDaysForMode is 7 for date modes and 3 for local and open_mix', () => {

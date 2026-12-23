@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight, ChevronRight, Loader2, MapPin } from 'lucide-react'
 import { useAuth } from '../../app/auth-context'
-import { CLUSTER_SIZE } from '../../lib/constants'
+import { AGE_MATCH_NOTE, isAgeFilteredMode, queueCountLabel } from '../../lib/mode-availability'
 import type { MatchingMode } from '../../lib/modes'
 import { humanizeAreaSlug, localQueueKey, type LocalRadius } from '../onboarding/draft'
 import { RadiusPicker } from '../../components/RadiusPicker'
@@ -124,7 +124,7 @@ function JoinCard({
     mode === 'open_mix'
       ? prefsNarrowed
         ? `Join and you’ll be grouped with 7 people who match your preferences (${formatAgePrefs(prefMin, prefMax)}).`
-        : 'Join and you’ll be grouped with the next 7 people in line, whoever they are.'
+        : `Join now. ${AGE_MATCH_NOTE}`
       : 'Join this queue and you’ll be grouped with 7 people sharing this match.'
 
   return (
@@ -137,7 +137,7 @@ function JoinCard({
           <h2 className="mt-1 font-display text-xl font-semibold text-on-surface">{displayKey}</h2>
         </div>
         <span className="rounded-pill bg-surface-container px-3 py-1.5 text-sm font-semibold text-on-surface-variant">
-          {count} of {CLUSTER_SIZE} in queue
+          {queueCountLabel(mode, count)}
         </span>
       </div>
       <p className="mt-3 text-sm leading-6 text-on-surface-variant">{displayBlurb}</p>
@@ -239,9 +239,12 @@ function JoinedCard({
           <h2 className="mt-1 font-display text-xl font-semibold text-on-surface">{displayKey}</h2>
         </div>
         <span className="rounded-pill bg-surface-container px-3 py-1.5 text-sm font-semibold text-on-surface-variant">
-          {`${count} of ${CLUSTER_SIZE} in queue`}
+          {queueCountLabel(mode, count)}
         </span>
       </div>
+      {isAgeFilteredMode(mode) && (
+        <p className="mt-3 text-sm leading-6 text-on-surface-variant">{AGE_MATCH_NOTE}</p>
+      )}
       {(mode === 'local' || mode === 'open_mix') && (
         <div className="mt-4 rounded-2xl border border-outline-variant/60 bg-surface p-4">
           <button
@@ -457,7 +460,7 @@ function LocalSetupCard({ onDone }: { onDone?: () => void }) {
           <p className="text-sm leading-6 text-on-surface-variant">
             {pendingRadius != null
               ? `You’ll be matched within ${pendingRadius} km of ${dialogAreaLabel}${
-                  pendingCount != null ? `, where ${pendingCount} of ${CLUSTER_SIZE} are waiting` : ''
+                  pendingCount != null ? `, where ${pendingCount} ${pendingCount === 1 ? 'person is' : 'people are'} waiting` : ''
                 }.`
               : null}
           </p>
