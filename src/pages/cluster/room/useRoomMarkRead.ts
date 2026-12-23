@@ -14,7 +14,7 @@ export function useRoomMarkRead(
   pinnedRef: RefObject<boolean>,
   messages: unknown,
 ) {
-  const markRead = useMarkClusterRead()
+  const { mutate: markRoomRead } = useMarkClusterRead()
   const markReadTimer = useRef<number | null>(null)
   const lastMarkAt = useRef(0)
   const pendingMarkRef = useRef(false)
@@ -24,7 +24,6 @@ export function useRoomMarkRead(
       markReadTimer.current = null
     }
   }, [])
-  const markRoomRead = markRead.mutate
   const fireMark = useCallback(
     (id: string) => {
       lastMarkAt.current = Date.now()
@@ -49,7 +48,7 @@ export function useRoomMarkRead(
     return () => {
       clearMarkTimer()
     }
-  }, [pinned, clusterId, messages, markRead, fireMark, clearMarkTimer])
+  }, [pinned, clusterId, messages, fireMark, clearMarkTimer])
 
   // Leaving the room fires a pending trailing mark instead of dropping it:
   // pinned means the new messages were on screen, so they count as read.
