@@ -2,11 +2,12 @@ import { Link } from 'react-router'
 import { LogOut } from 'lucide-react'
 import { cn } from '../lib/utils'
 import { CLUSTER_SIZE } from '../lib/constants'
+import { AGE_MATCH_NOTE, isAgeFilteredMode, queueCountLabel } from '../lib/mode-availability'
 import { useQueueCount, type MyQueueEntry } from '../features/matching'
 import { modeInfo } from '../lib/modes'
 import { WhatsNextSteps } from './WhatsNextSteps'
 
-/** n/8 progress bar with live count. */
+/** Live waiting count. The n/8 bar only shows for modes where 8 waiting is enough. */
 export function QueueProgress({
   mode,
   queueKey,
@@ -18,13 +19,24 @@ export function QueueProgress({
 }) {
   const { count, isLoading } = useQueueCount(mode, queueKey)
   const current = count ?? 0
+  const label = isLoading && count === null ? 'Checking…' : queueCountLabel(mode, current)
+
+  if (isAgeFilteredMode(mode)) {
+    return (
+      <div className={cn('space-y-1.5 text-sm', className)}>
+        <p className="font-semibold text-on-surface">{label}</p>
+        <p className="leading-6 text-on-surface-variant">{AGE_MATCH_NOTE}</p>
+      </div>
+    )
+  }
+
   const pct = Math.min(100, Math.round((current / CLUSTER_SIZE) * 100))
 
   return (
     <div className={cn('space-y-1.5', className)}>
       <div className="flex items-center justify-between text-sm">
         <span className="text-on-surface-variant">
-          {isLoading && count === null ? 'Checking…' : `${current} of ${CLUSTER_SIZE} in queue`}
+          {label}
         </span>
         <span className="font-semibold text-on-surface">{pct}%</span>
       </div>

@@ -934,4 +934,94 @@ describe('matching', () => {
     const { data: headKeys } = await head.client.rpc('get_my_queue_keys')
     expect(headKeys).toHaveLength(1)
   })
+
+  it.each([
+    { mode: 'open_mix', setter: 'set_open_mix_age_prefs', pref: 'open_mix_pref_age' },
+    { mode: 'local', setter: 'set_local_age_prefs', pref: 'local_pref_age' },
+  ])('retries $mode matching when queued users widen their age range', async ({ mode, setter, pref }) => {
+    const users: TestUser[] = []
+    for (let i = 0; i < 8; i++) {
+      const u = await createUser(admin, `m-widen-${i}`)
+      userIds.push(u.id)
+      await onboardUser(admin, u.id, { dob: i === 7 ? '1960-01-01' : `1994-05-1${i}` })
+      const narrow = i < 2
+      const { error } = await admin
+        .from('profiles')
+        .update({
+          country_code: 'IN',
+          latitude: 8.5,
+          longitude: 76.9,
+          local_area: 'age-widen-area',
+          local_country_code: 'IN',
+          local_radius_km: 50,
+          [`${pref}_min`]: narrow ? 25 : null,
+          [`${pref}_max`]: narrow ? 40 : null,
+        })
+        .eq('id', u.id)
+      expect(error).toBeNull()
+      users.push(u)
+    }
+    for (const u of users) {
+      const { error } = await u.client.rpc('join_queue', {
+        p_mode: mode,
+        ...(mode === 'local' ? { p_radius_km: 50 } : {}),
+      })
+      expect(error).toBeNull()
+    }
+
+    async function memberships() {
+      const { data, error } = await admin
+        .from('cluster_members')
+        .select('cluster_id')
+        .in('user_id', users.map((u) => u.id))
+      expect(error).toBeNull()
+      return data!
+    }
+
+    expect(await memberships()).toHaveLength(0)
+
+    const first = await users[0].client.rpc(setter)
+    expect(first.error).toBeNull()
+    expect(await memberships()).toHaveLength(0)
+
+    const second = await users[1].client.rpc(setter)
+    expect(second.error).toBeNull()
+    const formed = await memberships()
+    clusterIds.push(...new Set(formed.map((m) => m.cluster_id)))
+    expect(formed).toHaveLength(8)
+    expect(clusterIds).toHaveLength(1)
+
+    const { data: queued } = await admin
+      .from('queue_entries')
+      .select('id')
+      .in('user_id', users.map((u) => u.id))
+    expect(queued).toHaveLength(0)
+  })
+
+  it('rate-limits matching retries from age range changes only while queued', async () => {
+    const u = await onboarded('m-agepref-limit')
+    const save = (max: number) =>
+      u.client.rpc('set_open_mix_age_prefs', { p_min: 25, p_max: max })
+
+    for (let i = 0; i < 21; i++) {
+      const { error } = await save(40 + (i % 2))
+      expect(error).toBeNull()
+    }
+
+    const { error: joinErr } = await u.client.rpc('join_queue', { p_mode: 'open_mix' })
+    expect(joinErr).toBeNull()
+    for (let i = 0; i < 20; i++) {
+      const { error } = await save(50 + (i % 2))
+      expect(error).toBeNull()
+    }
+    const { error } = await save(60)
+    expect(error?.message).toContain('rate_limited')
+
+    const { data: profile } = await admin
+      .from('profiles')
+      .select('open_mix_pref_age_max')
+      .eq('id', u.id)
+      .single()
+    expect(profile?.open_mix_pref_age_max).toBe(51)
+  })
 })

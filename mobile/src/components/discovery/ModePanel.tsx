@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native'
 import { Link } from 'expo-router'
 import { CaretRightIcon, UsersIcon } from 'phosphor-react-native'
 import { useAuth } from '../../auth-context'
-import { CLUSTER_SIZE } from '../../lib/constants'
+import { AGE_MATCH_NOTE, isAgeFilteredMode, queueCountLabel } from '../../lib/mode-availability'
 import type { MatchingMode } from '../../lib/modes'
 import { LOCAL_RADII, LOCAL_RADIUS_LABELS, humanizeAreaSlug, localQueueKey, type LocalRadius } from '../../lib/onboarding-draft'
 import { getCurrentPosition, reverseGeocode } from '../../lib/geo'
@@ -142,7 +142,7 @@ function JoinCard({
     mode === 'open_mix'
       ? prefsNarrowed
         ? `Join and you’ll be grouped with 7 people who match your preferences (${formatAgePrefs(prefMin, prefMax)}).`
-        : 'Join and you’ll be grouped with the next 7 people in line, whoever they are.'
+        : `Join now. ${AGE_MATCH_NOTE}`
       : 'Join this queue and you’ll be grouped with 7 people sharing this match.'
 
   return (
@@ -154,7 +154,7 @@ function JoinCard({
         {displayKey}
       </Text>
       <Text style={{ marginTop: 8, fontSize: 14, fontWeight: '600', color: t.onSurfaceVariant }}>
-        {count} of {CLUSTER_SIZE} in queue
+        {queueCountLabel(mode, count)}
       </Text>
       <Text style={{ marginTop: 12, fontSize: 14, lineHeight: 22, color: t.onSurfaceVariant }}>
         {displayBlurb}
@@ -259,8 +259,13 @@ function JoinedCard({ mode,
         {displayKey}
       </Text>
       <Text style={{ marginTop: 8, fontSize: 14, fontWeight: '600', color: t.onSurfaceVariant }}>
-        {`${count} of ${CLUSTER_SIZE} in queue`}
+        {queueCountLabel(mode, count)}
       </Text>
+      {isAgeFilteredMode(mode) ? (
+        <Text style={{ marginTop: 12, fontSize: 14, lineHeight: 22, color: t.onSurfaceVariant }}>
+          {AGE_MATCH_NOTE}
+        </Text>
+      ) : null}
       {mode === 'local' || mode === 'open_mix' ? (
         <>
           <Pressable
@@ -540,7 +545,7 @@ function LocalSetupCard({ onDone }: { onDone?: () => void }) {
           onClose={closeRadiusDialog}
           title={`Join the ${pendingRadius} km queue?`}
           body={`You’ll be matched within ${pendingRadius} km of ${dialogAreaLabel}${
-            pendingCount != null ? `, where ${pendingCount} of ${CLUSTER_SIZE} are waiting` : ''
+            pendingCount != null ? `, where ${pendingCount} ${pendingCount === 1 ? 'person is' : 'people are'} waiting` : ''
           }.`}
           error={dialogError}
           confirmTitle="Join queue"

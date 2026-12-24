@@ -87,6 +87,30 @@ export function ageOnDate(dob: string, today = new Date()): number {
 
 export const MIN_AGE = 18
 
+/** The most recent date of birth that is old enough to join. */
+export function latestDob(today = new Date()): Date {
+  return new Date(today.getFullYear() - MIN_AGE, today.getMonth(), today.getDate())
+}
+
+export function toISODate(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+export function parseISODate(value: string): Date | null {
+  if (!isValidDate(value)) return null
+  const [y, m, d] = value.split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
+/** Spells out the month, so day and month cannot be mistaken for each other. */
+export function formatDob(value: string, locale?: string): string {
+  const date = parseISODate(value)
+  if (!date) return value
+  return new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric' }).format(date)
+}
+
 export function validateStep(step: number, draft: OnboardingDraft): string | null {
   switch (step) {
     case 1: {

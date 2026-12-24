@@ -17,12 +17,11 @@ type Options = {
 // screen or backgrounding the app flushes, so unread clears even when the
 // room is left before the trailing timer fires.
 export function useRoomMarkRead({ clusterId, signedIn, pinned, pinnedRef, messages, onBackground }: Options) {
-  const markRead = useMarkClusterRead()
+  const { mutate: markRoomRead } = useMarkClusterRead()
   const [focused, setFocused] = useState(false)
   const markReadTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const lastMarkAt = useRef(0)
   const pendingMarkRef = useRef(false)
-  const markRoomRead = markRead.mutate
   const clearMarkTimer = useCallback(() => {
     if (markReadTimer.current) {
       clearTimeout(markReadTimer.current)
@@ -53,7 +52,7 @@ export function useRoomMarkRead({ clusterId, signedIn, pinned, pinnedRef, messag
     return () => {
       clearMarkTimer()
     }
-  }, [focused, pinned, clusterId, messages, markRead, signedIn, fireMark, clearMarkTimer])
+  }, [focused, pinned, clusterId, messages, signedIn, fireMark, clearMarkTimer])
 
   // Leaving the screen fires a pending trailing mark instead of dropping it:
   // pinned means the new messages were on screen, so they count as read.

@@ -314,6 +314,12 @@ function compatibleCountKey(mode: AgePrefMode): string {
   return mode === 'local' ? 'local-compatible-count' : 'open-mix-compatible-count'
 }
 
+/** Saving a range while queued can form a cluster on the server. */
+function refreshAfterMatchingRetry(queryClient: QueryClient, userId: string) {
+  void queryClient.invalidateQueries({ queryKey: ['my-clusters', userId] })
+  void queryClient.invalidateQueries({ queryKey: ['queue-count'] })
+}
+
 export function useSetLocalAgePrefs() {
   const auth = useAuth()
   const userId = auth.state === 'signedIn' ? auth.userId : null
@@ -334,6 +340,7 @@ export function useSetLocalAgePrefs() {
         void queryClient.invalidateQueries({ queryKey: ['my-queues', userId] })
         void queryClient.invalidateQueries({ queryKey: ['matching-status', userId] })
         void queryClient.invalidateQueries({ queryKey: ['local-compatible-count'] })
+        refreshAfterMatchingRetry(queryClient, userId)
       }
     },
   })
@@ -359,6 +366,7 @@ export function useSetOpenMixAgePrefs() {
         void queryClient.invalidateQueries({ queryKey: ['my-queues', userId] })
         void queryClient.invalidateQueries({ queryKey: ['matching-status', userId] })
         void queryClient.invalidateQueries({ queryKey: ['open-mix-compatible-count'] })
+        refreshAfterMatchingRetry(queryClient, userId)
       }
     },
   })

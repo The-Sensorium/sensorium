@@ -11,6 +11,31 @@ release) for the release ritual.
 
 ## [Unreleased]
 
+## [1.5.1]
+
+### Changed
+
+- Open Mix now shows how many people are waiting instead of "8 of 8 in queue", and explains that a cluster forms when 8 people fit each other's age preferences.
+- Choosing your date of birth at signup now shows day, month and year side by side, so you can go straight to your birth year instead of paging through months. The chosen date is written out with the month name.
+
+### Fixed
+
+- On iPhone, sending a chat message with the keyboard open now shows your new message instead of leaving it hidden behind the keyboard.
+- An open chat no longer keeps contacting the server every few seconds when nothing is happening, which saves data and battery.
+- A post deleted from a profile now disappears from that profile right away.
+- Voice notes in chat show their play button and length right away instead of a line of text that turns into a player. Tapping play while a note is still loading starts it as soon as it is ready, and a note that fails to load can be retried.
+- On iPhone, voice notes play even when the silent switch is on.
+- Voice notes can be played again after they finish, without leaving the chat. The same goes for the preview before you send one.
+- On Android, email confirmation and password reset links from the Play Store app open in the app.
+- The New post and Create a cluster buttons are now raised like the cards around them.
+- Changing your age preferences while you wait in the Open Mix queue now checks for a match right away, instead of waiting for someone else to join or leave.
+
+## [1.5.0]
+
+### Added
+
+- If the app hits an unexpected error, you now get a clear recovery screen instead of a blank screen, and we receive a diagnostic report with the device and app version so we can fix it faster.
+
 ### Changed
 
 - Posting now shows what is happening: the composer closes right away and the Posts tab shows your post being sent, then confirms it. If it fails, you can retry or edit it while the app stays open, without writing it again. A post waiting for a connection can be discarded.
@@ -19,19 +44,11 @@ release) for the release ritual.
 
 ### Fixed
 
-- On Android, email confirmation and password reset links from the Play Store app open in the app.
 - A comment or reply you send is now scrolled into view and highlighted with a soft tint that fades away. Comments opened from a notification use the same highlight.
 - Accepting or declining one invitation no longer shows progress or errors on your other invitations, and errors are written in plain words.
 - Photos you upload no longer carry hidden location or camera details (EXIF metadata), including photos small enough to upload without resizing.
 - Signal reply counts stay accurate in clusters with many replies.
 - On iPhone, cards now stand out more clearly from the page.
-- The New post and Create a cluster buttons are now raised like the cards around them.
-
-## [1.5.0]
-
-### Added
-
-- If the app hits an unexpected error, you now get a clear recovery screen instead of a blank screen, and we receive a diagnostic report with the device and app version so we can fix it faster.
 
 ## [1.4.0]
 

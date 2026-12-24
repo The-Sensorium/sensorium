@@ -3491,6 +3491,7 @@ export type Database = {
           waiting: number
         }[]
       }
+      last_cron_success_at: { Args: { p_jobname: string }; Returns: string }
       leave_call: { Args: { p_call_id: string }; Returns: undefined }
       leave_cluster: { Args: { p_cluster_id: string }; Returns: undefined }
       leave_local_queue: { Args: never; Returns: undefined }
@@ -3662,6 +3663,7 @@ export type Database = {
         Returns: undefined
       }
       progress_replacements: { Args: never; Returns: undefined }
+      prune_cron_history: { Args: never; Returns: undefined }
       prune_finished_outbox: { Args: never; Returns: undefined }
       prune_old_message_reads: { Args: never; Returns: undefined }
       prune_stale_notifications: { Args: never; Returns: undefined }

@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router'
 import { useDocumentTitle } from '../../lib/use-document-title'
 import { ArrowLeft, Loader2, MessageSquare } from 'lucide-react'
+import { useCaret } from '../../lib/use-caret'
 import { cn } from '../../lib/utils'
 import { useClusterMembers } from '../../features/matching'
 import {
@@ -60,6 +61,7 @@ export function SignalDetailPage() {
   const [mention, setMention] = useState<{ start: number; end: number; query: string } | null>(null)
   const [mentionIndex, setMentionIndex] = useState(0)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const moveCaret = useCaret(inputRef)
   const myMutes = useMyMutes(clusterId !== '')
   const mutedSet = useMemo(() => mutedIds(myMutes.data), [myMutes.data])
   const [revealed, setRevealed] = useState<Set<string>>(new Set())
@@ -111,14 +113,7 @@ export function SignalDetailPage() {
     setDraft(next)
     setMention(null)
     setMentionIndex(0)
-    requestAnimationFrame(() => {
-      const el = inputRef.current
-      if (el) {
-        const pos = mention.start + 1 + name.length + 1
-        el.setSelectionRange(pos, pos)
-        el.focus()
-      }
-    })
+    moveCaret(mention.start + 1 + name.length + 1)
   }
 
   function insertMention(member: MentionMember) {

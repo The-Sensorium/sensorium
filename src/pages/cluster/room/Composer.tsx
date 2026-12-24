@@ -3,6 +3,7 @@ import TextareaAutosize from 'react-textarea-autosize'
 import { CornerUpLeft, ImagePlay, ImagePlus, Loader2, Megaphone, Mic, Phone, Plus, Send, X } from 'lucide-react'
 import { VoiceRecorder } from './VoiceRecorder'
 import type { VoiceDraft } from '../../../features/voice-notes'
+import { useCaret } from '../../../lib/use-caret'
 import { cn } from '../../../lib/utils'
 import { MentionListbox } from '../../../components/MentionListbox'
 import {
@@ -62,6 +63,7 @@ export function Composer({
   const [uploading, setUploading] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
+  const moveCaret = useCaret(inputRef)
   const sendingRef = useRef(false)
 
   const mentionMembers = useMemo(() => {
@@ -109,14 +111,7 @@ export function Composer({
     setDraft(next)
     setMention(null)
     setMentionIndex(0)
-    requestAnimationFrame(() => {
-      const el = inputRef.current
-      if (el) {
-        const pos = mention.start + 1 + name.length + 1
-        el.setSelectionRange(pos, pos)
-        el.focus()
-      }
-    })
+    moveCaret(mention.start + 1 + name.length + 1)
   }
 
   function insertMention(member: MentionMember) {

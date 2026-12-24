@@ -9,7 +9,7 @@ describe('WhatsNextSteps', () => {
       'data-e2e',
       'whats-next-steps',
     )
-    expect(screen.getByText(/notify you once 8 are in/)).toBeInTheDocument()
+    expect(screen.getByText(/notify you as soon as your cluster is ready/)).toBeInTheDocument()
     expect(screen.getByText(/Jump straight into the conversation/)).toBeInTheDocument()
     expect(screen.getByText(/Answer the 5 intro questions/)).toBeInTheDocument()
   })

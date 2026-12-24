@@ -1,3 +1,4 @@
+import { CLUSTER_SIZE } from './constants'
 import type { Database } from './database.types'
 import { MATCHING_MODES, isMatchingMode, type MatchingMode, type ModeInfo } from './modes'
 
@@ -20,4 +21,16 @@ export function waitingQueues<T extends Pick<MatchingStatus, 'mode' | 'joined' |
   rows: readonly T[] | undefined,
 ): T[] {
   return (rows ?? []).filter((r) => r.joined && !r.cluster_id && isMatchingMode(r.mode) && isModeAvailable(r.mode))
+}
+
+/** Modes that only group people who fit each other's age preferences, so the
+ * waiting count can pass CLUSTER_SIZE without a cluster forming. */
+export function isAgeFilteredMode(mode: string): boolean {
+  return mode === 'local' || mode === 'open_mix'
+}
+
+export const AGE_MATCH_NOTE = `A cluster forms when ${CLUSTER_SIZE} people fit each other’s age preferences.`
+
+export function queueCountLabel(mode: string, count: number): string {
+  return isAgeFilteredMode(mode) ? `${count} waiting` : `${count} of ${CLUSTER_SIZE} in queue`
 }

@@ -1,6 +1,5 @@
 import { Bell, Clock, MessageSquare } from 'lucide-react'
 import { cn } from '../lib/utils'
-import { CLUSTER_SIZE } from '../lib/constants'
 
 export function WhatsNextSteps({
   className,
@@ -35,7 +34,7 @@ export function WhatsNextSteps({
             aria-hidden
           />
           <span>
-            We&rsquo;ll notify you once {CLUSTER_SIZE} are in and your cluster forms.
+            We&rsquo;ll notify you as soon as your cluster is ready.
           </span>
         </li>
         <li className="flex items-start gap-2">
