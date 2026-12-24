@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { SignalDetailPage } from './SignalDetailPage'
 
@@ -452,6 +453,20 @@ describe('SignalDetailPage mention keyboard navigation', () => {
     fireEvent.keyDown(box, { key: 'ArrowDown' })
     fireEvent.keyDown(box, { key: 'Enter' })
     expect(box.value).toBe('@Bo ')
+  })
+
+  it('places the caret after an inserted mention before the next keystroke', async () => {
+    renderPage()
+    const box = screen.getByLabelText('Reply to this signal') as HTMLTextAreaElement
+    fireEvent.change(box, { target: { value: 'hi  there' } })
+    box.setSelectionRange(3, 3)
+    await userEvent.type(box, '@Bo', { initialSelectionStart: 3, initialSelectionEnd: 3 })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(box).toHaveValue('hi @Bo  there')
+    // Asserted synchronously: a caret moved in a later frame would land behind
+    // anything typed before that frame.
+    expect(box.selectionStart).toBe('hi @Bo '.length)
+    expect(box).toHaveFocus()
   })
 
   it('wraps upward to the last option', () => {

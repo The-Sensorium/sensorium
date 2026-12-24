@@ -452,6 +452,20 @@ describe('CommentThread mentions by keyboard', () => {
     expect(commentInput()).toHaveValue('@Page ')
   })
 
+  it('places the caret after an inserted mention before the next keystroke', async () => {
+    renderThread([])
+    const box = commentInput() as HTMLTextAreaElement
+    fireEvent.change(box, { target: { value: 'hi  there' } })
+    box.setSelectionRange(3, 3)
+    await userEvent.type(box, '@Pa', { initialSelectionStart: 3, initialSelectionEnd: 3 })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(box).toHaveValue('hi @Page  there')
+    // Asserted synchronously: a caret moved in a later frame would land behind
+    // anything typed before that frame.
+    expect(box.selectionStart).toBe('hi @Page '.length)
+    expect(box).toHaveFocus()
+  })
+
   it('inserts the highlighted member on Tab', async () => {
     renderThread([])
     await userEvent.type(commentInput(), 'hi @Pa')
