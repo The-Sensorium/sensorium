@@ -21,6 +21,7 @@ release) for the release ritual.
 
 ### Fixed
 
+- On iPhone, sending a chat message with the keyboard open now shows your new message instead of leaving it hidden behind the keyboard.
 - An open chat no longer keeps contacting the server every few seconds when nothing is happening, which saves data and battery.
 - A post deleted from a profile now disappears from that profile right away.
 - Voice notes in chat show their play button and length right away instead of a line of text that turns into a player. Tapping play while a note is still loading starts it as soon as it is ready, and a note that fails to load can be retried.

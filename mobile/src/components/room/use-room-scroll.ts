@@ -1,7 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { FlatList, NativeScrollEvent, NativeSyntheticEvent } from 'react-native'
+import { Platform, type FlatList, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native'
 import type { Message } from '../../features/cluster'
 import type { RoomRow } from './room-rows'
+
+// Offset of the newest message in the inverted list. On iOS the keyboard space
+// is a top contentInset, so the end sits at -contentInset.top and offset 0 is
+// behind the keyboard. React Native clamps programmatic scrolls to that inset
+// (scrollToOverflowEnabled is off), so any offset past it lands exactly on the
+// end, whatever the keyboard height. Android emulates the inset by translating
+// the content, which keeps the end at 0.
+const NEWEST_OFFSET = Platform.OS === 'ios' ? -100_000 : 0
 
 // Owns the inverted room list's position: whether the reader is pinned to
 // the newest message, the "new messages" count while they read history, and
@@ -21,7 +29,7 @@ export function useRoomScroll(clusterId: string) {
   }, [clusterId])
 
   const scrollToNewest = useCallback(() => {
-    listRef.current?.scrollToOffset({ offset: 0, animated: true })
+    listRef.current?.scrollToOffset({ offset: NEWEST_OFFSET, animated: true })
   }, [])
 
   function scrollToLatest() {
@@ -39,7 +47,10 @@ export function useRoomScroll(clusterId: string) {
   }, [])
 
   function onScroll(e: NativeSyntheticEvent<NativeScrollEvent>) {
-    const nearBottom = e.nativeEvent.contentOffset.y < 96
+    const { contentOffset, contentInset } = e.nativeEvent
+    // Distance from the end: the inset is the keyboard space on iOS and always
+    // 0 on Android.
+    const nearBottom = contentOffset.y + contentInset.top < 96
     pinnedRef.current = nearBottom
     setPinned(nearBottom)
     if (nearBottom) setNewCount(0)
