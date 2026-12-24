@@ -15,6 +15,7 @@ release) for the release ritual.
 
 - Open Mix now shows how many people are waiting instead of "8 of 8 in queue", and explains that a cluster forms when 8 people fit each other's age preferences.
 - Posting now shows what is happening: the composer closes right away and the Posts tab shows your post being sent, then confirms it. If it fails, you can retry or edit it while the app stays open, without writing it again. A post waiting for a connection can be discarded.
+- Choosing your date of birth at signup now shows day, month and year side by side, so you can go straight to your birth year instead of paging through months. The chosen date is written out with the month name.
 - Deleting all notifications now asks you to confirm first.
 - Buttons stay in full colour while they are working, and accepting an invitation says "Accepting…".
 

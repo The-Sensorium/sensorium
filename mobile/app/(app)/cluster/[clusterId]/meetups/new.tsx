@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Dimensions, Modal as RNModal, Platform, Pressable, Text, View, type GestureResponderEvent } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CalendarDotsIcon, CalendarPlusIcon, ClockIcon, DotsThreeVerticalIcon, GlobeIcon, MoonIcon, PlusIcon, SunIcon, TrashIcon } from 'phosphor-react-native'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { useAuth } from '../../../../../src/auth-context'
@@ -10,6 +9,7 @@ import { useCreateMeetup } from '../../../../../src/features/meetups'
 import { Avatar } from '../../../../../src/components/Avatar'
 import { ClusterSectionHeader } from '../../../../../src/components/ClusterMenu'
 import { ClusterThemeProvider, useClusterOnAccent } from '../../../../../src/lib/cluster-theme'
+import { PickerSheet } from '../../../../../src/components/PickerSheet'
 import { TimezonePicker } from '../../../../../src/components/TimezonePicker'
 import { mutateWithRetry } from '../../../../../src/lib/mutate-retry'
 import { toErrorMessage } from '../../../../../src/lib/error'
@@ -122,7 +122,6 @@ function NewMeetupScreenContent() {
   const [rows, setRows] = useState<CustomRow[]>(() => [defaultRow()])
   const [touched, setTouched] = useState(false)
   const [picker, setPicker] = useState<{ index: number; mode: 'date' | 'time'; value: Date } | null>(null)
-  const insets = useSafeAreaInsets()
   const [menu, setMenu] = useState<{ index: number; x: number; y: number } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const maxDay = useMemo(() => {
@@ -367,50 +366,25 @@ function NewMeetupScreenContent() {
             </View>
           ) : null}
           {picker && Platform.OS === 'ios' ? (
-            <RNModal visible transparent animationType="fade" onRequestClose={() => setPicker(null)}>
-              <View style={{ flex: 1, backgroundColor: t.scrim, justifyContent: 'flex-end' }}>
-                <Pressable
-                  accessibilityLabel="Close picker"
-                  onPress={() => setPicker(null)}
-                  style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-                />
-                <View
-                  style={{
-                    backgroundColor: t.surfaceRaised,
-                    borderTopLeftRadius: radii.xl,
-                    borderTopRightRadius: radii.xl,
-                    paddingHorizontal: 20,
-                    paddingTop: 20,
-                    paddingBottom: 20 + insets.bottom,
-                  }}
-                >
-                  <Text accessibilityRole="header" style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>
-                    {picker.mode === 'date' ? 'Pick a day' : 'Pick a time'}
-                  </Text>
-                  <View style={{ alignItems: 'center', marginTop: 8 }}>
-                    <DateTimePicker
-                      value={picker.value}
-                      mode={picker.mode}
-                      display={picker.mode === 'date' ? 'inline' : 'spinner'}
-                      themeVariant={scheme}
-                      accentColor={t.primary}
-                      minimumDate={picker.mode === 'date' ? new Date() : undefined}
-                      maximumDate={picker.mode === 'date' ? maxDay : undefined}
-                      onValueChange={(_event, selected) => {
-                        if (selected) setPicker((p) => (p ? { ...p, value: selected } : p))
-                      }}
-                      onDismiss={() => setPicker(null)}
-                    />
-                  </View>
-                  <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
-                    <SecondaryButton title="Cancel" onPress={() => setPicker(null)} />
-                    <View style={{ flex: 1 }}>
-                      <PrimaryButton title="Done" onPress={applyPicker} />
-                    </View>
-                  </View>
-                </View>
-              </View>
-            </RNModal>
+            <PickerSheet
+              title={picker.mode === 'date' ? 'Pick a day' : 'Pick a time'}
+              onClose={() => setPicker(null)}
+              onDone={applyPicker}
+            >
+              <DateTimePicker
+                value={picker.value}
+                mode={picker.mode}
+                display={picker.mode === 'date' ? 'inline' : 'spinner'}
+                themeVariant={scheme}
+                accentColor={t.primary}
+                minimumDate={picker.mode === 'date' ? new Date() : undefined}
+                maximumDate={picker.mode === 'date' ? maxDay : undefined}
+                onValueChange={(_event, selected) => {
+                  if (selected) setPicker((p) => (p ? { ...p, value: selected } : p))
+                }}
+                onDismiss={() => setPicker(null)}
+              />
+            </PickerSheet>
           ) : picker ? (
             <DateTimePicker
               value={picker.value}

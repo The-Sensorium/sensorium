@@ -1,16 +1,15 @@
 import { useState } from 'react'
 import { FlatList, Modal, Pressable, Text, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
-import DateTimePicker from '@react-native-community/datetimepicker'
-import { CalendarDotsIcon } from 'phosphor-react-native'
 import { COUNTRIES, countryName } from '../../lib/countries'
 import { defaultTimeZone } from '../../lib/timezones'
-import { MIN_AGE, type OnboardingDraft } from '../../lib/onboarding-draft'
+import { formatDob, latestDob, MIN_AGE, toISODate, type OnboardingDraft } from '../../lib/onboarding-draft'
 import { radii, spacing } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
 import { Field } from '../ui'
 import { PronounField } from '../PronounField'
 import { TimezonePicker } from '../TimezonePicker'
+import { DobField } from './DobField'
 
 function CountryField({ value, onChange }: { value: string; onChange: (code: string) => void }) {
   const t = useTheme()
@@ -86,72 +85,6 @@ function CountryField({ value, onChange }: { value: string; onChange: (code: str
   )
 }
 
-function toISODate(d: Date): string {
-  const y = d.getFullYear()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${y}-${m}-${day}`
-}
-
-function parseISODate(value: string): Date | null {
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value)
-  if (!m) return null
-  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
-  return Number.isNaN(d.getTime()) ? null : d
-}
-
-function DobField({ value, onChange }: { value: string; onChange: (dob: string) => void }) {
-  const t = useTheme()
-  const [open, setOpen] = useState(false)
-  const maxDob = new Date()
-  maxDob.setFullYear(maxDob.getFullYear() - MIN_AGE)
-
-  return (
-    <View style={{ marginBottom: spacing.gutter }}>
-      <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface, marginBottom: 6 }}>
-        Date of birth
-        <Text style={{ color: t.error }}> *</Text>
-      </Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={value ? `Date of birth, ${value}, double tap to change` : 'Select your date of birth'}
-        accessibilityHint="Opens the date picker"
-        onPress={() => setOpen(true)}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          gap: 12,
-          backgroundColor: t.surfaceContainer,
-          borderWidth: 1,
-          borderColor: t.outlineVariant,
-          borderRadius: radii.md,
-          paddingHorizontal: 16,
-          paddingVertical: 14,
-        }}
-      >
-        <CalendarDotsIcon size={18} color={t.onSurfaceVariant} />
-        <Text style={{ fontSize: 16, color: value ? t.onSurface : t.onSurfaceVariant }}>
-          {value || 'Select your date of birth'}
-        </Text>
-      </Pressable>
-      {open ? (
-        <DateTimePicker
-          value={parseISODate(value) ?? maxDob}
-          mode="date"
-          display="default"
-          maximumDate={maxDob}
-          onValueChange={(_, selected) => {
-            setOpen(false)
-            if (!selected) return
-            onChange(toISODate(selected))
-          }}
-          onDismiss={() => setOpen(false)}
-        />
-      ) : null}
-    </View>
-  )
-}
-
 export function StepProfile({
   draft,
   patch,
@@ -161,9 +94,6 @@ export function StepProfile({
 }) {
   const t = useTheme()
   const detected = defaultTimeZone()
-  const maxDob = new Date()
-  maxDob.setFullYear(maxDob.getFullYear() - MIN_AGE)
-  const maxDobStr = toISODate(maxDob)
 
   return (
     <View>
@@ -185,7 +115,7 @@ export function StepProfile({
       <PronounField value={draft.pronouns} onChange={(pronouns) => patch({ pronouns })} />
       <DobField value={draft.dob} onChange={(dob) => patch({ dob })} />
       <Text style={{ fontSize: 12, color: t.onSurfaceVariant, marginTop: -8, marginBottom: 16 }}>
-        You must be at least {MIN_AGE} (born on or before {maxDobStr}). It can’t be changed later.
+        You must be at least {MIN_AGE} (born on or before {formatDob(toISODate(latestDob()))}). It can’t be changed later.
         Only your birth year is ever shown to cluster members.
       </Text>
       <CountryField value={draft.countryCode} onChange={(countryCode) => patch({ countryCode })} />
