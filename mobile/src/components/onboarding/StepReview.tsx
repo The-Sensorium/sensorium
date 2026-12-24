@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native'
 import { countryName } from '../../lib/countries'
 import { modeInfo } from '../../lib/modes'
-import { ageOnDate, type OnboardingDraft } from '../../lib/onboarding-draft'
+import { ageOnDate, formatDob, type OnboardingDraft } from '../../lib/onboarding-draft'
 import { radii } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
 import { PushPermissionPrompt } from '../PushPermissionPrompt'
@@ -41,7 +41,7 @@ export function StepReview({ draft }: { draft: OnboardingDraft }) {
         <Row label="Pronouns" value={draft.pronouns.trim()} />
         <Row
           label="Date of birth"
-          value={age !== null && age >= 0 ? `${draft.dob} (age ${age})` : draft.dob}
+          value={age !== null && age >= 0 ? `${formatDob(draft.dob)} (age ${age})` : draft.dob}
         />
         <Row label="Country" value={countryName(draft.countryCode)} />
         <Row label="Timezone" value={draft.timezone} />
