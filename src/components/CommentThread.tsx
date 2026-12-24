@@ -24,6 +24,7 @@ import type { Gif } from '../features/gifs'
 import { toErrorMessage } from '../lib/error'
 import { isMutedAuthor, mutedIds, toggleRevealedId, useMyMutes } from '../features/moderation'
 import { MutedHideBar, MutedPlaceholder } from './MutedPlaceholder'
+import { useCaret } from '../lib/use-caret'
 import { cn } from '../lib/utils'
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
@@ -59,6 +60,7 @@ export function CommentThread({
   const fileRef = useRef<HTMLInputElement>(null)
   const composerRef = useRef<HTMLFormElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const moveCaret = useCaret(textareaRef)
   const create = useCreateComment(clusterId)
   const [mention, setMention] = useState<{ start: number; end: number; query: string } | null>(null)
   const [mentionIndex, setMentionIndex] = useState(0)
@@ -86,16 +88,10 @@ export function CommentThread({
   function insertToken(name: string) {
     if (!mention) return
     const next = `${draft.slice(0, mention.start)}@${name} ${draft.slice(mention.end)}`
-    const pos = mention.start + 1 + name.length + 1
     setDraft(next)
     setMention(null)
     setMentionIndex(0)
-    requestAnimationFrame(() => {
-      const el = textareaRef.current
-      if (!el) return
-      el.setSelectionRange(pos, pos)
-      el.focus()
-    })
+    moveCaret(mention.start + 1 + name.length + 1)
   }
 
   function insertMention(member: MentionMember) {

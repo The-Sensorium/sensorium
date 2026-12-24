@@ -105,6 +105,20 @@ describe('Composer', () => {
     expect(props.onSend).not.toHaveBeenCalled()
   })
 
+  it('places the caret after an inserted mention before the next keystroke', async () => {
+    setup()
+    const box = input() as HTMLTextAreaElement
+    fireEvent.change(box, { target: { value: 'hi  there' } })
+    box.setSelectionRange(3, 3)
+    await userEvent.type(box, '@Ri', { initialSelectionStart: 3, initialSelectionEnd: 3 })
+    fireEvent.keyDown(box, { key: 'Enter' })
+    expect(box).toHaveValue('hi @Rio Mendez  there')
+    // Asserted synchronously: a caret moved in a later frame would land behind
+    // anything typed before that frame.
+    expect(box.selectionStart).toBe('hi @Rio Mendez '.length)
+    expect(box).toHaveFocus()
+  })
+
   it('excludes the current user from the autocomplete', async () => {
     setup({ selfId: 'r1' })
     await userEvent.type(input(), 'hey @Rio')
