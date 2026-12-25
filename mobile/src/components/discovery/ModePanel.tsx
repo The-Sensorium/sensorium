@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native'
 import { Link } from 'expo-router'
 import { CaretRightIcon, UsersIcon } from 'phosphor-react-native'
 import { useAuth } from '../../auth-context'
-import { AGE_MATCH_NOTE, isAgeFilteredMode, queueCountLabel } from '../../lib/mode-availability'
+import { AGE_MATCH_NOTE, isAgeFilteredMode, queueCountLabel, slowFillNote } from '../../lib/mode-availability'
 import type { MatchingMode } from '../../lib/modes'
 import { LOCAL_RADII, LOCAL_RADIUS_LABELS, humanizeAreaSlug, localQueueKey, type LocalRadius } from '../../lib/onboarding-draft'
 import { getCurrentPosition, reverseGeocode } from '../../lib/geo'
@@ -143,7 +143,9 @@ function JoinCard({
       ? prefsNarrowed
         ? `Join and you’ll be grouped with 7 people who match your preferences (${formatAgePrefs(prefMin, prefMax)}).`
         : `Join now. ${AGE_MATCH_NOTE}`
-      : 'Join this queue and you’ll be grouped with 7 people sharing this match.'
+      : ['Join this queue and you’ll be grouped with 7 people sharing this match.', slowFillNote(mode)]
+          .filter(Boolean)
+          .join(' ')
 
   return (
     <Card>
@@ -195,7 +197,6 @@ function JoinCard({
           />
         </>
       ) : null}
-      <WhatsNextSteps />
       <View style={{ marginTop: 20 }}>
         <PrimaryButton
           title="Join this queue"
