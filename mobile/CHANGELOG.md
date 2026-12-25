@@ -11,6 +11,12 @@ release) for the release ritual.
 
 ## [Unreleased]
 
+### Changed
+
+- Before you join a birthday queue (Exact Birthdate, Birth Year + Month, Birth Year), it now says it can take a long time to fill, since 8 people have to share the same birthday, month or year.
+- Choosing how to match at signup now says birth modes can take a long time to fill.
+- The card for joining a queue no longer lists "What happens next". That list now appears only after you join.
+
 ## [1.5.1]
 
 ### Changed

@@ -221,6 +221,31 @@ describe('ModePanel join card', () => {
   })
 })
 
+describe('ModePanel birthday queues', () => {
+  it('warns about the wait before joining, without the next steps list', () => {
+    hooks.status.data = [row({ mode: 'birth_year', queue_key: '1996', label: '1996', waiting: 2 })]
+    hooks.queueCount.mockReturnValue({ count: 2, isLoading: false, isError: false })
+    render(<ModePanel mode="birth_year" />)
+
+    expect(
+      screen.getByText(
+        'Join this queue and you’ll be grouped with 7 people sharing this match. A cluster needs 8 people born in the same year, so this queue can take a long time to fill.',
+      ),
+    ).toBeVisible()
+    expect(screen.queryByText('What happens next')).toBeNull()
+  })
+
+  it('drops the wait note once joined and shows the next steps', () => {
+    hooks.status.data = [row({ mode: 'birth_year', queue_key: '1996', label: '1996', joined: true, waiting: 3 })]
+    hooks.queueCount.mockReturnValue({ count: 3, isLoading: false, isError: false })
+    render(<ModePanel mode="birth_year" />)
+
+    expect(screen.getByText('3 of 8 in queue')).toBeVisible()
+    expect(screen.queryByText(/long time to fill/)).toBeNull()
+    expect(screen.getByText('What happens next')).toBeVisible()
+  })
+})
+
 describe('ModePanel joined card', () => {
   it('shows the queue position and links to the waiting room', () => {
     hooks.status.data = [row({ joined: true, queue_key: 'open' })]
