@@ -180,7 +180,7 @@ Cluster chat accepts voice notes on web and mobile.
 
 - **Schema and storage (0200)**: `messages` gains `audio_url`, `audio_duration_sec`, `audio_waveform`, and `audio_mime`. Audio lives in the private `voice-notes` bucket, keyed `voice-notes/{cluster_id}/{message_id}.m4a`, and is served through signed URLs.
 - **Validation**: `send_message` accepts 1 to 120 second notes, AAC first (`audio/mp4`, `audio/m4a`, `audio/aac`, plus tolerated webm/ogg/mpeg), a path under the cluster, and a waveform of at most 64 points. Audio cannot carry a caption or be edited, and deleting a message removes the stored object.
-- **Clients**: `voice-notes.ts` owns recording drafts, upload, and the single-playback focus so two notes never play at once. Playback is a simple play/pause with elapsed/total time; peaks are stored but not rendered. Mobile keeps a forked send hook because React Native uploads an ArrayBuffer rather than a Blob.
+- **Clients**: `voice-notes.ts` owns recording drafts, upload, and the single-playback focus so two notes never play at once. On web, playback is a simple play/pause with elapsed/total time and peaks are not rendered. Mobile renders the peaks, seeks on them, and offers 1x, 1.5x, and 2x speed. Mobile keeps a forked send hook because React Native uploads an ArrayBuffer rather than a Blob.
 
 ### Blocking
 

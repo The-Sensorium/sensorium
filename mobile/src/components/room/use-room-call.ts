@@ -55,9 +55,6 @@ export function useRoomCall(
     joined: participants.some((p) => p.user_id === userId),
     pending: leaving,
     leaving,
-    // Start stays hidden while a leave is in flight: starting in that window
-    // races the pending leave and start_call hands back the not-yet-ended call.
-    active: Boolean(activeCall.data) || leaving,
     // While the live-call query revalidates, its data may describe a call that
     // just ended (e.g. right after hanging up), so the banner buttons lock
     // until it is fresh.

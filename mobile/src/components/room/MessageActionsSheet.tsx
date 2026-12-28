@@ -3,7 +3,7 @@ import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { ArrowBendUpLeftIcon, ArrowLeftIcon, CopyIcon, FlagIcon, InfoIcon, PencilSimpleIcon, PlusIcon, TrashIcon } from 'phosphor-react-native'
+import { ArrowBendUpLeftIcon, ArrowLeftIcon, CopyIcon, FlagIcon, InfoIcon, PencilSimpleIcon, PlusIcon } from 'phosphor-react-native'
 import { createEmojiPicker, FlatListEngine } from 'rn-expo-emoji-picker/flatlist'
 import type { EmojiSelection } from 'rn-expo-emoji-picker/flatlist'
 import { lightHaptic } from '../../lib/haptics'
@@ -11,6 +11,7 @@ import { radii } from '../../lib/theme-tokens'
 import { useResolvedScheme } from '../../lib/theme-choice'
 import { useTheme } from '../../lib/use-theme'
 import { PreciseEmojiRow } from './PreciseEmojiRow'
+import { TrashIcon } from '../TrashIcon'
 
 const QUICK_REACTION_EMOJIS = ['👍', '❤️', '😂', '😮', '😢', '🙏']
 

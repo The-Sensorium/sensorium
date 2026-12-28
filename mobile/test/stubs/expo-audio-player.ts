@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from 'react'
  * the native Android and iOS players do, including the parts that are easy to
  * get wrong: `playing` stays false during the first buffering, an error is
  * reported once and gone from the next update, and play() at the end is silent.
+ * While a loaded note waits for more audio, Android calls it playing but not
+ * loaded, and iOS calls it loaded but not playing.
  */
 export const fakeAudio = {
   platform: 'android' as 'android' | 'ios',
@@ -28,8 +30,10 @@ export class FakePlayer {
   id = String(++nextId)
   currentTime = 0
   playCalls = 0
+  rate = 1
   private listeners = new Set<(status: Status) => void>()
   private wantsPlay = false
+  private waiting = false
   private state: 'idle' | 'buffering' | 'ready' | 'ended'
 
   constructor(source: unknown) {
@@ -38,6 +42,7 @@ export class FakePlayer {
   }
 
   get playing() {
+    if (this.waiting && fakeAudio.platform === 'ios') return false
     return this.wantsPlay && this.state === 'ready'
   }
 
@@ -47,8 +52,8 @@ export class FakePlayer {
       currentTime: this.currentTime,
       duration: loaded ? fakeAudio.realDurationSec : 0,
       playing: this.playing,
-      isLoaded: loaded,
-      playbackState: fakeAudio.platform === 'android' ? this.state : loaded ? 'readyToPlay' : 'unknown',
+      isLoaded: loaded && !(this.waiting && fakeAudio.platform === 'android'),
+      playbackState: fakeAudio.platform === 'android' ? (this.waiting ? 'buffering' : this.state) : loaded ? 'readyToPlay' : 'unknown',
       error: null,
     }
   }
@@ -77,6 +82,10 @@ export class FakePlayer {
     this.emit()
   }
 
+  setPlaybackRate(rate: number) {
+    this.rate = rate
+  }
+
   async seekTo(seconds: number) {
     this.currentTime = seconds
     if (this.state === 'ended') this.state = 'ready'
@@ -85,6 +94,13 @@ export class FakePlayer {
 
   load() {
     this.state = 'ready'
+    this.waiting = false
+    this.emit()
+  }
+
+  /** Runs out of audio, as after a seek on a slow connection, until load(). */
+  wait() {
+    this.waiting = true
     this.emit()
   }
 

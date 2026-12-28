@@ -1,8 +1,9 @@
 import { Modal as RNModal, Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { FlagIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native'
+import { FlagIcon, PencilSimpleIcon } from 'phosphor-react-native'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
+import { TrashIcon } from './TrashIcon'
 
 export function PostActionsSheet({
   open,

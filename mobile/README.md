@@ -285,11 +285,19 @@ Everything else is hand-written for mobile. Notable exceptions to keep an eye on
   `scripts/sync-db-types.mjs` swaps the web Blob-based `uploadVoiceNote` for
   the ArrayBuffer path (`src/lib/upload-audio.ts`) in the generated
   `src/features/cluster.ts`. Everything else syncs verbatim.
-- Voice-note playback is deliberately simple: play/pause plus an elapsed/total
-  timer, driven by the `expo-audio` player. No waveform is
-  rendered and no third-party waveform library is used: the RN options are
-  either unmaintained or native modules that would break Expo Go. Peaks are
-  still collected at record time and stored server-side.
+- Voice notes play through the `expo-audio` player, with seeking on the
+  waveform and one playback speed shared by all notes until the app closes.
+  Recorder and sent notes draw the same waveform (`VoiceWaveform.tsx`, plain
+  views). No third-party waveform library is used: the RN options are either
+  unmaintained or native modules that would break Expo Go. Notes sent from
+  mobile 1.5.1 and earlier hold flat placeholder peaks, so
+  `waveformForMessage` rejects those and the bubble draws a plain line.
+- The recorder turns metering on itself, because the `expo-audio` presets leave
+  it off. It enters the recording audio mode only while recording, and finishes
+  into review when the room loses focus, so a call never competes with it for
+  the microphone or the audio session. While a message is being edited it stays
+  mounted but hidden and paused, so the recording survives. Bar heights are
+  relative to each recording's own background noise (`src/lib/voice-capture.ts`).
 - `src/features/cluster-calls.ts` and `src/features/avatars.ts` are
   mobile-maintained forks: the web app has diverged copies at the same paths
   that are intentionally not synced. `admin-moderation.ts`, `admin-accounts.ts`,
