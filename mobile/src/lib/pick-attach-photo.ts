@@ -1,4 +1,3 @@
-import { Alert } from 'react-native'
 import * as ImagePicker from 'expo-image-picker'
 import { canCrop, validateAttachImage, type AttachImage } from './attach-image'
 import { requestCrop } from './crop-session'
@@ -10,15 +9,6 @@ export interface PickedPhoto extends AttachImage {
 }
 
 const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.9 }
-
-/** The same choice chat, posts and comments show behind their photo button. */
-export function askPhotoSource(onChoose: (source: PhotoSource) => void): void {
-  Alert.alert('Add photo', 'Take a photo or choose from your library.', [
-    { text: 'Choose from library', onPress: () => onChoose('library') },
-    { text: 'Take photo', onPress: () => onChoose('camera') },
-    { text: 'Cancel', style: 'cancel' },
-  ])
-}
 
 /** Error copy when picking from `source` fails for a reason other than the ones thrown below. */
 export function pickFailedMessage(source: PhotoSource): string {

@@ -11,6 +11,39 @@ release) for the release ritual.
 
 ## [Unreleased]
 
+## [1.6.0]
+
+### Changed
+
+- Before you join a birthday queue (Exact Birthdate, Birth Year + Month, Birth Year), it now says it can take a long time to fill, since 8 people have to share the same birthday, month or year.
+- Choosing how to match at signup now says birth modes can take a long time to fill.
+- The card for joining a queue no longer lists "What happens next". That list now appears only after you join.
+- Cluster chat has a call button at the top, next to the menu. During a live call it takes you to that call.
+- When the message box is empty, the send button is now a microphone for recording a voice note. It turns back into send as soon as you type or attach a photo.
+- The + button in chat now holds Gallery and Camera, and the photo button is gone from the message box. Raise a signal is on the Signals page in the cluster menu.
+- Commenting on a post now uses the same box as chat: + on the left holds Gallery and Camera, and GIF is on the right. Your profile picture is no longer shown in it.
+- Creating a post now has separate Gallery, Camera and GIF buttons, so adding a photo takes one tap less.
+- Invitations to join a cluster now show who invited you or that a spot opened up, with the cluster name in large text and how long you have left to answer. Tap an invitation from a member to see who’s in the cluster.
+- The Lavender, Sage and Ocean cluster themes look cleaner in light mode: white cards, lighter borders, clearer colors, and text that matches the theme instead of brown.
+- The chat and the pages inside a cluster look calmer in light mode: Lavender, Sage and Ocean backgrounds are nearly white, with fewer outlines and softer boxes, and the Governance actions are filled instead of outlined.
+- Dark mode gets the same calmer look inside clusters: every theme has the same gray background and black cards without outlines, and boxes, labels, outlines and received messages use the same gray in every theme.
+- Proposing a meetup is easier to follow: each time is its own card with everyone's photo and a short line such as Works for 7 of 8, late for Yuna. Tap it to see each member's local time. The timezone is a small line at the top, and the Propose button stays at the bottom and says how many times are still missing.
+- Voting for a meetup time is on one screen: each time shows who voted and how many more votes set it, and times that are late or early for you are marked. Tap another time to change your vote, then confirm with the button at the bottom.
+- Once a meetup is set, the Join button appears when joining opens, 10 minutes before the start.
+- Choosing Meetups or Signals in the cluster menu now takes you back there from the Propose times page or an open signal.
+- Declining an invitation now asks in the same dialog as other permanent actions, on the card and on the details page.
+- Recording a voice note now happens in the message box, with moving bars that show the microphone hears you. You can pause, stop to listen first, or send straight away. The screen stays on while you record.
+- Discarding a voice note of 5 seconds or more, or leaving the chat with one, now asks first.
+- The last 10 seconds of a voice note count down before it stops at 2 minutes.
+- If the microphone is blocked, tapping it offers a shortcut to Settings.
+- Voice notes in chat show their sound as bars that fill in as they play. Tap or drag the bars to skip, and tap the speed while playing for 1.5x or 2x. Notes sent from version 1.5.1 or earlier show a plain line instead.
+- Your own voice notes now have the same color as your messages.
+- Delete and edit buttons have new, softer trash and pencil icons, and Settings has a matching gear. The Home and Posts tabs have new icons in the same style. Post comments and cluster chat have new, rounder speech bubbles.
+
+### Fixed
+
+- Opening a call while recording a voice note stops the recording and keeps it, so you can send it afterwards.
+
 ## [1.5.1]
 
 ### Changed

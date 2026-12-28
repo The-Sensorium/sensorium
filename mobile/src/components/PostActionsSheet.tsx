@@ -1,8 +1,10 @@
 import { Modal as RNModal, Pressable, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { FlagIcon, PencilSimpleIcon, TrashIcon } from 'phosphor-react-native'
+import { FlagIcon } from 'phosphor-react-native'
 import { radii } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
+import { PencilIcon } from './PencilIcon'
+import { TrashIcon } from './TrashIcon'
 
 export function PostActionsSheet({
   open,
@@ -64,7 +66,7 @@ export function PostActionsSheet({
             <>
               {onEdit ? (
                 <SheetRow label="Edit" onPress={onEdit}>
-                  <PencilSimpleIcon size={18} color={t.onSurface} />
+                  <PencilIcon size={18} color={t.onSurface} />
                 </SheetRow>
               ) : null}
               <SheetRow label="Delete" onPress={onDelete}>

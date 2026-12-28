@@ -10,24 +10,15 @@ import {
   resolveClusterPalette,
   setClusterAppearance,
   type ClusterAppearanceId,
-  type ClusterPalette,
 } from '../../../../src/lib/cluster-appearance'
 import { useResolvedScheme } from '../../../../src/lib/theme-choice'
-import { radii } from '../../../../src/lib/theme-tokens'
+import { radii, shadowShape } from '../../../../src/lib/theme-tokens'
 import { useTheme } from '../../../../src/lib/use-theme'
 import { ClusterThemeProvider, useGlobalTheme } from '../../../../src/lib/cluster-theme'
 import { errorHaptic, successHaptic } from '../../../../src/lib/haptics'
 import { LoadingView, PrimaryButton, Screen } from '../../../../src/components/ui'
 import { ClusterSectionHeader } from '../../../../src/components/ClusterMenu'
 import { useClusterBack } from '../../../../src/lib/use-cluster-back'
-
-function paletteFor(
-  id: ClusterAppearanceId,
-  scheme: 'light' | 'dark',
-  base: { background: string; surfaceContainer: string; chatOutgoing: string; primary: string; onPrimary: string; surface: string; surfaceRaised: string; outlineVariant: string },
-): ClusterPalette {
-  return resolveClusterPalette(id, scheme, base)
-}
 
 export default function ClusterAppearanceScreen() {
   const { clusterId = '' } = useLocalSearchParams<{ clusterId: string }>()
@@ -92,8 +83,6 @@ function ClusterAppearanceScreenContent() {
     }
   }
 
-  const base = { background: g.background, surfaceContainer: g.surfaceContainer, chatOutgoing: g.chatOutgoing, primary: g.primary, onPrimary: g.onPrimary, surface: g.surface, surfaceRaised: g.surfaceRaised, outlineVariant: g.outlineVariant }
-
   return (
     <Screen>
       <ClusterSectionHeader title="Appearance" clusterId={clusterId} section="appearance" />
@@ -108,7 +97,7 @@ function ClusterAppearanceScreenContent() {
         <View style={{ gap: 12 }}>
           {CLUSTER_APPEARANCE_IDS.map((id) => {
             const meta = CLUSTER_APPEARANCES[id]
-            const palette = paletteFor(id, scheme, base)
+            const palette = resolveClusterPalette(id, scheme, g)
             const selected = pending === id
             return (
               <Pressable
@@ -121,12 +110,14 @@ function ClusterAppearanceScreenContent() {
                   flexDirection: stacked ? 'column' : 'row',
                   alignItems: stacked ? 'stretch' : 'center',
                   gap: 12,
-                  backgroundColor: t.surfaceContainer,
-                  borderWidth: selected ? 2 : 1,
-                  borderColor: selected ? palette.accent : t.outlineVariant,
+                  backgroundColor: t.surfaceRaised,
+                  borderWidth: 2,
+                  borderColor: selected ? palette.accent : 'transparent',
                   borderRadius: radii.xl,
                   padding: 16,
                   minHeight: stacked ? undefined : 96,
+                  ...shadowShape,
+                  shadowColor: t.shadowColor,
                 }}
               >
                 <View

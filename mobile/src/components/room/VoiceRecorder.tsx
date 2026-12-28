@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { AccessibilityInfo, ActivityIndicator, Alert, Linking, Platform, Pressable, Text, View } from 'react-native'
+import { useIsFocused, usePreventRemove } from 'expo-router'
+import { useKeepAwake } from 'expo-keep-awake'
 import {
   AudioModule,
   RecordingPresets,
@@ -7,15 +9,21 @@ import {
   useAudioPlayer,
   useAudioPlayerStatus,
   useAudioRecorder,
-  useAudioRecorderState,
+  type AudioRecorder,
 } from 'expo-audio'
-import { MicrophoneIcon, PaperPlaneTiltIcon, PauseIcon, PlayIcon, SquareIcon, TrashIcon, XIcon } from 'phosphor-react-native'
+import { MicrophoneIcon, PaperPlaneTiltIcon, PauseIcon, PlayIcon, SquareIcon } from 'phosphor-react-native'
 import { claimVoicePlayback, releaseVoicePlayback, stopActiveVoicePlayback } from '../../features/voice-notes'
-import { VOICE_MAX_SEC, extForVoiceMime, formatVoiceDuration } from '../../lib/audio-format'
+import { VOICE_MAX_SEC, formatVoiceDuration } from '../../lib/audio-format'
 import { normalizePeaks } from '../../lib/audio-waveform'
+import { useClusterAccentText, useClusterOnAccent } from '../../lib/cluster-theme'
+import { errorHaptic, lightHaptic } from '../../lib/haptics'
+import { radii, withAlpha } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
+import { SILENCE_DB, VOICE_MIN_CAPTURE_MS, createStopwatch, levelsFromReadings } from '../../lib/voice-capture'
 import { isPlaybackFinished } from '../../lib/voice-playback'
-import { errorHaptic } from '../../lib/haptics'
+import { ConfirmDialog } from '../ConfirmDialog'
+import { TrashIcon } from '../TrashIcon'
+import { VoiceWaveform } from './VoiceWaveform'
 
 export interface VoiceRecording {
   uri: string
@@ -24,12 +32,14 @@ export interface VoiceRecording {
   waveform: number[]
 }
 
-function meteringToPeak(metering: number | undefined): number {
-  if (metering === undefined || !Number.isFinite(metering)) return 0.15
-  if (metering <= 1 && metering >= -1) return Math.min(1, Math.max(0.05, Math.abs(metering)))
-  const db = Math.max(-60, Math.min(0, metering))
-  return Math.min(1, Math.max(0.05, (db + 60) / 60))
-}
+// The presets leave metering off, and without it every level reads as silence.
+const RECORDING_OPTIONS = { ...RecordingPresets.HIGH_QUALITY, isMeteringEnabled: true }
+const SAMPLE_MS = 100
+const LIMIT_WARNING_SEC = 10
+// From this length on, throwing a recording away asks first.
+const CONFIRM_DISCARD_SEC = 5
+// Android's minimum touch target; iOS asks for 44.
+const TOUCH_TARGET = 48
 
 function mimeForUri(uri: string): string {
   const lower = uri.split('?')[0]?.toLowerCase() ?? ''
@@ -41,246 +51,408 @@ function mimeForUri(uri: string): string {
   return 'audio/m4a'
 }
 
+/**
+ * Stops the recorder and returns the finished file, or null if it could not be
+ * finished. On Android stop() resolves and `uri` stays set even when the file
+ * is unusable: only the finished event, which always follows, carries the error.
+ */
+async function stopRecorder(recorder: AudioRecorder): Promise<string | null> {
+  if (Platform.OS !== 'android') {
+    await recorder.stop()
+    return recorder.uri
+  }
+  let onFinished: (succeeded: boolean) => void = () => {}
+  const finished = new Promise<boolean>((resolve) => {
+    onFinished = resolve
+  })
+  const subscription = recorder.addListener('recordingStatusUpdate', (status) => {
+    if (status.isFinished || status.hasError) onFinished(!status.hasError)
+  })
+  try {
+    await recorder.stop()
+    return (await finished) ? recorder.uri : null
+  } finally {
+    subscription.remove()
+  }
+}
+
+/**
+ * Stands in for the composer's input row: records first, then holds the
+ * finished recording for review. A failed send stays in review, so the
+ * recording is never lost to a bad connection.
+ */
 export function VoiceRecorder({
+  held,
   sending,
+  surfaceColor,
   onSend,
   onCancel,
   onError,
 }: {
+  /** Something else has the composer: pause, and wait to be shown again. */
+  held: boolean
   sending: boolean
+  surfaceColor: string
   onSend(recording: VoiceRecording): Promise<void>
   onCancel(): void
   onError(message: string | null): void
 }) {
-  const t = useTheme()
-  // Recording must not capture speaker output: stop any playing note or
-  // preview the moment the recorder opens.
-  useEffect(() => {
-    stopActiveVoicePlayback()
-  }, [])
-  const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY)
-  const recorderState = useAudioRecorderState(recorder, 200)
-  const [failed, setFailed] = useState(false)
-  const [previewUri, setPreviewUri] = useState<string | null>(null)
-  const peaksRef = useRef<number[]>([])
-  const stoppedRef = useRef(false)
-  // Own stopwatch: recorderState.durationMillis does not tick reliably, so
-  // track elapsed time here (pause-aware, ms precision). This drives the
-  // timer display, the 2:00 auto-stop, and the stored duration.
-  const clockRef = useRef<{ acc: number; since: number | null }>({ acc: 0, since: null })
-  const [elapsedMs, setElapsedMs] = useState(0)
-  const elapsedSec = Math.floor(elapsedMs / 1000)
+  const [recording, setRecording] = useState<VoiceRecording | null>(null)
+  const [worthKeeping, setWorthKeeping] = useState(false)
+  const [asking, setAsking] = useState(false)
+  const [leave, setLeave] = useState<(() => void) | null>(null)
 
-  useEffect(() => {
-    if (previewUri) return
-    if (recorderState.isRecording) {
-      const clock = clockRef.current
-      if (clock.since === null) clock.since = Date.now()
-      const iv = window.setInterval(() => {
-        setElapsedMs(clock.acc + (clock.since ? Date.now() - clock.since : 0))
-      }, 250)
-      return () => {
-        if (clock.since !== null) {
-          clock.acc += Date.now() - clock.since
-          clock.since = null
-        }
-        setElapsedMs(clock.acc)
-        window.clearInterval(iv)
-      }
+  // Leaving the room discards the recording too. A note on its way out is safe.
+  const allowLeaving = usePreventRemove(worthKeeping && !sending, ({ repeat }) => {
+    setLeave(() => repeat)
+    setAsking(true)
+  })
+
+  function discard() {
+    if (!worthKeeping) {
+      onCancel()
+      return
     }
-    const clock = clockRef.current
-    if (clock.since !== null) {
-      clock.acc += Date.now() - clock.since
-      clock.since = null
-    }
-    setElapsedMs(clock.acc)
-  }, [previewUri, recorderState.isRecording])
+    setLeave(null)
+    setAsking(true)
+  }
+
+  return (
+    <>
+      {recording ? (
+        <VoiceReview
+          recording={recording}
+          held={held || asking}
+          sending={sending}
+          surfaceColor={surfaceColor}
+          onSend={() => void onSend(recording)}
+          onDiscard={discard}
+        />
+      ) : (
+        <VoiceCapture
+          held={held || asking}
+          surfaceColor={surfaceColor}
+          onWorthKeeping={() => setWorthKeeping(true)}
+          onFinish={(finished, sendNow) => {
+            setRecording(finished)
+            if (sendNow) void onSend(finished)
+          }}
+          onDiscard={discard}
+          onCancel={onCancel}
+          onError={onError}
+        />
+      )}
+      <ConfirmDialog
+        open={asking}
+        onClose={() => setAsking(false)}
+        title="Discard voice note?"
+        body="Your recording will be lost."
+        confirmTitle="Discard"
+        cancelTitle="Keep"
+        tone="error"
+        onConfirm={() => {
+          setAsking(false)
+          if (leave) {
+            allowLeaving()
+            leave()
+          } else {
+            onCancel()
+          }
+        }}
+      />
+    </>
+  )
+}
+
+function VoiceCapture({
+  held,
+  surfaceColor,
+  onWorthKeeping,
+  onFinish,
+  onDiscard,
+  onCancel,
+  onError,
+}: {
+  held: boolean
+  surfaceColor: string
+  onWorthKeeping(): void
+  onFinish(recording: VoiceRecording, sendNow: boolean): void
+  onDiscard(): void
+  onCancel(): void
+  onError(message: string | null): void
+}) {
+  const t = useTheme()
+  const accentText = useClusterAccentText() ?? t.primary
+  const isFocused = useIsFocused()
+  // A screen that turns itself off pauses the recording mid-sentence.
+  useKeepAwake()
+  const recorder = useAudioRecorder(RECORDING_OPTIONS, (status) => {
+    if (status.hasError || status.mediaServicesDidReset) fail('Recording failed. Try again.')
+  })
+  const [clock] = useState(() => createStopwatch())
+  const [elapsedMs, setElapsedMs] = useState(0)
+  const [readings, setReadings] = useState<number[]>([])
+  const levels = useMemo(() => levelsFromReadings(readings), [readings])
+  const [started, setStarted] = useState(false)
+  const [recording, setRecording] = useState(false)
+  const finishingRef = useRef(false)
+  const recordingModeRef = useRef(false)
+  const elapsedSec = Math.floor(elapsedMs / 1000)
+  const secondsLeft = VOICE_MAX_SEC - elapsedSec
+  const nearLimit = secondsLeft <= LIMIT_WARNING_SEC
+
+  const leaveRecordingMode = useCallback(async () => {
+    if (!recordingModeRef.current) return
+    recordingModeRef.current = false
+    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true }).catch(() => {})
+  }, [])
+
+  function fail(message: string) {
+    if (finishingRef.current) return
+    finishingRef.current = true
+    errorHaptic()
+    onError(message)
+    onCancel()
+  }
 
   useEffect(() => {
     let cancelled = false
-    async function prepare() {
+    async function start() {
+      // Recording must not capture speaker output.
+      stopActiveVoicePlayback()
       try {
-        const perm = await AudioModule.requestRecordingPermissionsAsync()
-        if (!perm.granted) {
-          onError('Microphone blocked. Allow access in Settings to record.')
+        const permission = await AudioModule.requestRecordingPermissionsAsync()
+        if (cancelled) return
+        if (!permission.granted) {
+          if (permission.canAskAgain) {
+            fail('Allow microphone access to record a voice note.')
+            return
+          }
           onCancel()
+          Alert.alert('Microphone is off', 'To record a voice note, allow microphone access in Settings.', [
+            { text: 'Not now', style: 'cancel' },
+            { text: 'Open Settings', onPress: () => void Linking.openSettings() },
+          ])
           return
         }
+        recordingModeRef.current = true
         await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true })
         if (cancelled) return
         await recorder.prepareToRecordAsync()
         if (cancelled) return
         recorder.record()
+        clock.run()
+        setRecording(true)
+        setStarted(true)
+        lightHaptic()
       } catch {
-        if (!cancelled) {
-          setFailed(true)
-          errorHaptic()
-          onError('Could not start recording. Try again.')
-        }
+        if (!cancelled) fail('Could not start recording. Try again.')
       }
     }
-    void prepare()
+    void start()
     return () => {
       cancelled = true
+      void leaveRecordingMode()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // The recorder reports levels only when asked. Its own duration depends on
+  // the audio device clock, so the time comes from the stopwatch, which also
+  // follows pauses made by the system.
   useEffect(() => {
-    if (!previewUri && recorderState.isRecording) {
-      const peak = meteringToPeak(recorderState.metering)
-      peaksRef.current = [...peaksRef.current.slice(-1200), peak]
-    }
-  }, [previewUri, recorderState.isRecording, recorderState.metering])
+    if (!started) return
+    const timer = setInterval(() => {
+      const status = recorder.getStatus()
+      if (status.isRecording) {
+        clock.run()
+        setReadings((prev) => [...prev, status.metering ?? SILENCE_DB])
+      } else {
+        clock.hold()
+      }
+      setRecording(status.isRecording)
+      setElapsedMs(clock.elapsedMs())
+    }, SAMPLE_MS)
+    return () => clearInterval(timer)
+  }, [started, recorder, clock])
 
-  useEffect(() => {
-    if (!previewUri && elapsedSec >= VOICE_MAX_SEC && recorderState.isRecording && !stoppedRef.current) {
-      stoppedRef.current = true
-      void stopToPreview()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [elapsedSec, previewUri])
-
-  async function stopToPreview() {
+  async function finish(sendNow: boolean) {
+    if (finishingRef.current) return
+    finishingRef.current = true
+    clock.hold()
+    const capturedMs = clock.elapsedMs()
+    let uri: string | null = null
     try {
-      await recorder.stop()
-      const uri = recorder.uri
-      if (!uri) throw new Error('No recording')
-      const clock = clockRef.current
-      if (clock.since !== null) {
-        clock.acc += Date.now() - clock.since
-        clock.since = null
-      }
-      if (clock.acc < 800) {
-        onError('Hold to record a voice note first.')
-        onCancel()
-        return
-      }
-      setPreviewUri(uri)
+      uri = await stopRecorder(recorder)
     } catch {
-      setFailed(true)
-      onError('Could not finish that recording. Try again.')
+      // Reported below: no uri means there is nothing to send.
     }
-  }
-
-  if (failed && !previewUri) {
-    return (
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 }}>
-        <Text style={{ flex: 1, fontSize: 14, color: t.error }}>Recording failed. Try again.</Text>
-        <Pressable
-          accessibilityLabel="Dismiss voice recorder"
-          accessibilityRole="button"
-          onPress={onCancel}
-          hitSlop={8}
-          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-        >
-          <XIcon size={20} color={t.onSurfaceVariant} />
-        </Pressable>
-      </View>
+    await leaveRecordingMode()
+    lightHaptic()
+    const problem =
+      capturedMs < VOICE_MIN_CAPTURE_MS
+        ? 'That was too short. Record for at least a second.'
+        : !uri
+          ? 'Could not finish that recording. Try again.'
+          : uri.toLowerCase().endsWith('.3gp')
+            ? 'That recording format is not supported on this device.'
+            : null
+    if (problem || !uri) {
+      errorHaptic()
+      onError(problem)
+      onCancel()
+      return
+    }
+    // Only once the microphone is off, or the speech ends up in the recording.
+    if (!sendNow) AccessibilityInfo.announceForAccessibility('Recording stopped. Ready to review.')
+    onFinish(
+      {
+        uri,
+        mime: mimeForUri(uri),
+        durationSec: Math.min(VOICE_MAX_SEC, Math.max(1, Math.round(capturedMs / 1000))),
+        waveform: normalizePeaks(levels),
+      },
+      sendNow,
     )
   }
 
-  if (previewUri) {
-    return (
-      <VoicePreview
-        uri={previewUri}
-        durationSec={Math.round(clockRef.current.acc / 1000)}
-        peaks={peaksRef.current}
-        sending={sending}
-        onSend={onSend}
-        onDiscard={onCancel}
-        onError={onError}
-      />
-    )
+  const limitReached = elapsedSec >= VOICE_MAX_SEC
+  useEffect(() => {
+    if (limitReached) void finish(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [limitReached])
+
+  // A screen opened on top (a call, most of all) needs the microphone and the
+  // audio session, so keep what was recorded and let go of both.
+  useEffect(() => {
+    if (isFocused) return
+    if (started) void finish(false)
+    else onCancel()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isFocused])
+
+  const worthKeeping = elapsedSec >= CONFIRM_DISCARD_SEC
+  useEffect(() => {
+    if (worthKeeping) onWorthKeeping()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [worthKeeping])
+
+  function pause() {
+    recorder.pause()
+    clock.hold()
+    setRecording(false)
+    AccessibilityInfo.announceForAccessibility('Recording paused')
   }
+
+  function togglePause() {
+    if (finishingRef.current) return
+    if (recording) {
+      pause()
+    } else {
+      recorder.record()
+      clock.run()
+      setRecording(true)
+    }
+    lightHaptic()
+  }
+
+  // It stays paused afterwards: recording again is for the person to start.
+  useEffect(() => {
+    if (held && recording && !finishingRef.current) pause()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [held, recording])
 
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}>
-      <View style={{ flexShrink: 0 }}>
-        <MicrophoneIcon size={18} color={recorderState.isRecording ? t.primary : t.onSurfaceVariant} />
+    <RecorderRow
+      surfaceColor={surfaceColor}
+      sendDisabled={!started}
+      sending={false}
+      onDiscard={() => {
+        if (!finishingRef.current) onDiscard()
+      }}
+      onSend={() => void finish(true)}
+    >
+      <View
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+        style={{
+          width: 8,
+          height: 8,
+          borderRadius: 4,
+          marginStart: 10,
+          backgroundColor: recording ? t.destructive : t.onSurfaceVariant,
+        }}
+      />
+      <Timer
+        text={nearLimit ? `${secondsLeft}s left` : formatVoiceDuration(elapsedSec)}
+        label={recording || !started ? 'Recording' : 'Recording paused'}
+        color={nearLimit ? t.error : t.onSurface}
+      />
+      <VoiceWaveform levels={levels} color={recording ? accentText : t.onSurfaceVariant} restColor={t.outlineVariant} />
+      {/* The buttons bring their own space, which the waveform needs more. */}
+      <View style={{ flexDirection: 'row', marginStart: -8 }}>
+        <FieldButton
+          label={recording || !started ? 'Pause recording' : 'Resume recording'}
+          disabled={!started}
+          onPress={togglePause}
+        >
+          {recording || !started ? (
+            <PauseIcon size={20} color={t.onSurface} />
+          ) : (
+            <MicrophoneIcon size={20} color={t.destructive} />
+          )}
+        </FieldButton>
+        <FieldButton label="Stop and review" disabled={!started} onPress={() => void finish(false)}>
+          <SquareIcon size={20} color={t.onSurface} />
+        </FieldButton>
       </View>
-      <Text
-        numberOfLines={1}
-        style={{ flexShrink: 1, fontSize: 14, fontWeight: '600', color: t.onSurface }}
-      >
-        {formatVoiceDuration(elapsedSec)} / {formatVoiceDuration(VOICE_MAX_SEC)}
-      </Text>
-      <View style={{ flex: 1, minWidth: 0 }} />
-      <Pressable
-        accessibilityLabel={recorderState.isRecording ? 'Pause recording' : 'Resume recording'}
-        accessibilityRole="button"
-        onPress={() => {
-          if (recorderState.isRecording) recorder.pause()
-          else recorder.record()
-        }}
-        hitSlop={8}
-        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-      >
-        {recorderState.isRecording ? (
-          <PauseIcon size={20} color={t.onSurface} />
-        ) : (
-          <PlayIcon size={20} color={t.onSurface} />
-        )}
-      </Pressable>
-      <Pressable
-        accessibilityLabel="Stop and preview"
-        accessibilityRole="button"
-        onPress={() => {
-          stoppedRef.current = true
-          void stopToPreview()
-        }}
-        hitSlop={8}
-        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-      >
-        <SquareIcon size={20} color={t.onSurface} />
-      </Pressable>
-      <Pressable
-        accessibilityLabel="Discard voice note"
-        accessibilityRole="button"
-        onPress={onCancel}
-        hitSlop={8}
-        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}
-      >
-        <TrashIcon size={20} color={t.destructive} />
-      </Pressable>
-    </View>
+    </RecorderRow>
   )
 }
 
-function VoicePreview({
-  uri,
-  durationSec,
-  peaks,
+function VoiceReview({
+  recording,
+  held,
   sending,
+  surfaceColor,
   onSend,
   onDiscard,
-  onError,
 }: {
-  uri: string
-  durationSec: number
-  peaks: number[]
+  recording: VoiceRecording
+  held: boolean
   sending: boolean
-  onSend(recording: VoiceRecording): Promise<void>
+  surfaceColor: string
+  onSend(): void
   onDiscard(): void
-  onError(message: string | null): void
 }) {
   const t = useTheme()
+  const accentText = useClusterAccentText() ?? t.primary
+  const { uri, durationSec, waveform } = recording
   const player = useAudioPlayer({ uri })
   const status = useAudioPlayerStatus(player)
-  const waveform = normalizePeaks(peaks.length > 0 ? peaks : [0.3], 56)
   const elapsed = status.currentTime ?? 0
+  const length = status.duration > 0 ? status.duration : durationSec
 
   const pauseSelf = useCallback(() => player.pause(), [player])
   useEffect(() => {
     return () => releaseVoicePlayback(pauseSelf)
   }, [pauseSelf])
 
+  function pausePreview() {
+    player.pause()
+    releaseVoicePlayback(pauseSelf)
+  }
+
+  useEffect(() => {
+    if (held) pausePreview()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [held])
+
   // After a finished preview the player sits at the end position, where
   // play() would resume zero milliseconds. Rewind first so every tap plays.
-  async function togglePreviewPlay() {
+  async function togglePlay() {
     if (status.playing) {
-      player.pause()
-      releaseVoicePlayback(pauseSelf)
+      pausePreview()
       return
     }
     if (isPlaybackFinished(player.currentStatus, durationSec)) {
@@ -294,89 +466,140 @@ function VoicePreview({
     player.play()
   }
 
-  async function handleSend() {
-    if (sending) return
-    if (durationSec < 1) {
-      onError('Hold to record a voice note first.')
-      return
-    }
-    const mime = mimeForUri(uri)
-    if (extForVoiceMime(mime) === 'm4a' && uri.toLowerCase().endsWith('.3gp')) {
-      onError('That recording format is not supported on this device.')
-      return
-    }
-    try {
-      await onSend({ uri, mime, durationSec, waveform })
-    } catch {
-      // caller surfaces the error
-    }
-  }
-
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 4 }}>
-      <Pressable
-        accessibilityLabel={status.playing ? 'Pause preview' : 'Play preview'}
-        accessibilityRole="button"
-        onPress={() => void togglePreviewPlay()}
-        hitSlop={8}
-        style={{
-          width: 44,
-          height: 44,
-          borderRadius: 22,
-          backgroundColor: t.primary,
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-        }}
-      >
+    <RecorderRow
+      surfaceColor={surfaceColor}
+      sendDisabled={sending}
+      sending={sending}
+      onDiscard={onDiscard}
+      onSend={() => {
+        pausePreview()
+        onSend()
+      }}
+    >
+      <FieldButton label={status.playing ? 'Pause preview' : 'Play preview'} onPress={() => void togglePlay()}>
         {status.playing ? (
-          <PauseIcon size={20} color={t.onPrimary} />
+          <PauseIcon size={20} color={accentText} weight="fill" />
         ) : (
-          <PlayIcon size={20} color={t.onPrimary} />
+          <PlayIcon size={20} color={accentText} weight="fill" />
         )}
-      </Pressable>
-      <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }} numberOfLines={1}>
-          Preview Audio
-        </Text>
-        <Text style={{ fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant }} numberOfLines={1}>
-          {formatVoiceDuration(elapsed)} / {formatVoiceDuration(durationSec)}
-        </Text>
+      </FieldButton>
+      <VoiceWaveform levels={waveform} progress={elapsed / length} color={accentText} restColor={withAlpha(t.onSurfaceVariant, 0.6)} />
+      <View style={{ marginEnd: 10 }}>
+        <Timer text={formatVoiceDuration(elapsed > 0 ? Math.floor(elapsed) : durationSec)} label="Voice note" color={t.onSurface} />
       </View>
+    </RecorderRow>
+  )
+}
+
+function RecorderRow({
+  surfaceColor,
+  sendDisabled,
+  sending,
+  onDiscard,
+  onSend,
+  children,
+}: {
+  surfaceColor: string
+  sendDisabled: boolean
+  sending: boolean
+  onDiscard(): void
+  onSend(): void
+  children: ReactNode
+}) {
+  const t = useTheme()
+  const onAccent = useClusterOnAccent() ?? t.onPrimary
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
       <Pressable
         accessibilityLabel="Discard voice note"
         accessibilityRole="button"
         accessibilityState={{ disabled: sending }}
         disabled={sending}
         onPress={onDiscard}
-        hitSlop={8}
-        style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0, opacity: sending ? 0.4 : 1 }}
+        hitSlop={{ top: 8, bottom: 8, left: 8 }}
+        style={{ width: TOUCH_TARGET, height: TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', opacity: sending ? 0.4 : 1 }}
       >
-        <TrashIcon size={20} color={t.destructive} />
+        <TrashIcon size={22} color={t.destructive} />
       </Pressable>
+      <View
+        style={{
+          flex: 1,
+          minWidth: 0,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          backgroundColor: surfaceColor,
+          borderWidth: 1,
+          borderColor: t.outline,
+          borderRadius: radii.md,
+          paddingVertical: 2,
+        }}
+      >
+        {children}
+      </View>
       <Pressable
         accessibilityLabel="Send voice note"
         accessibilityRole="button"
-        accessibilityState={{ disabled: sending }}
-        disabled={sending}
-        onPress={() => void handleSend()}
-        hitSlop={8}
+        accessibilityState={{ disabled: sendDisabled, busy: sending }}
+        disabled={sendDisabled}
+        onPress={onSend}
+        hitSlop={{ top: 8, bottom: 8, right: 8 }}
         style={{
-          width: 44,
-          height: 44,
-          borderRadius: 22,
+          width: TOUCH_TARGET,
+          height: TOUCH_TARGET,
+          marginStart: 4,
+          borderRadius: TOUCH_TARGET / 2,
           backgroundColor: t.primary,
           alignItems: 'center',
           justifyContent: 'center',
-          opacity: sending ? 0.4 : 1,
+          opacity: sendDisabled ? 0.4 : 1,
         }}
       >
         {sending ? (
-          <ActivityIndicator size="small" color={t.onPrimary} />
+          <ActivityIndicator size="small" color={onAccent} />
         ) : (
-          <PaperPlaneTiltIcon size={20} color={t.onPrimary} />
+          <PaperPlaneTiltIcon size={22} color={onAccent} />
         )}
       </Pressable>
     </View>
+  )
+}
+
+function Timer({ text, label, color }: { text: string; label: string; color: string }) {
+  return (
+    <Text
+      accessibilityLabel={`${label}, ${text}`}
+      numberOfLines={1}
+      maxFontSizeMultiplier={1.4}
+      style={{ fontSize: 14, fontWeight: '600', fontVariant: ['tabular-nums'], color }}
+    >
+      {text}
+    </Text>
+  )
+}
+
+function FieldButton({
+  label,
+  disabled = false,
+  onPress,
+  children,
+}: {
+  label: string
+  disabled?: boolean
+  onPress(): void
+  children: ReactNode
+}) {
+  return (
+    <Pressable
+      accessibilityLabel={label}
+      accessibilityRole="button"
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={{ width: TOUCH_TARGET, height: TOUCH_TARGET, alignItems: 'center', justifyContent: 'center', opacity: disabled ? 0.4 : 1 }}
+    >
+      {children}
+    </Pressable>
   )
 }

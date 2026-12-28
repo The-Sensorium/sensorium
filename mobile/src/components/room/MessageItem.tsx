@@ -112,8 +112,7 @@ export const MessageItem = memo(function MessageItem({
   const grouped = new Map<string, number>()
   for (const r of reactions) grouped.set(r.emoji, (grouped.get(r.emoji) ?? 0) + 1)
   const gifUrl = message.content?.startsWith('gif:') ? message.content.slice(4) : null
-  const hasAudio = Boolean(message.audio_url)
-  const hasMedia = Boolean(message.image_url) || Boolean(gifUrl) || hasAudio
+  const hasMedia = Boolean(message.image_url) || Boolean(gifUrl)
   const toneMine = mine && !hasMedia
   // Incoming messages that name the viewer get an accent-tinted bubble, the
   // message-level highlight chat apps use for "you were mentioned".
@@ -288,6 +287,7 @@ export const MessageItem = memo(function MessageItem({
                   <VoiceBubble
                     path={message.audio_url}
                     durationSec={message.audio_duration_sec}
+                    waveform={message.audio_waveform}
                     mine={toneMine}
                   />
                 ) : (

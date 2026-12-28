@@ -1,58 +1,56 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Dimensions, Modal as RNModal, Platform, Pressable, Text, View, type GestureResponderEvent } from 'react-native'
+import { Platform, Pressable, Text, View } from 'react-native'
 import { router, useLocalSearchParams } from 'expo-router'
-import { CalendarDotsIcon, CalendarPlusIcon, ClockIcon, DotsThreeVerticalIcon, GlobeIcon, MoonIcon, PlusIcon, SunIcon, TrashIcon } from 'phosphor-react-native'
+import { CalendarDotsIcon, ClockIcon, PlusIcon } from 'phosphor-react-native'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { useAuth } from '../../../../../src/auth-context'
+import { TrashIcon } from '../../../../../src/components/TrashIcon'
 import { useClusterMembers } from '../../../../../src/features/matching'
 import { useCreateMeetup } from '../../../../../src/features/meetups'
-import { Avatar } from '../../../../../src/components/Avatar'
 import { ClusterSectionHeader } from '../../../../../src/components/ClusterMenu'
-import { ClusterThemeProvider, useClusterOnAccent } from '../../../../../src/lib/cluster-theme'
+import { SlotSummary } from '../../../../../src/components/meetups/SlotSummary'
+import { ClusterThemeProvider } from '../../../../../src/lib/cluster-theme'
 import { PickerSheet } from '../../../../../src/components/PickerSheet'
 import { TimezonePicker } from '../../../../../src/components/TimezonePicker'
 import { mutateWithRetry } from '../../../../../src/lib/mutate-retry'
 import { toErrorMessage } from '../../../../../src/lib/error'
 import { errorHaptic, successHaptic } from '../../../../../src/lib/haptics'
-import { radii, shadowShape } from '../../../../../src/lib/theme-tokens'
+import { radii } from '../../../../../src/lib/theme-tokens'
 import { useTheme } from '../../../../../src/lib/use-theme'
 import { useResolvedScheme } from '../../../../../src/lib/theme-choice'
-import { STATUS_PALETTE } from '../../../../../src/lib/status-palette'
-import { Card, ErrorText, LoadingView, PrimaryButton, Screen, SecondaryButton } from '../../../../../src/components/ui'
-import { MEETUP_ENABLED, MEETUP_MAX_SLOTS, MEETUP_SLOT_LENGTH_MS, defaultCustomStart, formatPillDate, isCustomSlotValid, previewSlotMembers } from '../../../../../src/lib/meetup'
-import { useClusterBack } from '../../../../../src/lib/use-cluster-back'
+import { Card, ErrorText, LoadingView, PrimaryButton, Screen } from '../../../../../src/components/ui'
+import { MEETUP_ENABLED, MEETUP_MAX_SLOTS, MEETUP_SLOT_LENGTH_MS, defaultCustomStart, formatPillDate, isCustomSlotValid } from '../../../../../src/lib/meetup'
 import { defaultTimeZone, isValidTimeZone, zonedDateInput, zonedTimeInput, zonedTimeToISO } from '../../../../../src/lib/timezones'
 
 interface CustomRow {
+  id: number
   day: Date | null
   time: Date | null
+}
+
+let lastRowId = 0
+
+function newRow(day: Date | null = null, time: Date | null = null): CustomRow {
+  lastRowId += 1
+  return { id: lastRowId, day, time }
 }
 
 function defaultRow(): CustomRow {
   // Prefill next Saturday 7pm local; the picker edits day and time separately.
   const start = defaultCustomStart()
-  return { day: start, time: start }
-}
-
-const MENU_WIDTH = 208
-
-function menuPosition(x: number, y: number) {
-  const { width: windowWidth, height: windowHeight } = Dimensions.get('window')
-  const menuHeight = 68
-  const left = Math.min(Math.max(8, x - MENU_WIDTH + 32), Math.max(8, windowWidth - MENU_WIDTH - 8))
-  const below = y + 8
-  const top = Math.max(16, below + menuHeight > windowHeight - 16 ? y - menuHeight - 8 : below)
-  return { left, top }
+  return newRow(start, start)
 }
 
 /** Prominent pill control that opens the native date/time picker. */
 function PickerPill({
   icon,
+  name,
   label,
   muted,
   onPress,
 }: {
   icon: ReactNode
+  name: string
   label: string
   muted: boolean
   onPress: () => void
@@ -62,15 +60,15 @@ function PickerPill({
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={`${name}, ${label}`}
       style={{
         flex: 1,
         flexDirection: 'row',
         alignItems: 'center',
-        gap: 10,
-        backgroundColor: t.surfaceRaised,
+        gap: 8,
+        backgroundColor: t.surfaceLow,
         borderRadius: radii.md,
-        paddingHorizontal: 16,
+        paddingHorizontal: 8,
         minHeight: 48,
         justifyContent: 'center',
       }}
@@ -98,12 +96,8 @@ export default function NewMeetupScreen() {
 
 function NewMeetupScreenContent() {
   const t = useTheme()
-  const onAccent = useClusterOnAccent() ?? t.onPrimary
   const scheme = useResolvedScheme()
-  const amber = STATUS_PALETTE.amber[scheme]
-  const sky = STATUS_PALETTE.sky[scheme]
   const { clusterId = '' } = useLocalSearchParams<{ clusterId: string }>()
-  const goBack = useClusterBack({ pathname: '/cluster/[clusterId]/meetups', params: { clusterId } })
   const id = MEETUP_ENABLED ? clusterId || null : null
   const auth = useAuth()
   const userId = auth.state === 'signedIn' ? auth.userId : null
@@ -122,7 +116,6 @@ function NewMeetupScreenContent() {
   const [rows, setRows] = useState<CustomRow[]>(() => [defaultRow()])
   const [touched, setTouched] = useState(false)
   const [picker, setPicker] = useState<{ index: number; mode: 'date' | 'time'; value: Date } | null>(null)
-  const [menu, setMenu] = useState<{ index: number; x: number; y: number } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const maxDay = useMemo(() => {
     const d = new Date()
@@ -137,7 +130,7 @@ function NewMeetupScreenContent() {
     const iso = defaultCustomStart().toISOString()
     const day = zonedDateInput(iso, profileZone)
     const time = zonedTimeInput(iso, profileZone)
-    if (day && time) setRows([{ day: new Date(`${day}T${time}:00`), time: new Date(`${day}T${time}:00`) }])
+    if (day && time) setRows([newRow(new Date(`${day}T${time}:00`), new Date(`${day}T${time}:00`))])
   }, [touched, profileZone, deviceZone])
 
   const pad2 = (n: number) => String(n).padStart(2, '0')
@@ -176,7 +169,6 @@ function NewMeetupScreenContent() {
 
   function openPicker(index: number, mode: 'date' | 'time') {
     const row = rows[index]
-    setMenu(null)
     setPicker({
       index,
       mode,
@@ -198,17 +190,6 @@ function NewMeetupScreenContent() {
     applyPickerValue(current.index, current.mode, selected)
   }
 
-  function openMenu(index: number, e: GestureResponderEvent) {
-    const { pageX, pageY } = e.nativeEvent
-    const { width } = Dimensions.get('window')
-    setPicker(null)
-    setMenu({
-      index,
-      x: typeof pageX === 'number' ? pageX : width - 40,
-      y: typeof pageY === 'number' ? pageY : 120,
-    })
-  }
-
   async function handlePropose() {
     if (!canPropose || !clusterId) return
     setError(null)
@@ -225,145 +206,115 @@ function NewMeetupScreenContent() {
     }
   }
 
+  const missing = 2 - validSlots.length
+  const footer = (
+    <View>
+      <ErrorText message={error} />
+      <PrimaryButton
+        title={
+          missing <= 0
+            ? `Propose ${validSlots.length} times`
+            : missing === 1
+              ? 'Add 1 more time to propose'
+              : 'Add 2 times to propose'
+        }
+        loading={create.isPending}
+        disabled={!canPropose}
+        onPress={() => void handlePropose()}
+      />
+    </View>
+  )
+
   return (
-    <Screen>
+    <Screen avoiding footer={members.isPending ? undefined : footer}>
       <ClusterSectionHeader title="Propose times" clusterId={clusterId} section="meetups" />
       {members.isPending ? (
         <LoadingView label="Loading members…" />
       ) : (
-        <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-            <View style={{ width: 48, height: 48, borderRadius: radii.lg, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}>
-              <CalendarPlusIcon size={24} color={onAccent} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>Propose times</Text>
-            </View>
+        <>
+          <View style={{ marginBottom: 8 }}>
+            <TimezonePicker inline value={activeZone} onChange={(tz) => { setTouched(true); setZoneOverride(tz) }} />
           </View>
-          <View style={{ marginTop: 16, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <GlobeIcon size={14} color={t.onSurfaceVariant} />
-            <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: t.onSurfaceVariant }}>
-              Meeting timezone
-            </Text>
-          </View>
-          <View style={{ marginTop: 6 }}>
-            <TimezonePicker value={activeZone} onChange={(tz) => { setTouched(true); setZoneOverride(tz) }} />
-          </View>
-          <View style={{ marginTop: 12, gap: 12 }}>
-            {rowStates.map(({ row, iso, valid }, index) => {
-              const picked = row.day !== null || row.time !== null
-              const dayLabel = row.day ? formatPillDate(row.day, false) : 'Pick a day'
-              const timeLabel = row.time
-                ? row.time.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
-                : 'Pick a time'
-              return (
-                <View
-                  key={index}
-                  testID="meetup-custom-row"
-                  style={{ gap: 8, borderRadius: radii.md, backgroundColor: t.surfaceLow, padding: 14 }}
-                >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}>
-                      Option {index + 1}
-                    </Text>
-                    <Pressable
-                      accessibilityLabel={`More options for option ${index + 1}`}
-                      accessibilityRole="button"
-                      onPress={(e) => openMenu(index, e)}
-                      hitSlop={8}
-                      style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' }}
-                    >
-                      <DotsThreeVerticalIcon size={20} weight="bold" color={t.onSurfaceVariant} />
-                    </Pressable>
-                  </View>
-                  <View style={{ flexDirection: 'row', gap: 8 }}>
-                    <PickerPill
-                      icon={<CalendarDotsIcon size={18} color={t.onSurfaceVariant} />}
-                      label={dayLabel}
-                      muted={!row.day}
-                      onPress={() => { setMenu(null); openPicker(index, 'date') }}
-                    />
-                    <PickerPill
-                      icon={<ClockIcon size={18} color={t.onSurfaceVariant} />}
-                      label={timeLabel}
-                      muted={!row.time}
-                      onPress={() => { setMenu(null); openPicker(index, 'time') }}
-                    />
-                  </View>
-                  {picked && !valid ? (
-                    <Text style={{ fontSize: 12, lineHeight: 16, color: t.error }}>
-                      Pick a time at least 3 hours out and within the next 7 days.
-                    </Text>
-                  ) : null}
-                  {valid && iso ? (
-                    <View style={{ gap: 8 }}>
-                      <View style={{ height: 1, backgroundColor: t.outlineVariant, opacity: 0.4 }} />
-                      <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurfaceVariant }}>
-                        Local times for everyone
-                      </Text>
-                      {previewSlotMembers(members.data ?? [], iso).map((m) => {
-                        return (
-                          <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                            <Avatar name={m.display_name} src={m.avatar_url} thumbSrc={m.avatar_thumb_url ?? m.avatar_url} size={32} />
-                            <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurface, flexShrink: 1, flex: 1 }} numberOfLines={1}>
-                              {m.display_name}
-                            </Text>
-                            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-                              {m.id === userId ? (
-                                <View style={{ backgroundColor: t.primary, borderRadius: radii.pill, paddingHorizontal: 8, paddingVertical: 2 }}>
-                                  <Text style={{ fontSize: 11, lineHeight: 14, fontWeight: '600', color: onAccent }}>
-                                    You
-                                  </Text>
-                                </View>
-                              ) : m.period && m.period !== 'day' ? (
-                                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, borderWidth: 1, borderColor: m.period === 'late' ? amber : sky, borderRadius: radii.pill, paddingHorizontal: 8, paddingVertical: 2 }}>
-                                  {m.period === 'late' ? (
-                                    <MoonIcon size={12} color={amber} weight="bold" />
-                                  ) : (
-                                    <SunIcon size={12} color={sky} weight="bold" />
-                                  )}
-                                  <Text style={{ fontSize: 11, lineHeight: 14, fontWeight: '600', color: m.period === 'late' ? amber : sky }}>
-                                    {m.period === 'late' ? 'Late there' : 'Early there'}
-                                  </Text>
-                                </View>
-                              ) : null}
-                              <Text style={{ fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant, fontVariant: ['tabular-nums'] }}>
-                                {m.time ? `${m.day} ${m.time}` : 'No timezone set'}
-                              </Text>
-                            </View>
-                          </View>
-                        )
-                      })}
-                    </View>
-                  ) : null}
-                </View>
-              )
-            })}
-          </View>
-          {rows.length < MEETUP_MAX_SLOTS ? (
-            <View style={{ marginTop: 12, alignItems: 'flex-start' }}>
+          {members.isError && !members.data ? (
+            <View style={{ marginBottom: 8 }}>
+              <Text accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20, color: t.error }}>
+                Could not load members, so their local times are missing.
+              </Text>
               <Pressable
-                onPress={() => changeRows((cur) => [...cur, { day: null, time: null }])}
                 accessibilityRole="button"
-                accessibilityLabel="Add another time"
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 6,
-                  borderWidth: 1,
-                  borderColor: t.outlineVariant,
-                  borderRadius: radii.pill,
-                  paddingHorizontal: 16,
-                  paddingVertical: 8,
-                  minHeight: 48,
-                }}
+                accessibilityLabel="Try loading members again"
+                onPress={() => void members.refetch()}
+                style={{ minHeight: 48, justifyContent: 'center', alignSelf: 'flex-start' }}
               >
-                <PlusIcon size={16} color={t.primary} />
-                <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.primary }}>
-                  Add another time
-                </Text>
+                <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.primary }}>Try again</Text>
               </Pressable>
             </View>
+          ) : null}
+          {rowStates.map(({ row, iso, valid }, index) => (
+            <Card key={row.id}>
+              <View testID="meetup-custom-row" style={{ gap: 12 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                  <PickerPill
+                    icon={<CalendarDotsIcon size={18} color={t.onSurfaceVariant} />}
+                    name={`Day for time ${index + 1}`}
+                    label={row.day ? formatPillDate(row.day, false) : 'Pick a day'}
+                    muted={!row.day}
+                    onPress={() => openPicker(index, 'date')}
+                  />
+                  <PickerPill
+                    icon={<ClockIcon size={18} color={t.onSurfaceVariant} />}
+                    name={`Start of time ${index + 1}`}
+                    label={row.time ? row.time.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : 'Pick a time'}
+                    muted={!row.time}
+                    onPress={() => openPicker(index, 'time')}
+                  />
+                  {rows.length > 1 ? (
+                    <Pressable
+                      onPress={() => {
+                        setPicker(null)
+                        changeRows((cur) => cur.filter((r) => r.id !== row.id))
+                      }}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Remove time ${index + 1}`}
+                      hitSlop={4}
+                      style={{ width: 40, height: 48, marginEnd: -8, alignItems: 'center', justifyContent: 'center' }}
+                    >
+                      <TrashIcon size={18} color={t.onSurfaceVariant} />
+                    </Pressable>
+                  ) : null}
+                </View>
+                {row.day && row.time && !valid ? (
+                  <Text style={{ fontSize: 12, lineHeight: 16, color: t.error }}>
+                    Pick a time at least 3 hours out and within the next 7 days.
+                  </Text>
+                ) : null}
+                {valid && iso && members.data?.length ? <SlotSummary members={members.data} iso={iso} selfId={userId} /> : null}
+              </View>
+            </Card>
+          ))}
+          {rows.length < MEETUP_MAX_SLOTS ? (
+            <Pressable
+              onPress={() => changeRows((cur) => [...cur, newRow()])}
+              accessibilityRole="button"
+              accessibilityLabel="Add another time"
+              style={({ pressed }) => ({
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+                borderWidth: 1,
+                borderStyle: 'dashed',
+                borderColor: t.outlineVariant,
+                borderRadius: radii.xl,
+                minHeight: 56,
+                opacity: pressed ? 0.6 : 1,
+              })}
+            >
+              <PlusIcon size={16} color={t.primary} weight="bold" />
+              <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.primary }}>
+                Add another time
+              </Text>
+            </Pressable>
           ) : null}
           {picker && Platform.OS === 'ios' ? (
             <PickerSheet
@@ -396,93 +347,8 @@ function NewMeetupScreenContent() {
               onDismiss={() => setPicker(null)}
             />
           ) : null}
-          <ErrorText message={error} />
-          <Text style={{ marginTop: 12, fontSize: 14, lineHeight: 20, textAlign: 'center' }}>
-            {validSlots.length === 0 ? (
-              <>
-                <Text style={{ fontWeight: '600', color: t.onSurface }}>No times added yet. </Text>
-                <Text style={{ color: t.onSurfaceVariant }}>Add two to propose.</Text>
-              </>
-            ) : validSlots.length === 1 ? (
-              <>
-                <Text style={{ fontWeight: '600', color: t.onSurface }}>1 time added. </Text>
-                <Text style={{ color: t.onSurfaceVariant }}>Add one more to propose.</Text>
-              </>
-            ) : (
-              <>
-                <Text style={{ fontWeight: '600', color: t.onSurface }}>{validSlots.length} times added. </Text>
-                <Text style={{ color: t.onSurfaceVariant }}>Ready to propose.</Text>
-              </>
-            )}
-          </Text>
-          <View style={{ marginTop: 16, gap: 12 }}>
-            <PrimaryButton
-              title={validSlots.length >= 2 ? `Propose ${validSlots.length} times` : 'Propose times'}
-              loading={create.isPending}
-              disabled={!canPropose}
-              onPress={() => void handlePropose()}
-            />
-            <SecondaryButton title="Back" onPress={goBack} />
-          </View>
-        </Card>
+        </>
       )}
-      {menu ? (
-        <RNModal
-          visible
-          transparent
-          animationType="fade"
-          onRequestClose={() => setMenu(null)}
-          presentationStyle="overFullScreen"
-          statusBarTranslucent
-          accessibilityViewIsModal
-        >
-          <View style={{ flex: 1 }}>
-            <Pressable
-              onPress={() => setMenu(null)}
-              accessibilityLabel="Close option menu"
-              style={{ position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 }}
-            />
-            <View
-              accessibilityLabel={`Options for option ${menu.index + 1}`}
-              style={{
-                position: 'absolute',
-                ...menuPosition(menu.x, menu.y),
-                width: MENU_WIDTH,
-                backgroundColor: t.surfaceRaised,
-                borderWidth: 1,
-                borderColor: t.outlineVariant,
-                borderRadius: radii.xl,
-                padding: 8,
-                ...shadowShape,
-                shadowColor: t.shadowColor,
-              }}
-            >
-              <Pressable
-                onPress={() => {
-                  const index = menu.index
-                  setMenu(null)
-                  setPicker(null)
-                  changeRows((cur) => cur.filter((_, i) => i !== index))
-                }}
-                disabled={rows.length <= 1}
-                accessibilityLabel="Remove option"
-                accessibilityRole="button"
-                style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 12, paddingVertical: 12, minHeight: 52, opacity: rows.length <= 1 ? 0.4 : 1 }}
-              >
-                <TrashIcon size={18} color={rows.length <= 1 ? t.onSurfaceVariant : t.onSurface} />
-                <Text style={{ fontSize: 15, lineHeight: 21, fontWeight: '600', color: rows.length <= 1 ? t.onSurfaceVariant : t.onSurface }}>
-                  Remove option
-                </Text>
-              </Pressable>
-              {rows.length <= 1 ? (
-                <Text style={{ paddingHorizontal: 12, paddingBottom: 8, fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant }}>
-                  Add another time to remove this one.
-                </Text>
-              ) : null}
-            </View>
-          </View>
-        </RNModal>
-      ) : null}
     </Screen>
   )
 }

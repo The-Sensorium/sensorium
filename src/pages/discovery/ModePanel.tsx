@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ArrowRight, ChevronRight, Loader2, MapPin } from 'lucide-react'
 import { useAuth } from '../../app/auth-context'
-import { AGE_MATCH_NOTE, isAgeFilteredMode, queueCountLabel } from '../../lib/mode-availability'
+import { AGE_MATCH_NOTE, isAgeFilteredMode, queueCountLabel, slowFillNote } from '../../lib/mode-availability'
 import type { MatchingMode } from '../../lib/modes'
 import { humanizeAreaSlug, localQueueKey, type LocalRadius } from '../onboarding/draft'
 import { RadiusPicker } from '../../components/RadiusPicker'
@@ -125,7 +125,9 @@ function JoinCard({
       ? prefsNarrowed
         ? `Join and you’ll be grouped with 7 people who match your preferences (${formatAgePrefs(prefMin, prefMax)}).`
         : `Join now. ${AGE_MATCH_NOTE}`
-      : 'Join this queue and you’ll be grouped with 7 people sharing this match.'
+      : ['Join this queue and you’ll be grouped with 7 people sharing this match.', slowFillNote(mode)]
+          .filter(Boolean)
+          .join(' ')
 
   return (
     <div className="rounded-2xl border border-outline-variant/60 bg-surface p-6 shadow-soft">
@@ -161,7 +163,6 @@ function JoinCard({
           </button>
         </div>
       )}
-      <WhatsNextSteps className="mt-4" />
       <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
         <button
           type="button"

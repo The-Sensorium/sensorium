@@ -1,14 +1,16 @@
-import { useState } from 'react'
+import { useState, type ComponentType } from 'react'
 import { Modal, Pressable, Text, View } from 'react-native'
-import { router, type Href } from 'expo-router'
-import { CalendarDotsIcon, ChatsIcon, GearIcon, HouseIcon, ListIcon, MegaphoneIcon, PaletteIcon, ScalesIcon, UsersIcon } from 'phosphor-react-native'
+import { router, usePathname, type Href } from 'expo-router'
+import { CalendarDotsIcon, HouseIcon, ListIcon, MegaphoneIcon, PaletteIcon, ScalesIcon, UsersIcon } from 'phosphor-react-native'
 import { radii, shadowShape } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
+import { ChatIcon } from './ChatIcon'
+import { GearIcon } from './GearIcon'
 
 export type ClusterSection = 'room' | 'appearance' | 'members' | 'signals' | 'votes' | 'meetups' | 'settings'
 
-const SECTIONS: { key: ClusterSection; label: string; icon: typeof ChatsIcon; href: (clusterId: string) => Href }[] = [
-  { key: 'room', label: 'Room', icon: ChatsIcon, href: (id) => ({ pathname: '/cluster/[clusterId]/room', params: { clusterId: id } }) },
+const SECTIONS: { key: ClusterSection; label: string; icon: ComponentType<{ size: number; color: string }>; href: (clusterId: string) => Href }[] = [
+  { key: 'room', label: 'Room', icon: ChatIcon, href: (id) => ({ pathname: '/cluster/[clusterId]/room', params: { clusterId: id } }) },
   { key: 'appearance', label: 'Appearance', icon: PaletteIcon, href: (id) => ({ pathname: '/cluster/[clusterId]/appearance', params: { clusterId: id } }) },
   { key: 'members', label: 'Members', icon: UsersIcon, href: (id) => ({ pathname: '/cluster/[clusterId]/members', params: { clusterId: id } }) },
   { key: 'meetups', label: 'Meetups', icon: CalendarDotsIcon, href: (id) => ({ pathname: '/cluster/[clusterId]/meetups', params: { clusterId: id } }) },
@@ -38,6 +40,7 @@ export function ClusterSectionHeader({
 export function ClusterMenu({ clusterId, active }: { clusterId: string; active: ClusterSection }) {
   const t = useTheme()
   const [open, setOpen] = useState(false)
+  const pathname = usePathname()
 
   return (
     <>
@@ -89,10 +92,12 @@ export function ClusterMenu({ clusterId, active }: { clusterId: string; active: 
                   // push: sections are stack screens now, and hopping between
                   // them should reuse an already-open section instead of
                   // stacking room -> members -> signals -> votes. Tapping the
-                  // active section just closes the menu.
+                  // active section closes the menu, or returns to the section
+                  // from one of its detail pages.
                   onPress={() => {
                     setOpen(false)
                     if (!isActive) router.navigate(s.href(clusterId))
+                    else if (pathname !== `/cluster/${clusterId}/${s.key}`) router.dismissTo(s.href(clusterId))
                   }}
                     style={{
                       flexDirection: 'row',

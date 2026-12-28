@@ -12,7 +12,6 @@ import { useMemberIntroAnswers } from '../../../../src/features/cluster'
 import { useAuth } from '../../../../src/auth-context'
 import { radii, shadowShape } from '../../../../src/lib/theme-tokens'
 import { useTheme } from '../../../../src/lib/use-theme'
-import { useProvidedAppearanceId } from '../../../../src/lib/cluster-theme'
 import { ClusterThemeProvider } from '../../../../src/lib/cluster-theme'
 import {
   Card,
@@ -34,7 +33,6 @@ export default function IntroductionsScreen() {
 
 function IntroductionsScreenContent() {
   const t = useTheme()
-  const themed = useProvidedAppearanceId() !== 'default'
   const { clusterId = '' } = useLocalSearchParams<{ clusterId: string }>()
   const goBack = useClusterBack({ pathname: '/cluster/[clusterId]/room', params: { clusterId } })
   const auth = useAuth()
@@ -149,11 +147,7 @@ function IntroductionsScreenContent() {
         <View
           key={q.id}
           style={{
-            // Raised like every other content card, with a border only when a
-            // cluster appearance tints the surface.
             backgroundColor: t.surfaceRaised,
-            borderWidth: 1,
-            borderColor: themed ? t.outlineVariant : 'transparent',
             borderRadius: radii.xl,
             padding: 20,
             marginBottom: 16,

@@ -5,6 +5,8 @@ export const CLUSTER_APPEARANCE_IDS = ['default', 'lavender', 'sage', 'ocean'] a
 export type ClusterAppearanceId = (typeof CLUSTER_APPEARANCE_IDS)[number]
 
 export interface ClusterPalette {
+  /** The chat and every cluster page. Nearly white in light mode, so color
+   * stays on bubbles, buttons, icons and labels. */
   background: string
   incoming: string
   sent: string
@@ -12,46 +14,82 @@ export interface ClusterPalette {
   accentText: string
   onAccent: string
   surface: string
+  /** Content cards, sheets and menus on cluster screens: white in light mode,
+   * near-black in dark mode. */
+  raised: string
+  /** The cluster's card on Home and Clusters, which sits on the app page. */
+  card: string
   composerSurface: string
   border: string
+  neutrals: ClusterNeutrals
+}
+
+/** Supporting colors that carry the app theme's warm tint in light mode, so a
+ * light palette replaces them to match its hue. In dark mode every palette keeps
+ * the app theme's own grays. */
+export interface ClusterNeutrals {
+  onSurface: string
+  onSurfaceVariant: string
+  tertiary: string
+  outline: string
+  surfaceLow: string
+  surfaceHigh: string
+  surfaceHighest: string
+  primaryContainer: string
+  shadowColor: string
+  scrim: string
 }
 
 export interface ClusterAppearanceMeta {
   id: ClusterAppearanceId
   name: string
   description: string
-  light: ClusterPalette
-  dark: ClusterPalette
 }
 
-export const CLUSTER_APPEARANCES: Record<ClusterAppearanceId, ClusterAppearanceMeta> = {
+/** Every gray and black is the app theme's own in dark mode, so all clusters
+ * look the same apart from the accent, sent bubbles and the card on Home. */
+type DarkPalette = Pick<ClusterPalette, 'sent' | 'accent' | 'accentText' | 'onAccent' | 'card'>
+
+interface ThemedAppearance extends ClusterAppearanceMeta {
+  light: ClusterPalette
+  dark: DarkPalette
+}
+
+export const CLUSTER_APPEARANCES: { default: ClusterAppearanceMeta } & Record<Exclude<ClusterAppearanceId, 'default'>, ThemedAppearance> = {
   default: {
     id: 'default',
     name: 'Default',
     description: 'The standard Sensorium look, with warm terracotta in light mode and blue in dark mode.',
-    light: { background: '', incoming: '', sent: '#B5573A', accent: '#9D3D1C', accentText: '', onAccent: '', surface: '', composerSurface: '', border: '' },
-    dark: { background: '', incoming: '', sent: '#3568C9', accent: '#3568C9', accentText: '', onAccent: '', surface: '', composerSurface: '', border: '' },
   },
   lavender: {
     id: 'lavender',
     name: 'Lavender',
     description: 'Calm, dreamy, and expressive. A soft and modern look.',
-    light: { background: '#FAF8FF', incoming: '#EDE7F7', sent: '#7656B8', accent: '#6D4CA8', accentText: '#6D4CA8', onAccent: '#ffffff', surface: '#F8F5FD', composerSurface: '#FBF9FF', border: '#B6A2D5' },
-    dark: { background: '#111014', incoming: '#252128', sent: '#7656D6', accent: '#9A86F0', accentText: '#9A86F0', onAccent: '#111014', surface: '#1C1921', composerSurface: '#17141C', border: '#574C7B' },
+    light: {
+      background: '#FBFAFE', incoming: '#EAE2FB', sent: '#7A52CC', accent: '#6A3FC0', accentText: '#6A3FC0', onAccent: '#ffffff', surface: '#FBFAFE', raised: '#ffffff', card: '#EAE2FB', composerSurface: '#ffffff', border: '#D3C5EF',
+      neutrals: { onSurface: '#241C33', onSurfaceVariant: '#5F5378', tertiary: '#5F5378', outline: '#8B7BB3', surfaceLow: '#F5F1FD', surfaceHigh: '#E3D9F7', surfaceHighest: '#DACDF3', primaryContainer: '#7A52CC', shadowColor: '#6A3FC0', scrim: 'rgba(36,16,71,0.32)' },
+    },
+    dark: { sent: '#7656D6', accent: '#9A86F0', accentText: '#9A86F0', onAccent: '#111014', card: '#1C1921' },
   },
   sage: {
     id: 'sage',
     name: 'Sage',
     description: 'Grounded and natural. A peaceful, relaxed atmosphere.',
-    light: { background: '#F7FAF7', incoming: '#E1EBE2', sent: '#4F7960', accent: '#38634A', accentText: '#38634A', onAccent: '#ffffff', surface: '#EFF4EF', composerSurface: '#F3F7F3', border: '#95B09D' },
-    dark: { background: '#101412', incoming: '#222825', sent: '#477F5E', accent: '#65A978', accentText: '#65A978', onAccent: '#101412', surface: '#191F1B', composerSurface: '#141915', border: '#42624D' },
+    light: {
+      background: '#F9FCFA', incoming: '#DCEFE1', sent: '#2B7D51', accent: '#1F6B43', accentText: '#1F6B43', onAccent: '#ffffff', surface: '#F9FCFA', raised: '#ffffff', card: '#DCEFE1', composerSurface: '#ffffff', border: '#B9D9C3',
+      neutrals: { onSurface: '#18261D', onSurfaceVariant: '#4A6153', tertiary: '#4A6153', outline: '#6C8F78', surfaceLow: '#F0F8F2', surfaceHigh: '#D2E8D8', surfaceHighest: '#C7E0CF', primaryContainer: '#2B7D51', shadowColor: '#1F6B43', scrim: 'rgba(8,41,23,0.32)' },
+    },
+    dark: { sent: '#477F5E', accent: '#65A978', accentText: '#65A978', onAccent: '#101412', card: '#191F1B' },
   },
   ocean: {
     id: 'ocean',
     name: 'Ocean',
     description: 'Fresh, balanced, and modern. A cool, friendly vibe.',
-    light: { background: '#F5FBFB', incoming: '#DDEDED', sent: '#2F767B', accent: '#216367', accentText: '#216367', onAccent: '#ffffff', surface: '#ECF5F5', composerSurface: '#F0F8F8', border: '#8BB4B6' },
-    dark: { background: '#0E1415', incoming: '#20282A', sent: '#2A7B81', accent: '#4BB3BA', accentText: '#4BB3BA', onAccent: '#0E1415', surface: '#172022', composerSurface: '#12191B', border: '#366164' },
+    light: {
+      background: '#F8FBFC', incoming: '#D5EDF3', sent: '#0F7690', accent: '#0B6279', accentText: '#0B6279', onAccent: '#ffffff', surface: '#F8FBFC', raised: '#ffffff', card: '#D5EDF3', composerSurface: '#ffffff', border: '#AFD7E1',
+      neutrals: { onSurface: '#14252A', onSurfaceVariant: '#456068', tertiary: '#456068', outline: '#628E9C', surfaceLow: '#EFF7F9', surfaceHigh: '#C9E6EE', surfaceHighest: '#BDDEE8', primaryContainer: '#0F7690', shadowColor: '#0B6279', scrim: 'rgba(4,36,46,0.32)' },
+    },
+    dark: { sent: '#2A7B81', accent: '#4BB3BA', accentText: '#4BB3BA', onAccent: '#0E1415', card: '#172022' },
   },
 }
 
@@ -125,9 +163,10 @@ export function appearanceCardOrientation(fontScale: number): 'row' | 'stacked' 
   return fontScale > 1.05 ? 'stacked' : 'row'
 }
 
-export interface ClusterBaseTokens {
+export interface ClusterBaseTokens extends ClusterNeutrals {
   background: string
   surfaceContainer: string
+  surfaceCard: string
   chatOutgoing: string
   primary: string
   onPrimary: string
@@ -141,6 +180,18 @@ export function resolveClusterPalette(
   scheme: 'light' | 'dark',
   base: ClusterBaseTokens,
 ): ClusterPalette {
+  const baseNeutrals: ClusterNeutrals = {
+    onSurface: base.onSurface,
+    onSurfaceVariant: base.onSurfaceVariant,
+    tertiary: base.tertiary,
+    outline: base.outline,
+    surfaceLow: base.surfaceLow,
+    surfaceHigh: base.surfaceHigh,
+    surfaceHighest: base.surfaceHighest,
+    primaryContainer: base.primaryContainer,
+    shadowColor: base.shadowColor,
+    scrim: base.scrim,
+  }
   if (appearance === 'default') {
     return {
       background: base.background,
@@ -150,12 +201,26 @@ export function resolveClusterPalette(
       accentText: base.primary,
       onAccent: base.onPrimary,
       surface: base.surface,
+      raised: base.surfaceRaised,
+      card: base.surfaceCard,
       // The light room is the page cream, so the message box is raised to
       // stand apart from it. The dark room is the page charcoal, so the box
       // uses the same raised role there.
       composerSurface: base.surfaceRaised,
       border: base.outlineVariant,
+      neutrals: baseNeutrals,
     }
   }
-  return scheme === 'dark' ? CLUSTER_APPEARANCES[appearance].dark : CLUSTER_APPEARANCES[appearance].light
+  const { light, dark } = CLUSTER_APPEARANCES[appearance]
+  if (scheme === 'light') return light
+  return {
+    ...dark,
+    background: base.background,
+    incoming: base.surfaceContainer,
+    surface: base.surface,
+    raised: base.surfaceRaised,
+    composerSurface: base.surfaceRaised,
+    border: base.outlineVariant,
+    neutrals: baseNeutrals,
+  }
 }

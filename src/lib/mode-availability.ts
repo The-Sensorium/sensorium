@@ -31,6 +31,21 @@ export function isAgeFilteredMode(mode: string): boolean {
 
 export const AGE_MATCH_NOTE = `A cluster forms when ${CLUSTER_SIZE} people fit each other’s age preferences.`
 
+const SLOW_FILL_MATCH = new Map<string, string>([
+  ['exact_birthdate', 'born on the same day'],
+  ['birth_year_month', 'born in the same month and year'],
+  ['birth_year', 'born in the same year'],
+])
+
+/** Birthday modes split people into many small queues, so a full set of
+ * CLUSTER_SIZE can take a long time. Shown before joining only: members choose
+ * these on purpose, so the copy sets expectations instead of steering them. */
+export function slowFillNote(mode: string): string | null {
+  const match = SLOW_FILL_MATCH.get(mode)
+  if (!match) return null
+  return `A cluster needs ${CLUSTER_SIZE} people ${match}, so this queue can take a long time to fill.`
+}
+
 export function queueCountLabel(mode: string, count: number): string {
   return isAgeFilteredMode(mode) ? `${count} waiting` : `${count} of ${CLUSTER_SIZE} in queue`
 }

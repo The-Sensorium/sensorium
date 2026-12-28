@@ -15,7 +15,7 @@ import { MemberMenuButton, MemberMenuPopover, type MemberMenuTarget } from '../.
 import { PronounBadge } from '../../../../src/components/PronounBadge'
 import { openReport } from '../../../../src/lib/report-navigation'
 import { ClusterSectionHeader } from '../../../../src/components/ClusterMenu'
-import { ClusterThemeProvider, useProvidedAppearanceId } from '../../../../src/lib/cluster-theme'
+import { ClusterThemeProvider } from '../../../../src/lib/cluster-theme'
 import { countryName } from '../../../../src/lib/countries'
 import { isValidTimeZone } from '../../../../src/lib/timezones'
 import { radii, shadowShape } from '../../../../src/lib/theme-tokens'
@@ -37,7 +37,6 @@ export default function MembersScreen() {
 
 function MembersScreenContent() {
   const t = useTheme()
-  const themed = useProvidedAppearanceId() !== 'default'
   const { clusterId = '' } = useLocalSearchParams<{ clusterId: string }>()
   useClusterBack({ pathname: '/cluster/[clusterId]/room', params: { clusterId } })
   const auth = useAuth()
@@ -117,8 +116,6 @@ function MembersScreenContent() {
               key={member.id}
               style={{
                 backgroundColor: t.surfaceRaised,
-                borderWidth: 1,
-                borderColor: themed ? t.outlineVariant : 'transparent',
                 borderRadius: radii.xl,
                 padding: 16,
                 marginBottom: 12,

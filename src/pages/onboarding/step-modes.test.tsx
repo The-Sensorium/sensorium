@@ -71,7 +71,7 @@ describe('StepModes', () => {
     renderStep()
     expect(
       screen.getByText(
-        'Birth modes match around when and where you started out. Generation groups you with people born within the same 5 years, same life stage, who you haven’t met yet. Open Mix skips the filter and groups the next 8 people in line - the fastest way to start while you wait on a tighter match.',
+        'Birth modes match around when and where you started out, so they can take a long time to fill. Generation groups you with people born within the same 5 years, same life stage, who you haven’t met yet. Open Mix skips the filter and groups the next 8 people in line - the fastest way to start while you wait on a tighter match.',
       ),
     ).toBeVisible()
   })

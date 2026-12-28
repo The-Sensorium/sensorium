@@ -180,7 +180,7 @@ Cluster chat accepts voice notes on web and mobile.
 
 - **Schema and storage (0200)**: `messages` gains `audio_url`, `audio_duration_sec`, `audio_waveform`, and `audio_mime`. Audio lives in the private `voice-notes` bucket, keyed `voice-notes/{cluster_id}/{message_id}.m4a`, and is served through signed URLs.
 - **Validation**: `send_message` accepts 1 to 120 second notes, AAC first (`audio/mp4`, `audio/m4a`, `audio/aac`, plus tolerated webm/ogg/mpeg), a path under the cluster, and a waveform of at most 64 points. Audio cannot carry a caption or be edited, and deleting a message removes the stored object.
-- **Clients**: `voice-notes.ts` owns recording drafts, upload, and the single-playback focus so two notes never play at once. Playback is a simple play/pause with elapsed/total time; peaks are stored but not rendered. Mobile keeps a forked send hook because React Native uploads an ArrayBuffer rather than a Blob.
+- **Clients**: `voice-notes.ts` owns recording drafts, upload, and the single-playback focus so two notes never play at once. On web, playback is a simple play/pause with elapsed/total time and peaks are not rendered. Mobile renders the peaks, seeks on them, and offers 1x, 1.5x, and 2x speed. Mobile keeps a forked send hook because React Native uploads an ArrayBuffer rather than a Blob.
 
 ### Blocking
 
@@ -226,7 +226,7 @@ Meetups are cluster-scoped scheduled gatherings, one active per cluster, on both
 - **Expiry and reminders (0173)**: `expire_meetups` (every 5m) cancels quorum-less ballots and completes past meetups; `pump_meetup_reminders` (every minute) sends `meetup_reminder_24h`, flips to `starting` with `meetup_reminder_15m`, and emits `meetup_starting` at start.
 - **Realtime**: `meetups` (cluster-scoped) plus the child tables publish changes; clients invalidate the meetup queries.
 - **Notifications**: invite, confirmation, and reminder types route through a dedicated `meetups` preference column (0181; existing rows inherit their `votes` value). The center deep-links meetup rows to `/cluster/:id/meetups`.
-- **Clients**: joining starts (or joins) a normal cluster `calls` row via the existing call RPCs, so no new WebRTC code exists. Web renders `MeetupsView` plus a dismissible room banner (`MeetupCard`); mobile mirrors both, with its own `realtime.ts` pin and 24-hour slot formatting. See `docs/archive/CLUSTER_MEETUP_PLAN.md` for the original design.
+- **Clients**: joining starts (or joins) a normal cluster `calls` row via the existing call RPCs, so no new WebRTC code exists. Web renders `MeetupsView` plus a dismissible room banner (`MeetupCard`); mobile mirrors both, with its own `realtime.ts` pin. The mobile propose screen sums up each time in one line (`mobile/src/lib/slot-summary.ts`, 6:00 to 20:00 local counts as working) and lists local times on tap; the mobile ballot is one screen with a card per time (`MeetupBallot`), and slot times follow the device clock format. See `docs/archive/CLUSTER_MEETUP_PLAN.md` for the original design.
 
 ### Chat read receipts
 

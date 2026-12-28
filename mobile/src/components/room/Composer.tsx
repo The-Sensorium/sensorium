@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View, type LayoutChangeEvent, type TextInputInstance } from 'react-native'
-import { ArrowBendUpLeftIcon, CheckIcon, ImageSquareIcon, MegaphoneIcon, MicrophoneIcon, PaperPlaneTiltIcon, PencilSimpleIcon, PhoneIcon, PlusIcon, XIcon } from 'phosphor-react-native'
+import { ArrowBendUpLeftIcon, CheckIcon, MicrophoneIcon, PaperPlaneTiltIcon, PlusIcon, XIcon } from 'phosphor-react-native'
+import { AttachMenu } from '../AttachMenu'
+import { PencilIcon } from '../PencilIcon'
 import { VoiceRecorder, type VoiceRecording } from './VoiceRecorder'
 import { CollapsibleChrome } from '../CollapsibleChrome'
 import { MentionSuggestions, type MentionOption } from './MentionSuggestions'
@@ -14,7 +16,7 @@ import {
 import { type Gif } from '../../features/gifs'
 import { toErrorMessage } from '../../lib/error'
 import { errorHaptic, lightHaptic } from '../../lib/haptics'
-import { radii, shadowShape } from '../../lib/theme-tokens'
+import { radii } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
 import { useClusterOnAccent, useClusterAccentText } from '../../lib/cluster-theme'
 import { GifPicker } from './GifPicker'
@@ -22,7 +24,7 @@ import { GifBadge } from '../GifBadge'
 import { AttachmentPreview } from './AttachmentPreview'
 import { canCrop, type AttachImage } from '../../lib/attach-image'
 import { requestCrop } from '../../lib/crop-session'
-import { askPhotoSource, pickAttachPhoto, pickFailedMessage, type PhotoSource } from '../../lib/pick-attach-photo'
+import { pickAttachPhoto, pickFailedMessage, type PhotoSource } from '../../lib/pick-attach-photo'
 
 export type PickedImage = AttachImage
 
@@ -30,7 +32,6 @@ export function Composer({
   members,
   selfId,
   pending,
-  raisePending,
   error,
   replyTo,
   editing,
@@ -41,9 +42,6 @@ export function Composer({
   onSendImage,
   onSendGif,
   onSendVoice,
-  onOpenSignal,
-  onStartCall,
-  callActive,
   onCancelReply,
   onCancelEdit,
   surfaceColor,
@@ -57,7 +55,6 @@ export function Composer({
   members: MentionMember[]
   selfId: string | null
   pending: boolean
-  raisePending: boolean
   error: string | null
   replyTo: { id: string; authorName: string; preview: string } | null
   editing: { id: string; content: string } | null
@@ -75,9 +72,6 @@ export function Composer({
   onSendImage(image: PickedImage, caption: string | null): Promise<void>
   onSendGif(gif: Gif): Promise<void>
   onSendVoice(recording: VoiceRecording): Promise<void>
-  onOpenSignal(): void
-  onStartCall(): void
-  callActive: boolean
   onCancelReply(): void
   onCancelEdit(): void
 }) {
@@ -95,6 +89,9 @@ export function Composer({
   const editTextRef = useRef('')
   const focusedRef = useRef(false)
   const [uploading, setUploading] = useState(false)
+  // Set together with the cleared draft. `pending` arrives a render later, and
+  // in between the empty composer would offer the microphone.
+  const [sending, setSending] = useState(false)
   const [stagedImage, setStagedImage] = useState<PickedImage | null>(null)
   // The image in flight stays on screen, dimmed, until the send settles.
   const [sendingImage, setSendingImage] = useState<PickedImage | null>(null)
@@ -113,7 +110,9 @@ export function Composer({
   if (editingIdNow !== prevEditingId) {
     setPrevEditingId(editingIdNow)
     setEditText(editing?.content ?? '')
-    if (editingIdNow) setMention(null)
+    if (editingIdNow) {
+      setMention(null)
+    }
   }
   useEffect(() => {
     if (editing && focusedEditId.current !== editing.id) {
@@ -153,9 +152,7 @@ export function Composer({
     // must not linger above the composer without its trigger visible.
     if (value.trim().length > 0) {
       onMenuOpenChange?.(false)
-      if (gifPickerOpen) {
-        onPickerOpenChange?.(false)
-      }
+      if (gifPickerOpen) onPickerOpenChange?.(false)
     }
   }
 
@@ -225,6 +222,7 @@ export function Composer({
     // request is in flight: refocusing (or an IME re-emitting its buffer)
     // in that window restores the stale text, and a second tap can resend it.
     sendingRef.current = true
+    setSending(true)
     setDraft('')
     draftRef.current = ''
     setMention(null)
@@ -248,9 +246,18 @@ export function Composer({
       onError(toErrorMessage(e, 'Could not send your message. Try again.'))
     } finally {
       sendingRef.current = false
+      setSending(false)
       setSendingImage(null)
       setUploading(false)
     }
+  }
+
+  function openRecorder() {
+    if (sendingRef.current) return
+    onMenuOpenChange?.(false)
+    onError(null)
+    setMention(null)
+    setVoiceOpen(true)
   }
 
   async function handleSendVoice(recording: VoiceRecording) {
@@ -292,6 +299,7 @@ export function Composer({
   }
 
   async function pickPhoto(source: PhotoSource) {
+    onMenuOpenChange?.(false)
     onError(null)
     try {
       const photo = await pickAttachPhoto(source)
@@ -301,22 +309,22 @@ export function Composer({
     }
   }
 
-  function handlePickImage() {
-    onMenuOpenChange?.(false)
-    onError(null)
-    askPhotoSource((source) => void pickPhoto(source))
-  }
-
-  const canSend = (draft.trim().length > 0 || stagedImage !== null) && !pending && !uploading
+  const canSend = (draft.trim().length > 0 || stagedImage !== null) && !pending && !uploading && !sending
   const canSave = editText.trim().length > 0 && !editPending
   // Mirror the comment composer: while typing, the actions button collapses
-  // so the input gets the full width. Send stays visible throughout.
+  // so the input gets the full width. The round button stays throughout.
   const isTyping = draft.trim().length > 0
+  const recorderOpen = voiceOpen && !editing
+  const hasContent = isTyping || stagedImage !== null
+  const busy = pending || uploading || sending
+  // With nothing to send, the send button's place offers a voice note.
+  const offersVoice = !editing && !hasContent && !busy
+  const actionDisabled = editing ? !canSave : !offersVoice && !canSend
 
   return (
     <View>
       {error ? (
-        <Text style={{ fontSize: 14, color: t.error, marginBottom: 8 }}>{error}</Text>
+        <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ fontSize: 14, color: t.error, marginBottom: 8 }}>{error}</Text>
       ) : null}
       {editing ? (
         <View
@@ -331,7 +339,7 @@ export function Composer({
             marginBottom: 8,
           }}
         >
-          <PencilSimpleIcon size={16} color={t.onSurfaceVariant} />
+          <PencilIcon size={16} color={t.onSurfaceVariant} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurface }}>
               Editing message
@@ -398,81 +406,31 @@ export function Composer({
           <GifPicker pending={pending} onSelect={(gif) => void handleSendGif(gif)} />
         </View>
       ) : null}
-      {editing ? null : voiceOpen ? (
-        <View
-          style={{
-            backgroundColor: t.surfaceContainer,
-            borderRadius: radii.md,
-            paddingHorizontal: 12,
-            paddingVertical: 4,
-            marginBottom: 8,
-          }}
-        >
-          <VoiceRecorder
-            sending={voiceSending}
-            onSend={handleSendVoice}
-            onCancel={() => setVoiceOpen(false)}
-            onError={onError}
-          />
-        </View>
+      {menuOpen && !editing && !recorderOpen ? (
+        <AttachMenu onPick={(source) => void pickPhoto(source)} />
       ) : null}
-      {menuOpen ? (
-        <View
-          style={{
-            alignSelf: 'flex-start',
-            backgroundColor: t.surfaceRaised,
-            // The outline and shadow set the menu apart from the room.
-            borderWidth: 1,
-            borderColor: t.outlineVariant,
-            borderRadius: radii.xl,
-            padding: 4,
-            marginBottom: 8,
-            ...shadowShape,
-            shadowColor: t.shadowColor,
-          }}
-        >
-          <MenuRow
-            label="Raise a signal"
-            disabled={raisePending}
-            onPress={() => {
-              onMenuOpenChange?.(false)
-              onOpenSignal()
-            }}
-          >
-            <MegaphoneIcon size={16} color={t.onSurfaceVariant} />
-          </MenuRow>
-          {!callActive ? (
-            <MenuRow
-              label="Start a call"
-              disabled={raisePending}
-              onPress={() => {
-                onMenuOpenChange?.(false)
-                onStartCall()
-              }}
-            >
-              <PhoneIcon size={16} color={t.onSurfaceVariant} />
-            </MenuRow>
-          ) : null}
-          <MenuRow
-            label="Record Audio"
-            onPress={() => {
-              onMenuOpenChange?.(false)
-              onError(null)
-              setVoiceOpen(true)
-            }}
-          >
-            <MicrophoneIcon size={16} color={t.onSurfaceVariant} />
-          </MenuRow>
-        </View>
-      ) : null}
-      {!voiceOpen && mentionOpen ? (
+      {!recorderOpen && mentionOpen ? (
         <MentionSuggestions
           options={mentionOptions}
           onSelectEveryone={insertEveryone}
           onSelectMember={insertMention}
         />
       ) : null}
-      {!voiceOpen ? (
+      {voiceOpen ? (
+        // An edit borrows the row. The recorder waits out of sight, paused, so
+        // editing a message never costs a recording.
+        <View style={{ display: recorderOpen ? 'flex' : 'none' }}>
+          <VoiceRecorder
+            held={!recorderOpen}
+            sending={voiceSending}
+            surfaceColor={inputSurface}
+            onSend={handleSendVoice}
+            onCancel={() => setVoiceOpen(false)}
+            onError={onError}
+          />
+        </View>
+      ) : null}
+      {recorderOpen ? null : (
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
         <View
           style={{
@@ -488,33 +446,31 @@ export function Composer({
             borderRadius: radii.md,
             paddingStart: 6,
             paddingEnd: 4,
-            paddingVertical: 4,
+            paddingVertical: 2,
           }}
         >
-          <CollapsibleChrome shown={!isTyping && !editing} width={44} height={44}>
+          <CollapsibleChrome shown={!isTyping && !editing} width={48} height={48}>
             <Pressable
-              accessibilityLabel="Room actions"
+              accessibilityLabel="Add a photo"
               accessibilityRole="button"
-              accessibilityState={{ disabled: raisePending, expanded: menuOpen }}
-              disabled={raisePending}
+              accessibilityState={{ expanded: menuOpen }}
               onPress={() => {
                 if (gifPickerOpen) closeGifPicker()
-                else onMenuOpenChange?.(!menuOpen)
+                onMenuOpenChange?.(!menuOpen)
               }}
               hitSlop={8}
               style={{
-                width: 44,
-                height: 44,
-                borderRadius: 22,
+                width: 48,
+                height: 48,
+                borderRadius: 24,
                 alignItems: 'center',
                 justifyContent: 'center',
-                opacity: raisePending ? 0.6 : 1,
               }}
             >
-      {editing ? null : menuOpen ? (
+              {menuOpen ? (
                 <XIcon size={20} color={t.onSurfaceVariant} />
               ) : (
-                <PlusIcon size={20} color={t.onSurfaceVariant} />
+                <PlusIcon size={20} color={stagedImage ? accentText : t.onSurfaceVariant} />
               )}
             </Pressable>
           </CollapsibleChrome>
@@ -547,18 +503,7 @@ export function Composer({
               color: t.onSurface,
             }}
           />
-          <CollapsibleChrome shown={!isTyping && !editing} width={44} height={44}>
-            <Pressable
-              accessibilityLabel="Attach image"
-              accessibilityRole="button"
-              onPress={() => void handlePickImage()}
-              hitSlop={8}
-              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <ImageSquareIcon size={22} color={stagedImage ? accentText : t.onSurfaceVariant} />
-            </Pressable>
-          </CollapsibleChrome>
-          <CollapsibleChrome shown={!isTyping && !editing} width={44} height={44}>
+          <CollapsibleChrome shown={!isTyping && !editing} width={48} height={48}>
             <Pressable
               accessibilityLabel="Add a GIF"
               accessibilityRole="button"
@@ -567,75 +512,47 @@ export function Composer({
                 else openGifPicker()
               }}
               hitSlop={8}
-              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+              style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
             >
               <GifBadge color={gifPickerOpen ? accentText : t.onSurfaceVariant} />
             </Pressable>
           </CollapsibleChrome>
         </View>
-        <CollapsibleChrome shown={Boolean(editing) || !gifPickerOpen} width={44} gap={8} trailing>
+        <CollapsibleChrome shown={Boolean(editing) || !gifPickerOpen} width={48} height={48} gap={8} trailing>
         <Pressable
-          accessibilityLabel={editing ? 'Save edit' : 'Send message'}
+          accessibilityLabel={editing ? 'Save edit' : offersVoice ? 'Record a voice note' : 'Send message'}
           accessibilityRole="button"
-          disabled={editing ? !canSave : !canSend}
-          accessibilityState={{ disabled: editing ? !canSave : !canSend }}
-          onPress={() => (editing ? handleSaveEdit() : void handleSend())}
+          disabled={actionDisabled}
+          accessibilityState={{ disabled: actionDisabled }}
+          onPress={() => {
+            if (editing) handleSaveEdit()
+            else if (offersVoice) openRecorder()
+            else void handleSend()
+          }}
           hitSlop={8}
           style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
+            width: 48,
+            height: 48,
+            borderRadius: 24,
             backgroundColor: t.primary,
             alignItems: 'center',
             justifyContent: 'center',
-            opacity: (editing ? !canSave : !canSend) ? 0.4 : 1,
+            opacity: actionDisabled ? 0.4 : 1,
           }}
         >
-          {pending || uploading || editPending ? (
+          {(editing ? editPending : busy) ? (
             <ActivityIndicator size="small" color={onAccent} />
           ) : editing ? (
             <CheckIcon size={20} color={onAccent} weight="bold" />
+          ) : offersVoice ? (
+            <MicrophoneIcon size={22} color={onAccent} />
           ) : (
-            <PaperPlaneTiltIcon size={20} color={onAccent} />
+            <PaperPlaneTiltIcon size={22} color={onAccent} />
           )}
         </Pressable>
         </CollapsibleChrome>
       </View>
-      ) : null}
+      )}
     </View>
-  )
-}
-
-function MenuRow({
-  label,
-  disabled,
-  onPress,
-  children,
-}: {
-  label: string
-  disabled?: boolean
-  onPress: () => void
-  children: React.ReactNode
-}) {
-  const t = useTheme()
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 8,
-        paddingHorizontal: 12,
-        paddingVertical: 14,
-        minHeight: 48,
-        borderRadius: radii.md,
-        backgroundColor: pressed ? t.surfaceContainer : 'transparent',
-        opacity: disabled ? 0.6 : 1,
-      })}
-    >
-      {children}
-      <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>{label}</Text>
-    </Pressable>
   )
 }

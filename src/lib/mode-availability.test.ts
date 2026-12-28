@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { AVAILABLE_MATCHING_MODES, HIDDEN_MODES, isModeAvailable } from './mode-availability'
 import { MATCHING_MODES } from './modes'
-import { waitingQueues } from './mode-availability'
+import { slowFillNote, waitingQueues } from './mode-availability'
 import type { Database } from './database.types'
 
 type QueueRow = Database['public']['Functions']['get_my_matching_status']['Returns'][number]
@@ -46,5 +46,20 @@ describe('waitingQueues', () => {
 
   it('handles missing data', () => {
     expect(waitingQueues(undefined)).toEqual([])
+  })
+})
+
+describe('slow fill copy', () => {
+  it('names the match each mode needs', () => {
+    expect(slowFillNote('exact_birthdate')).toBe(
+      'A cluster needs 8 people born on the same day, so this queue can take a long time to fill.',
+    )
+    expect(slowFillNote('birth_year_month')).toContain('born in the same month and year')
+    expect(slowFillNote('birth_year')).toContain('born in the same year,')
+  })
+
+  it('has no note for modes that fill quickly', () => {
+    expect(slowFillNote('generation')).toBeNull()
+    expect(slowFillNote('open_mix')).toBeNull()
   })
 })

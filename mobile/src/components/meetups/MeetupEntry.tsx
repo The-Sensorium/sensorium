@@ -6,7 +6,8 @@ import { CalendarDotsIcon, XIcon } from 'phosphor-react-native'
 import { useAuth } from '../../auth-context'
 import { useClusterMeetups, useMeetupState } from '../../features/meetups'
 import { useMyMembership } from '../../features/introductions'
-import { MEETUP_ENABLED, formatSlotCompact24, hasEnded, metThisWeek } from '../../lib/meetup'
+import { MEETUP_ENABLED, hasEnded, metThisWeek } from '../../lib/meetup'
+import { formatSlotLabel } from '../../lib/slot-summary'
 import { radii } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
 import { useClusterOnAccent } from '../../lib/cluster-theme'
@@ -132,7 +133,7 @@ export function MeetupEntry({ clusterId, callLive = false }: { clusterId: string
         ? 'Vote for a time this week.'
         : 'You voted. Waiting for others.'
       : active.starts_at
-        ? formatSlotCompact24(active.starts_at)
+        ? formatSlotLabel(active.starts_at)
         : 'A meetup is being planned.'
     : 'Meet the people behind the messages.'
   const cta = active ? (active.status === 'voting' ? (showVotePrompt ? 'Vote' : 'View') : 'View') : 'Propose a time'

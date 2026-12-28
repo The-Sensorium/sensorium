@@ -1,12 +1,13 @@
 import { Pressable, Text, View } from 'react-native'
 import { Link, type Href } from 'expo-router'
-import { ChatsIcon, UsersIcon } from 'phosphor-react-native'
+import { UsersIcon } from 'phosphor-react-native'
 import type { MyCluster } from '../features/matching'
 import { isCreatedCluster } from '../features/created-clusters'
 import { modeInfo } from '../lib/modes'
 import { radii, shadowShape } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { useClusterTheme } from '../lib/use-cluster-appearance'
+import { ChatIcon } from './ChatIcon'
 import { ClusterMuteButton } from './ClusterMuteButton'
 
 // The whole card opens the chat, so the corner holds only the mute bell: a
@@ -24,10 +25,9 @@ export function ClusterCard({
   const t = useTheme()
   const { cluster } = item
   const clusterTheme = useClusterTheme(cluster.id)
-  const themed = clusterTheme.appearanceId !== 'default'
+  const { neutrals } = clusterTheme.tokens
   const accent = clusterTheme.tokens.accent
   const accentText = clusterTheme.tokens.accentText
-  const cardBg = clusterTheme.appearanceId === 'default' ? t.surfaceCard : clusterTheme.tokens.surface
   const info = modeInfo(cluster.matching_mode)
   const Icon = info.icon
   const count = unreadCount ?? 0
@@ -37,12 +37,12 @@ export function ClusterCard({
   return (
     <View
       style={{
-        backgroundColor: cardBg,
+        backgroundColor: clusterTheme.tokens.card,
         borderRadius: radii.xl,
         padding: 16,
         marginBottom: 16,
         ...shadowShape,
-        shadowColor: t.shadowColor,
+        shadowColor: neutrals.shadowColor,
       }}
     >
       <Link href={target} asChild>
@@ -84,16 +84,14 @@ export function ClusterCard({
                 alignItems: 'center',
                 gap: 6,
                 backgroundColor: t.surfaceRaised,
-                borderWidth: 1,
-                borderColor: themed ? t.outlineVariant : 'transparent',
                 borderRadius: radii.pill,
                 paddingHorizontal: 12,
                 paddingVertical: 6,
                 alignSelf: 'flex-start',
               }}
             >
-              <UsersIcon size={20} color={t.onSurfaceVariant} />
-              <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurfaceVariant }}>
+              <UsersIcon size={20} color={neutrals.onSurfaceVariant} />
+              <Text style={{ fontSize: 12, fontWeight: '600', color: neutrals.onSurfaceVariant }}>
                 {item.memberCount} members
               </Text>
             </View>
@@ -114,7 +112,7 @@ export function ClusterCard({
               }}
             >
               {/* Neutral until there is something to read, like the mute bell. */}
-              <ChatsIcon size={22} color={count > 0 ? accent : t.onSurfaceVariant} />
+              <ChatIcon size={24} color={count > 0 ? accent : neutrals.onSurfaceVariant} />
               {count > 0 && (
                 <View
                   testID={`cluster-unread-badge-${cluster.id}`}
@@ -141,7 +139,7 @@ export function ClusterCard({
               )}
             </View>
             <Text
-              style={{ flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}
+              style={{ flex: 1, fontSize: 18, lineHeight: 24, fontWeight: '600', color: neutrals.onSurface }}
               numberOfLines={1}
               maxFontSizeMultiplier={1.4}
             >

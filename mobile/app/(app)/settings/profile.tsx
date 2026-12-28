@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentRef } from 'react'
 import { ActivityIndicator, Alert, Pressable, Text, TextInput, View } from 'react-native'
-import { ArrowLeftIcon, CheckIcon, ClockIcon, FloppyDiskIcon, ImageSquareIcon, TrashIcon, UserIcon } from 'phosphor-react-native'
+import { ArrowLeftIcon, CheckIcon, ClockIcon, FloppyDiskIcon, ImageSquareIcon, UserIcon } from 'phosphor-react-native'
+import { TrashIcon } from '../../../src/components/TrashIcon'
 import { useProfile } from '../../../src/lib/use-profile'
 import { toErrorMessage } from '../../../src/lib/error'
 import { useUpdateProfile, type ProfilePatch } from '../../../src/features/cluster'

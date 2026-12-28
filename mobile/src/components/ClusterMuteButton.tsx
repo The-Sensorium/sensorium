@@ -5,7 +5,6 @@ import { useNotificationPrefs, useUpsertNotificationPrefs } from '../features/no
 import { isClusterPushMuted, mutedUntilForDuration, type MuteDurationKey } from '../lib/cluster-mute'
 import { toErrorMessage } from '../lib/error'
 import { useClusterTheme } from '../lib/use-cluster-appearance'
-import { useTheme } from '../lib/use-theme'
 import { MuteDurationSheet } from './MuteDurationSheet'
 import { IconButton } from './ui'
 
@@ -21,7 +20,6 @@ export function ClusterMuteButton({
   clusterId: string
   clusterName: string
 }) {
-  const t = useTheme()
   const clusterTheme = useClusterTheme(clusterId)
   const prefs = useNotificationPrefs()
   const upsert = useUpsertNotificationPrefs()
@@ -71,7 +69,7 @@ export function ClusterMuteButton({
           muted ? (
             <BellSlashIcon size={22} color={clusterTheme.tokens.accent} />
           ) : (
-            <BellIcon size={22} color={t.onSurfaceVariant} />
+            <BellIcon size={22} color={clusterTheme.tokens.neutrals.onSurfaceVariant} />
           )
         }
       />

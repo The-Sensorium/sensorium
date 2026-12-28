@@ -9,20 +9,16 @@ export type ClusterThemeTokens = { [K in keyof typeof colors]: string }
 
 interface ClusterThemeValue {
   theme: ClusterThemeTokens
-  appearanceId: ClusterAppearanceId
   composerSurface: string
   onAccent: string
   accentText: string
+  quietFill: string
 }
 
 const ClusterThemeContext = createContext<ClusterThemeValue | null>(null)
 
 export function useClusterThemeOverride(): ClusterThemeTokens | null {
   return useContext(ClusterThemeContext)?.theme ?? null
-}
-
-export function useProvidedAppearanceId(): ClusterAppearanceId {
-  return useContext(ClusterThemeContext)?.appearanceId ?? 'default'
 }
 
 export function useClusterComposerSurface(): string | null {
@@ -35,6 +31,13 @@ export function useClusterOnAccent(): string | null {
 
 export function useClusterAccentText(): string | null {
   return useContext(ClusterThemeContext)?.accentText ?? null
+}
+
+/** Fill for large, low-emphasis boxes such as empty states, which would be the
+ * strongest color on a light themed page in the regular tonal fill. In dark mode
+ * it is the app's gray in every cluster theme. */
+export function useClusterQuietFill(): string | null {
+  return useContext(ClusterThemeContext)?.quietFill ?? null
 }
 
 export function useGlobalTheme(): ClusterThemeTokens {
@@ -106,32 +109,36 @@ export function ClusterThemeProvider({
   const { appearanceId } = useStoredClusterAppearance(clusterId)
 
   const palette = useMemo(
-    () =>
-      resolveClusterPalette(
-        appearanceId,
-        scheme,
-            { background: base.background, surfaceContainer: base.surfaceContainer, chatOutgoing: base.chatOutgoing, primary: base.primary, onPrimary: base.onPrimary, surface: base.surface, surfaceRaised: base.surfaceRaised, outlineVariant: base.outlineVariant },
-      ),
+    () => resolveClusterPalette(appearanceId, scheme, base),
     [appearanceId, base, scheme],
   )
 
   const theme = useMemo<ClusterThemeTokens>(
     () => ({
       ...base,
+      ...palette.neutrals,
       background: palette.background,
       surfaceContainer: palette.incoming,
       chatOutgoing: palette.sent,
       primary: palette.accent,
       surface: palette.surface,
-      surfaceRaised: appearanceId === 'default' ? base.surfaceRaised : palette.surface,
+      surfaceRaised: palette.raised,
       outlineVariant: palette.border,
     }),
-    [palette, base, appearanceId],
+    [palette, base],
   )
 
   const value = useMemo<ClusterThemeValue>(
-    () => ({ theme, appearanceId, composerSurface: palette.composerSurface, onAccent: palette.onAccent, accentText: palette.accentText }),
-    [theme, appearanceId, palette],
+    () => {
+      return {
+        theme,
+        composerSurface: palette.composerSurface,
+        onAccent: palette.onAccent,
+        accentText: palette.accentText,
+        quietFill: appearanceId !== 'default' && scheme === 'light' ? palette.neutrals.surfaceLow : palette.incoming,
+      }
+    },
+    [theme, appearanceId, palette, scheme],
   )
 
   return <ClusterThemeContext.Provider value={value}>{children}</ClusterThemeContext.Provider>
