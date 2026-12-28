@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Text } from 'react-native'
+import { compactLabelFor } from '../lib/time-left'
 import { useTheme } from '../lib/use-theme'
 
 function labelFor(deadline: string, now: number): { text: string; expired: boolean } {
@@ -16,7 +17,7 @@ function labelFor(deadline: string, now: number): { text: string; expired: boole
   return { text: `${m}m`, expired: false }
 }
 
-export function CountdownTimer({ deadline }: { deadline: string }) {
+export function CountdownTimer({ deadline, compact = false }: { deadline: string; compact?: boolean }) {
   const t = useTheme()
   const [now, setNow] = useState(() => Date.now())
 
@@ -25,7 +26,7 @@ export function CountdownTimer({ deadline }: { deadline: string }) {
     return () => clearInterval(id)
   }, [])
 
-  const { text, expired } = labelFor(deadline, now)
+  const { text, expired } = (compact ? compactLabelFor : labelFor)(deadline, now)
   return (
     <Text style={{ fontWeight: '600', color: expired ? t.error : undefined }}>{text}</Text>
   )

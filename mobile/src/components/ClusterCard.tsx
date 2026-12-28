@@ -1,12 +1,13 @@
 import { Pressable, Text, View } from 'react-native'
 import { Link, type Href } from 'expo-router'
-import { ChatsIcon, UsersIcon } from 'phosphor-react-native'
+import { UsersIcon } from 'phosphor-react-native'
 import type { MyCluster } from '../features/matching'
 import { isCreatedCluster } from '../features/created-clusters'
 import { modeInfo } from '../lib/modes'
 import { radii, shadowShape } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { useClusterTheme } from '../lib/use-cluster-appearance'
+import { ChatIcon } from './ChatIcon'
 import { ClusterMuteButton } from './ClusterMuteButton'
 
 // The whole card opens the chat, so the corner holds only the mute bell: a
@@ -114,7 +115,7 @@ export function ClusterCard({
               }}
             >
               {/* Neutral until there is something to read, like the mute bell. */}
-              <ChatsIcon size={22} color={count > 0 ? accent : t.onSurfaceVariant} />
+              <ChatIcon size={24} color={count > 0 ? accent : t.onSurfaceVariant} />
               {count > 0 && (
                 <View
                   testID={`cluster-unread-badge-${cluster.id}`}

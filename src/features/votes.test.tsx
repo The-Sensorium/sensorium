@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -407,5 +407,17 @@ describe('votes', () => {
     mockResult.value = asError('decline failed')
     const { result } = renderHook(() => useDeclineInvitation(), { wrapper })
     await expect(result.current.mutateAsync('inv-2')).rejects.toThrow('decline failed')
+  })
+
+  it('useDeclineInvitation fails at once when offline instead of waiting', async () => {
+    onlineManager.setOnline(false)
+    try {
+      mockResult.value = asError('Failed to fetch')
+      const { result } = renderHook(() => useDeclineInvitation(), { wrapper })
+      await expect(result.current.mutateAsync('inv-2')).rejects.toThrow('Failed to fetch')
+      await waitFor(() => expect(result.current.isPending).toBe(false))
+    } finally {
+      onlineManager.setOnline(true)
+    }
   })
 })

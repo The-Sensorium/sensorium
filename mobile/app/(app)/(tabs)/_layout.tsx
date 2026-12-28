@@ -1,7 +1,9 @@
-import { useMemo } from 'react'
+import { useMemo, type ComponentType } from 'react'
 import { Tabs } from 'expo-router'
-import { GearIcon, HouseIcon, NewspaperIcon, UsersIcon, type Icon } from 'phosphor-react-native'
+import { UsersIcon } from 'phosphor-react-native'
 import { BellTabIcon } from '../../../src/components/BellTabIcon'
+import { GearIcon } from '../../../src/components/GearIcon'
+import { HomeTabIcon, PostsTabIcon } from '../../../src/components/TabIcons'
 import { useUnreadCount } from '../../../src/features/notifications'
 import { useMyClusters } from '../../../src/features/matching'
 import { useNewPostsCounts } from '../../../src/features/posts-badge'
@@ -12,9 +14,13 @@ import { badgeLabel } from '../../../src/lib/tab-badge'
 // pushed detail returns to instead of whichever route sorts first.
 export const unstable_settings = { anchor: 'home' }
 
-function TabIcon({ icon: Glyph, focused, size }: { icon: Icon; focused: boolean; size: number }) {
+function TabIcon({ icon: Glyph, focused, size }: {
+  icon: ComponentType<{ size: number; color: string; filled?: boolean }>
+  focused: boolean
+  size: number
+}) {
   const t = useTheme()
-  return <Glyph size={size} color={focused ? t.primary : t.onSurfaceVariant} weight={focused ? 'fill' : 'regular'} />
+  return <Glyph size={size} color={focused ? t.primary : t.onSurfaceVariant} filled={focused} />
 }
 
 export default function AppTabs() {
@@ -55,7 +61,7 @@ export default function AppTabs() {
         name="home"
         options={{
           title: 'Home',
-          tabBarIcon: ({ focused, size }) => <TabIcon icon={HouseIcon} focused={focused} size={size} />,
+          tabBarIcon: ({ focused, size }) => <TabIcon icon={HomeTabIcon} focused={focused} size={size} />,
         }}
       />
       <Tabs.Screen
@@ -63,7 +69,7 @@ export default function AppTabs() {
         options={{
           title: 'Posts',
           tabBarBadge: postsBadge,
-          tabBarIcon: ({ focused, size }) => <TabIcon icon={NewspaperIcon} focused={focused} size={size} />,
+          tabBarIcon: ({ focused, size }) => <TabIcon icon={PostsTabIcon} focused={focused} size={size} />,
         }}
       />
       <Tabs.Screen
@@ -78,7 +84,7 @@ export default function AppTabs() {
         name="clusters"
         options={{
           title: 'Clusters',
-          tabBarIcon: ({ focused, size }) => <TabIcon icon={UsersIcon} focused={focused} size={size} />,
+          tabBarIcon: ({ focused, size }) => <UsersIcon size={size} color={focused ? t.primary : t.onSurfaceVariant} weight={focused ? 'fill' : 'regular'} />,
         }}
       />
       <Tabs.Screen

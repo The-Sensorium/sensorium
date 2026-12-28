@@ -1,7 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Link, router } from 'expo-router'
-import { ChatCenteredTextIcon, DotsThreeVerticalIcon, HeartIcon } from 'phosphor-react-native'
+import { DotsThreeVerticalIcon, HeartIcon } from 'phosphor-react-native'
+import { CommentIcon } from './CommentIcon'
 import { useAuth } from '../auth-context'
 import { PREVIEW_LINES, splitPostPreview, type PostPreview } from '../lib/post-preview'
 import { Avatar } from './Avatar'
@@ -246,7 +247,7 @@ export function PostCard({
               }}
             />
             <PostAction
-              icon={<ChatCenteredTextIcon size={22} color={t.onSurfaceVariant} weight="bold" />}
+              icon={<CommentIcon size={22} color={t.onSurfaceVariant} bold />}
               label="Comment"
               count={commentCount}
               accessibilityLabel={`${commentCount} comments`}

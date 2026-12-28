@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, Text, TextInput, View, type LayoutChangeEvent, type TextInputInstance } from 'react-native'
-import { ArrowBendUpLeftIcon, CameraIcon, CheckIcon, ImageSquareIcon, MicrophoneIcon, PaperPlaneTiltIcon, PencilSimpleIcon, PlusIcon, XIcon } from 'phosphor-react-native'
+import { ArrowBendUpLeftIcon, CheckIcon, MicrophoneIcon, PaperPlaneTiltIcon, PlusIcon, XIcon } from 'phosphor-react-native'
+import { AttachMenu } from '../AttachMenu'
+import { PencilIcon } from '../PencilIcon'
 import { VoiceRecorder, type VoiceRecording } from './VoiceRecorder'
 import { CollapsibleChrome } from '../CollapsibleChrome'
 import { MentionSuggestions, type MentionOption } from './MentionSuggestions'
@@ -14,7 +16,7 @@ import {
 import { type Gif } from '../../features/gifs'
 import { toErrorMessage } from '../../lib/error'
 import { errorHaptic, lightHaptic } from '../../lib/haptics'
-import { radii, shadowShape } from '../../lib/theme-tokens'
+import { radii } from '../../lib/theme-tokens'
 import { useTheme } from '../../lib/use-theme'
 import { useClusterOnAccent, useClusterAccentText } from '../../lib/cluster-theme'
 import { GifPicker } from './GifPicker'
@@ -337,7 +339,7 @@ export function Composer({
             marginBottom: 8,
           }}
         >
-          <PencilSimpleIcon size={16} color={t.onSurfaceVariant} />
+          <PencilIcon size={16} color={t.onSurfaceVariant} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurface }}>
               Editing message
@@ -405,27 +407,7 @@ export function Composer({
         </View>
       ) : null}
       {menuOpen && !editing && !recorderOpen ? (
-        <View
-          style={{
-            alignSelf: 'flex-start',
-            backgroundColor: t.surfaceRaised,
-            // The outline and shadow set the menu apart from the room.
-            borderWidth: 1,
-            borderColor: t.outlineVariant,
-            borderRadius: radii.xl,
-            padding: 4,
-            marginBottom: 8,
-            ...shadowShape,
-            shadowColor: t.shadowColor,
-          }}
-        >
-          <MenuRow label="Gallery" onPress={() => void pickPhoto('library')}>
-            <ImageSquareIcon size={24} color={t.onSurfaceVariant} />
-          </MenuRow>
-          <MenuRow label="Camera" onPress={() => void pickPhoto('camera')}>
-            <CameraIcon size={24} color={t.onSurfaceVariant} />
-          </MenuRow>
-        </View>
+        <AttachMenu onPick={(source) => void pickPhoto(source)} />
       ) : null}
       {!recorderOpen && mentionOpen ? (
         <MentionSuggestions
@@ -572,36 +554,5 @@ export function Composer({
       </View>
       )}
     </View>
-  )
-}
-
-function MenuRow({
-  label,
-  onPress,
-  children,
-}: {
-  label: string
-  onPress: () => void
-  children: React.ReactNode
-}) {
-  const t = useTheme()
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 12,
-        paddingHorizontal: 12,
-        paddingVertical: 12,
-        minHeight: 48,
-        borderRadius: radii.md,
-        backgroundColor: pressed ? t.surfaceContainer : 'transparent',
-      })}
-    >
-      {children}
-      <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>{label}</Text>
-    </Pressable>
   )
 }

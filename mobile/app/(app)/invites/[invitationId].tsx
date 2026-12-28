@@ -11,7 +11,7 @@ import { useResolvedScheme } from '../../../src/lib/theme-choice'
 import { STATUS_PALETTE } from '../../../src/lib/status-palette'
 import { Card, ErrorText, LoadingView, PrimaryButton, Screen } from '../../../src/components/ui'
 import { useClusterBack } from '../../../src/lib/use-cluster-back'
-import { Modal } from '../../../src/components/Modal'
+import { DeclineInvitationDialog } from '../../../src/components/InvitationCard'
 import { useCreatedInviteDetail } from '../../../src/features/created-clusters'
 import { useAcceptInvitation, useDeclineInvitation } from '../../../src/features/votes'
 
@@ -191,54 +191,14 @@ export default function InviteDetailScreen() {
         </View>
       </View>
 
-      <Modal
+      <DeclineInvitationDialog
         open={confirmingDecline}
+        clusterName={info.cluster_name}
+        error={decline.error}
+        loading={decline.isPending}
         onClose={() => setConfirmingDecline(false)}
-        title="Decline invitation?"
-      >
-        <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
-          You won’t be invited to {info.cluster_name} again. You can still be invited to other
-          clusters.
-        </Text>
-        {decline.error ? (
-          <Text
-            accessibilityRole="alert"
-            style={{ marginTop: 12, fontSize: 14, lineHeight: 20, color: t.error }}
-          >
-            {invitationErrorMessage(decline.error, 'decline')}
-          </Text>
-        ) : null}
-        <View style={{ marginTop: 20, flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Pressable
-              onPress={() => setConfirmingDecline(false)}
-              accessibilityRole="button"
-              style={{
-                borderWidth: 1,
-                borderColor: t.outlineVariant,
-                borderRadius: radii.pill,
-                paddingHorizontal: 20,
-                paddingVertical: 12,
-                minHeight: 48,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>
-                Keep invitation
-              </Text>
-            </Pressable>
-          </View>
-          <View style={{ flex: 1 }}>
-            <PrimaryButton
-              title="Decline"
-              loadingTitle="Declining…"
-              loading={decline.isPending}
-              onPress={() => void onDecline()}
-            />
-          </View>
-        </View>
-      </Modal>
+        onConfirm={() => void onDecline()}
+      />
     </Screen>
   )
 }

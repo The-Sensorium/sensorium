@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Animated, Pressable, Text, View } from 'react-native'
 import { Link, router } from 'expo-router'
 import { useQueryClient } from '@tanstack/react-query'
-import { BellRingingIcon, BellSlashIcon, CaretDownIcon, CaretRightIcon, DevicesIcon, FlagIcon, MoonIcon, PencilSimpleIcon, ProhibitIcon, ShieldCheckIcon, SignOutIcon, SlidersHorizontalIcon, SunIcon, UserGearIcon, type Icon as PhosphorIcon } from 'phosphor-react-native'
+import { BellRingingIcon, BellSlashIcon, CaretDownIcon, CaretRightIcon, DevicesIcon, FlagIcon, MoonIcon, ProhibitIcon, ShieldCheckIcon, SignOutIcon, SlidersHorizontalIcon, SunIcon, UserGearIcon, type Icon as PhosphorIcon } from 'phosphor-react-native'
+import { PencilIcon } from '../../../src/components/PencilIcon'
 import { TrashIcon } from '../../../src/components/TrashIcon'
 import { useProfile } from '../../../src/lib/use-profile'
 import { goLogin } from '../../../src/lib/auth-navigation'
@@ -64,7 +65,7 @@ export default function SettingsScreen() {
           <View
             style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.primary, alignItems: 'center', justifyContent: 'center' }}
           >
-            <PencilSimpleIcon size={18} color={t.onPrimary} />
+            <PencilIcon size={18} color={t.onPrimary} />
           </View>
         </Pressable>
 

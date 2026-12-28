@@ -240,5 +240,5 @@ The shape language is characterized by **Generous Radii**, mimicking organic for
 - The active state is indicated by a primary color shift and a subtle label change.
 
 ### Icons
-- Use thin to medium stroke weights with rounded caps. The web app uses Lucide; the mobile app uses Phosphor (`phosphor-react-native`) at the regular weight, bold where a heavier stroke is needed, and fill only for active or selected states (active tab, liked heart) and for the play and pause icons of voice notes. The trash icon is custom on mobile (`TrashIcon.tsx`): use it instead of Phosphor's.
+- Use thin to medium stroke weights with rounded caps. The web app uses Lucide; the mobile app uses Phosphor (`phosphor-react-native`) at the regular weight, bold where a heavier stroke is needed, and fill only for active or selected states (active tab, liked heart) and for the play and pause icons of voice notes. The Home tab, Posts tab, trash, pencil, gear, post comment, and cluster chat icons are custom on mobile (`TabIcons.tsx`, `TrashIcon.tsx`, `PencilIcon.tsx`, `GearIcon.tsx`, `CommentIcon.tsx`, `ChatIcon.tsx`): use them instead of Phosphor's.
 - Icons should feel illustrative and light, never heavy or blocky.
