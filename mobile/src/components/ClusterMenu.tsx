@@ -1,6 +1,6 @@
 import { useState, type ComponentType } from 'react'
 import { Modal, Pressable, Text, View } from 'react-native'
-import { router, type Href } from 'expo-router'
+import { router, usePathname, type Href } from 'expo-router'
 import { CalendarDotsIcon, HouseIcon, ListIcon, MegaphoneIcon, PaletteIcon, ScalesIcon, UsersIcon } from 'phosphor-react-native'
 import { radii, shadowShape } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
@@ -40,6 +40,7 @@ export function ClusterSectionHeader({
 export function ClusterMenu({ clusterId, active }: { clusterId: string; active: ClusterSection }) {
   const t = useTheme()
   const [open, setOpen] = useState(false)
+  const pathname = usePathname()
 
   return (
     <>
@@ -91,10 +92,12 @@ export function ClusterMenu({ clusterId, active }: { clusterId: string; active: 
                   // push: sections are stack screens now, and hopping between
                   // them should reuse an already-open section instead of
                   // stacking room -> members -> signals -> votes. Tapping the
-                  // active section just closes the menu.
+                  // active section closes the menu, or returns to the section
+                  // from one of its detail pages.
                   onPress={() => {
                     setOpen(false)
                     if (!isActive) router.navigate(s.href(clusterId))
+                    else if (pathname !== `/cluster/${clusterId}/${s.key}`) router.dismissTo(s.href(clusterId))
                   }}
                     style={{
                       flexDirection: 'row',

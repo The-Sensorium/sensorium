@@ -226,7 +226,7 @@ Meetups are cluster-scoped scheduled gatherings, one active per cluster, on both
 - **Expiry and reminders (0173)**: `expire_meetups` (every 5m) cancels quorum-less ballots and completes past meetups; `pump_meetup_reminders` (every minute) sends `meetup_reminder_24h`, flips to `starting` with `meetup_reminder_15m`, and emits `meetup_starting` at start.
 - **Realtime**: `meetups` (cluster-scoped) plus the child tables publish changes; clients invalidate the meetup queries.
 - **Notifications**: invite, confirmation, and reminder types route through a dedicated `meetups` preference column (0181; existing rows inherit their `votes` value). The center deep-links meetup rows to `/cluster/:id/meetups`.
-- **Clients**: joining starts (or joins) a normal cluster `calls` row via the existing call RPCs, so no new WebRTC code exists. Web renders `MeetupsView` plus a dismissible room banner (`MeetupCard`); mobile mirrors both, with its own `realtime.ts` pin and 24-hour slot formatting. See `docs/archive/CLUSTER_MEETUP_PLAN.md` for the original design.
+- **Clients**: joining starts (or joins) a normal cluster `calls` row via the existing call RPCs, so no new WebRTC code exists. Web renders `MeetupsView` plus a dismissible room banner (`MeetupCard`); mobile mirrors both, with its own `realtime.ts` pin. The mobile propose screen sums up each time in one line (`mobile/src/lib/slot-summary.ts`, 6:00 to 20:00 local counts as working) and lists local times on tap; the mobile ballot is one screen with a card per time (`MeetupBallot`), and slot times follow the device clock format. See `docs/archive/CLUSTER_MEETUP_PLAN.md` for the original design.
 
 ### Chat read receipts
 

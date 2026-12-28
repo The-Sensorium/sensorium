@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router'
-import { CalendarDotsIcon, CheckIcon, ClockIcon } from 'phosphor-react-native'
+import { CalendarDotsIcon, ClockIcon } from 'phosphor-react-native'
 import { useAuth } from '../../../../src/auth-context'
 import { TrashIcon } from '../../../../src/components/TrashIcon'
 import { useClusterMembers } from '../../../../src/features/matching'
@@ -24,37 +24,19 @@ import { ClusterThemeProvider, useClusterOnAccent } from '../../../../src/lib/cl
 import { mutateWithRetry } from '../../../../src/lib/mutate-retry'
 import { toErrorMessage } from '../../../../src/lib/error'
 import { errorHaptic, successHaptic } from '../../../../src/lib/haptics'
-import { radii } from '../../../../src/lib/theme-tokens'
+import { useResolvedScheme } from '../../../../src/lib/theme-choice'
+import { radii, shadowShape } from '../../../../src/lib/theme-tokens'
 import { useTheme } from '../../../../src/lib/use-theme'
-import { Card, ErrorText, LoadingView, PrimaryButton, Screen, SecondaryButton } from '../../../../src/components/ui'
+import { Card, ErrorText, LoadingView, PrimaryButton, Screen } from '../../../../src/components/ui'
 import { Avatar } from '../../../../src/components/Avatar'
-import { CreatedPendingGate } from '../../../../src/components/created/CreatedPendingGate'
+import { MeetupBallot } from '../../../../src/components/meetups/MeetupBallot'
 import { usePullToRefresh } from '../../../../src/lib/use-pull-to-refresh'
 import { getSuppressedPushCluster, setSuppressedPushCluster } from '../../../../src/lib/push-suppress'
 import { useClusterBack } from '../../../../src/lib/use-cluster-back'
-import { MEETUP_ENABLED, MEETUP_JOIN_LEAD_MS, MEETUP_QUORUM, canJoinMeetup, formatSlotCompact24, hasEnded, hasStarted, isLive, pluralize } from '../../../../src/lib/meetup'
+import { MEETUP_ENABLED, MEETUP_JOIN_LEAD_MS, MEETUP_QUORUM, canJoinMeetup, hasEnded, hasStarted, isLive, pluralize } from '../../../../src/lib/meetup'
+import { formatSlotLabel, formatSlotShortLabel, phoneZoneNote } from '../../../../src/lib/slot-summary'
 
 const ACTIVE_STATUSES = ['proposed', 'voting', 'confirmed', 'starting', 'active']
-
-/** Slot labels use a forced 24-hour clock for density. Devices that show a
- * 12-hour clock get the locale time on a second line, but 24-hour devices
- * otherwise see the same time twice. */
-function uses12HourClock(): boolean {
-  try {
-    const cycle = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hourCycle
-    if (cycle === 'h11' || cycle === 'h12') return true
-    if (cycle === 'h23' || cycle === 'h24') return false
-  } catch {
-    // Fall through to the rendered check.
-  }
-  try {
-    return /[ap]\.?m/i.test(new Date(2000, 0, 1, 13).toLocaleTimeString(undefined, { hour: 'numeric' }))
-  } catch {
-    return true
-  }
-}
-
-const SHOW_LOCALE_CLOCK = uses12HourClock()
 
 export default function MeetupsScreen() {
   const { clusterId = '' } = useLocalSearchParams<{ clusterId: string }>()
@@ -87,10 +69,11 @@ function MeetupsScreenContent() {
   const active = useMemo(() => (meetups.data ?? []).find((m) => ACTIVE_STATUSES.includes(m.status)) ?? null, [meetups.data])
   const latest = (meetups.data ?? [])[0] ?? null
 
+  if (active && !meetups.isError && !members.isPending) {
+    return <MeetupDetail key={active.id} clusterId={clusterId} meetup={active} members={members.data ?? []} pull={pull} onRetryMembers={() => void members.refetch()} />
+  }
   return (
-    <Screen refreshing={pull.refreshing} onRefresh={pull.onRefresh}>
-      <ClusterSectionHeader title="Meetups" clusterId={clusterId} section="meetups" />
-      <ErrorText message={meetups.isError ? null : pull.error} />
+    <MeetupsFrame clusterId={clusterId} pull={pull} hideError={meetups.isError}>
       {meetups.isPending || members.isPending ? (
         <LoadingView label="Loading meetups…" />
       ) : meetups.isError ? (
@@ -110,7 +93,7 @@ function MeetupsScreenContent() {
             </Text>
           </Pressable>
         </Card>
-      ) : !active ? (
+      ) : (
         <View style={{ gap: 16 }}>
           {latest?.status === 'cancelled' && latest.cancelled_reason !== 'withdrawn' ? (
             <Card>
@@ -124,9 +107,29 @@ function MeetupsScreenContent() {
           ) : null}
           <ProposeCard clusterId={clusterId} />
         </View>
-      ) : (
-        <MeetupDetail key={active.id} clusterId={clusterId} meetup={active} members={(members.data ?? [])} onRetryMembers={() => void members.refetch()} />
       )}
+    </MeetupsFrame>
+  )
+}
+
+function MeetupsFrame({
+  clusterId,
+  pull,
+  hideError,
+  footer,
+  children,
+}: {
+  clusterId: string
+  pull: ReturnType<typeof usePullToRefresh>
+  hideError?: boolean
+  footer?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <Screen avoiding footer={footer} refreshing={pull.refreshing} onRefresh={pull.onRefresh}>
+      <ClusterSectionHeader title="Meetups" clusterId={clusterId} section="meetups" />
+      <ErrorText message={hideError ? null : pull.error} />
+      {children}
     </Screen>
   )
 }
@@ -163,38 +166,51 @@ function MeetupDetail({
   clusterId,
   meetup,
   members,
+  pull,
   onRetryMembers,
 }: {
   clusterId: string
   meetup: Meetup
-  members: Array<{ id: string; display_name: string | null; avatar_url: string | null; avatar_thumb_url?: string | null }>
+  members: Array<{ id: string; display_name: string | null; avatar_url: string | null; avatar_thumb_url?: string | null; timezone?: string | null }>
+  pull: ReturnType<typeof usePullToRefresh>
   onRetryMembers: () => void
 }) {
   const t = useTheme()
-  const onAccent = useClusterOnAccent() ?? t.onPrimary
   const auth = useAuth()
   const userId = auth.state === 'signedIn' ? auth.userId : null
   const state = useMeetupState(meetup.id)
   const vote = useVoteMeetupSlot(clusterId, meetup.id)
-  const cancel = useCancelMeetup(clusterId, meetup.id)
   const checkIn = useCheckInMeetup(clusterId, meetup.id)
   const rsvp = useRsvpMeetup(clusterId, meetup.id)
   const activeCall = useActiveCall(clusterId)
 
-  const [selected, setSelected] = useState<string | null>(null)
+  const [picked, setPicked] = useState<string | null>(null)
+  const [voting, setVoting] = useState(false)
+  const [voteError, setVoteError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [editing, setEditing] = useState(false)
   const [declineOpen, setDeclineOpen] = useState(false)
   const [joinOpen, setJoinOpen] = useState(false)
   const [joining, setJoining] = useState(false)
+  const [, setJoinOpened] = useState(false)
+  // Join appears on the page when it opens, without needing a refresh.
+  const startsAt = state.data?.meetup.starts_at ?? null
   useEffect(() => {
-    setSelected(null)
-  }, [meetup.id])
+    const wait = startsAt ? new Date(startsAt).getTime() - MEETUP_JOIN_LEAD_MS - Date.now() : 0
+    if (!(wait > 0)) return
+    const id = setTimeout(() => setJoinOpened(true), wait)
+    return () => clearTimeout(id)
+  }, [startsAt])
 
-  if (state.isPending) return <LoadingView label="Loading meetup…" />
+  if (state.isPending) {
+    return (
+      <MeetupsFrame clusterId={clusterId} pull={pull}>
+        <LoadingView label="Loading meetup…" />
+      </MeetupsFrame>
+    )
+  }
   if (state.isError || !state.data) {
     return (
-      <View style={{ gap: 4 }}>
+      <MeetupsFrame clusterId={clusterId} pull={pull}>
         <ErrorText message="Could not load this meetup." />
         <Pressable
           accessibilityRole="button"
@@ -210,39 +226,38 @@ function MeetupDetail({
             Try again
           </Text>
         </Pressable>
-      </View>
+      </MeetupsFrame>
     )
   }
   const detail = state.data
   const row = detail.meetup
-  const mySlot = selected ?? detail.my_slot_id
-  const joinable = row.starts_at ? canJoinMeetup(row.starts_at) : false
   const endsValid = row.ends_at ? !Number.isNaN(new Date(row.ends_at).getTime()) : false
   const live = isLive(row.starts_at, row.ends_at) || (hasStarted(row.starts_at) && !endsValid && canJoinMeetup(row.starts_at))
   // A call that outlasts the schedule stays rejoinable.
   const callLive = Boolean(activeCall.data?.id)
+  const joinable = canJoinMeetup(row.starts_at) || (callLive && hasStarted(row.starts_at))
   const isCreator = userId !== null && row.created_by === userId
   const hasVoted = detail.my_slot_id !== null
-  const showBallot = !hasVoted || editing
-  const quorum = detail.quorum ?? MEETUP_QUORUM
+  const myZone = members.find((m) => m.id === userId)?.timezone
+  const pickedSlot = detail.slots.find((s) => s.id === picked && s.id !== detail.my_slot_id) ?? null
 
-  async function handleVote() {
-    if (!mySlot) return
+  async function handleVote(slotId: string) {
     setError(null)
+    setVoteError(null)
+    setVoting(true)
     try {
-      await mutateWithRetry(() => vote.mutateAsync(mySlot))
+      await mutateWithRetry(() => vote.mutateAsync(slotId))
       successHaptic()
-      setSelected(null)
-      setEditing(false)
+      // Hold the pick until the new counts are in, so the card never flashes
+      // back to the previous vote.
+      await state.refetch()
+      setPicked(null)
     } catch (err) {
       errorHaptic()
-      setError(toErrorMessage(err, 'Could not submit your vote'))
+      setVoteError(toErrorMessage(err, 'Could not submit your vote'))
+    } finally {
+      setVoting(false)
     }
-  }
-
-  function startEditing() {
-    setSelected(detail.my_slot_id)
-    setEditing(true)
   }
 
   // The call screen asks for devices and then starts or joins the cluster's
@@ -264,7 +279,7 @@ function MeetupDetail({
 
   if (row.status === 'completed') {
     return (
-      <View style={{ gap: 16 }}>
+      <MeetupsFrame clusterId={clusterId} pull={pull}>
         <Card>
           {detail.checked_in_count > 0 ? (
             <>
@@ -280,7 +295,7 @@ function MeetupDetail({
             <PrimaryButton title="Propose a time for next week" onPress={() => router.push({ pathname: '/cluster/[clusterId]/meetups/new', params: { clusterId } })} />
           </View>
         </Card>
-      </View>
+      </MeetupsFrame>
     )
   }
 
@@ -295,7 +310,7 @@ function MeetupDetail({
     // flashes as ended.
     if (hasEnded(row.ends_at) && !callLive && !activeCall.isPending) {
       return (
-        <View style={{ gap: 16 }}>
+        <MeetupsFrame clusterId={clusterId} pull={pull}>
           <Card>
             <View style={{ alignItems: 'center' }}>
               <CalendarDotsIcon size={30} color={t.primary} />
@@ -314,7 +329,7 @@ function MeetupDetail({
               <Text style={{ marginTop: 10, fontSize: 18, lineHeight: 26, fontWeight: '600', color: t.onSurface, textAlign: 'center' }}>This meetup has ended</Text>
             )}
           </Card>
-        </View>
+        </MeetupsFrame>
       )
     }
     const joiningCount =
@@ -364,15 +379,16 @@ function MeetupDetail({
     }
 
     return (
-      <View style={{ gap: 16 }}>
+      <MeetupsFrame clusterId={clusterId} pull={pull}>
         <Card>
           <View style={{ alignItems: 'center' }}>
             <CalendarDotsIcon size={30} color={t.primary} />
           </View>
           <Text style={{ marginTop: 10, fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface, textAlign: 'center' }}>Your cluster meetup is set</Text>
           <Text style={{ marginTop: 6, fontSize: 22, lineHeight: 30, fontWeight: '700', color: t.onSurface, textAlign: 'center' }}>
-            {row.starts_at ? formatSlotCompact24(row.starts_at) : ''}
+            {row.starts_at ? formatSlotLabel(row.starts_at) : ''}
           </Text>
+          <ZoneNote note={row.starts_at ? phoneZoneNote([row.starts_at], myZone) : null} center />
           {shownJoining.length > 0 ? (
             <View
               style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' }}
@@ -442,20 +458,25 @@ function MeetupDetail({
               </Text>
             </View>
           ) : null}
-          {row.starts_at ? (
-            <Text style={{ marginTop: 6, fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant, textAlign: 'center' }}>
-              Times are shown in your local time.
+          <ErrorText message={error} />
+          {iAmIn && joinable ? (
+            <View style={{ marginTop: 10 }}>
+              <PrimaryButton title="Join Meetup" loading={joining} onPress={() => void handleJoin()} />
+            </View>
+          ) : null}
+          {iAmIn && !hasStarted(row.starts_at) && !joinable ? (
+            <Text style={{ marginTop: 4, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant, textAlign: 'center' }}>
+              Join opens {MEETUP_JOIN_LEAD_MS / 60000} minutes before. We’ll remind you.
             </Text>
           ) : null}
-          <ErrorText message={error} />
           {!iAmIn ? (
             hasVoted ? (
               <View style={{ marginTop: 10 }}>
                 <PrimaryButton title="Count me in" loading={rsvp.isPending} onPress={() => setJoinOpen(true)} />
               </View>
             ) : (
-              <View style={{ marginTop: 10, gap: 8, backgroundColor: t.surfaceContainer, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.lg, padding: 10 }}>
-                <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurface, textAlign: 'center' }}>
+              <View style={{ marginTop: 10, gap: 8 }}>
+                <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant, textAlign: 'center' }}>
                   {"Didn't vote? You can still join us."}
                 </Text>
                 <PrimaryButton title="Count me in" loading={rsvp.isPending} onPress={() => setJoinOpen(true)} />
@@ -496,208 +517,97 @@ function MeetupDetail({
             loading={rsvp.isPending}
             onConfirm={() => void handleConfirmJoinRsvp()}
           />
-          {iAmIn ? (
-            <View style={{ marginTop: 10 }}>
-              <PrimaryButton title="Join Meetup" loading={joining} disabled={!joinable} onPress={() => void handleJoin()} />
-            </View>
-          ) : null}
-          {!joinable && iAmIn ? (
-            <View>
-              <Text style={{ marginTop: 6, fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant, textAlign: 'center' }}>
-                Join opens {MEETUP_JOIN_LEAD_MS / 60000} minutes before it starts.
-              </Text>
-              <Text style={{ marginTop: 2, fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant, textAlign: 'center' }}>
-                We’ll remind you.
-              </Text>
-            </View>
-          ) : null}
         </Card>
-      </View>
+      </MeetupsFrame>
     )
   }
 
   return (
-    <View style={{ gap: 16 }}>
-      <Card>
-        <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
-          <Text style={{ flexShrink: 1, fontSize: 18, lineHeight: 26, fontWeight: '600', color: t.onSurface }}>
-            {showBallot ? 'Pick a time' : 'Finding a time'}
-          </Text>
-          {row.voting_closes_at ? (
-            <View
-              style={{
-                marginLeft: 'auto',
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: 4,
-                backgroundColor: t.surfaceContainer,
-                borderRadius: radii.pill,
-                paddingHorizontal: 10,
-                paddingVertical: 4,
-              }}
-            >
-              <ClockIcon size={14} color={t.onSurfaceVariant} />
-              <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurfaceVariant }}>
-                <CountdownTimer deadline={row.voting_closes_at} /> left
-              </Text>
-            </View>
-          ) : null}
-        </View>
-        <ErrorText message={error} />
-        {showBallot ? (
-          <>
-            <View style={{ marginTop: 12, gap: 8 }}>
-              {detail.slots.map((s) => {
-                const activeSlot = mySlot === s.id
-                return (
-                  <Pressable
-                    key={s.id}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: activeSlot }}
-                    onPress={() => setSelected(s.id)}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 12,
-                      borderWidth: 1,
-                      borderColor: activeSlot ? t.primary : t.outlineVariant,
-                      // 20% primaryContainer tint, mirroring web bg-primary-container/20.
-                      // A solid fill turns the whole card terracotta in light mode.
-                      backgroundColor: activeSlot ? `${t.primaryContainer}33` : 'transparent',
-                      borderRadius: radii.md,
-                      paddingHorizontal: 14,
-                      paddingVertical: 12,
-                      minHeight: 48,
-                    }}
-                  >
-                    <View
-                      style={{
-                        width: 20,
-                        height: 20,
-                        borderRadius: 10,
-                        borderWidth: 1,
-                        borderColor: activeSlot ? t.primary : t.outlineVariant,
-                        backgroundColor: activeSlot ? t.primary : 'transparent',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                      }}
-                    >
-                      {activeSlot ? (
-                        editing ? (
-                          <CheckIcon size={12} color={onAccent} weight="bold" />
-                        ) : (
-                          <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: onAccent }} />
-                        )
-                      ) : null}
-                    </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }}>{formatSlotCompact24(s.starts_at)}</Text>
-                      {!editing && SHOW_LOCALE_CLOCK ? (
-                        <Text style={{ fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant }}>
-                          Your time: {new Date(s.starts_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}
-                        </Text>
-                      ) : null}
-                      <Text style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: t.onSurfaceVariant }}>
-                        {s.vote_count} {s.vote_count === 1 ? 'vote' : 'votes'}
-                      </Text>
-                    </View>
-                  </Pressable>
-                )
-              })}
-            </View>
-            <Text style={{ marginTop: 8, fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant }}>
-              Times are shown in your local time.
+    <MeetupsFrame
+      clusterId={clusterId}
+      pull={pull}
+      footer={
+        pickedSlot ? (
+          <View>
+            <ErrorText message={voteError} />
+            <PrimaryButton
+              title={`${detail.my_slot_id ? 'Change vote to' : 'Vote for'} ${formatSlotShortLabel(pickedSlot.starts_at)}`}
+              loading={voting}
+              onPress={() => void handleVote(pickedSlot.id)}
+            />
+          </View>
+        ) : undefined
+      }
+    >
+      <View style={{ marginBottom: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+        <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>Pick a time</Text>
+        {row.voting_closes_at ? (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+            <ClockIcon size={14} color={t.onSurfaceVariant} />
+            <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
+              <CountdownTimer deadline={row.voting_closes_at} /> left
             </Text>
-            <View style={{ marginTop: 12 }}>
-              <PrimaryButton
-                title={editing ? 'Update my vote' : hasVoted ? 'Submit change' : 'Submit vote'}
-                loading={vote.isPending}
-                disabled={!mySlot}
-                onPress={() => void handleVote()}
-              />
-            </View>
-            {hasVoted ? (
-              <View style={{ marginTop: 8 }}>
-                <SecondaryButton
-                  title="Keep my current vote"
-                  onPress={() => {
-                    setEditing(false)
-                    setSelected(null)
-                  }}
-                />
-              </View>
-            ) : null}
-          </>
-        ) : (
-          <>
-            <View style={{ marginTop: 12, gap: 8 }}>
-              {detail.slots.map((s) => {
-                const isMine = s.id === detail.my_slot_id
-                const votesNeeded = Math.max(0, quorum - s.vote_count)
-                return (
-                  <View
-                    key={s.id}
-                    style={{
-                      borderWidth: 1,
-                      borderColor: isMine ? t.primary : t.outlineVariant,
-                      backgroundColor: isMine ? `${t.primaryContainer}33` : 'transparent',
-                      borderRadius: radii.md,
-                      paddingHorizontal: 14,
-                      paddingVertical: 12,
-                    }}
-                  >
-                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                        <View style={{ flex: 1 }}>
-                          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                            <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface, flexShrink: 1 }} numberOfLines={1}>
-                              {formatSlotCompact24(s.starts_at)}
-                            </Text>
-                            {isMine ? (
-                              <View style={{ flexShrink: 0, backgroundColor: t.primary, borderRadius: radii.pill, paddingHorizontal: 8, paddingVertical: 2 }}>
-                                <Text numberOfLines={1} style={{ fontSize: 12, lineHeight: 16, fontWeight: '600', color: onAccent }}>
-                                  Your pick
-                                </Text>
-                              </View>
-                            ) : null}
-                          </View>
-                          <Text style={{ fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant }}>
-                            {s.vote_count} {s.vote_count === 1 ? 'vote' : 'votes'}
-                            {isMine && votesNeeded > 0 ? ` · ${votesNeeded} more to confirm` : ''}
-                          </Text>
-                        </View>
-                      </View>
-                    </View>
-                  )
-                })}
-              </View>
-            <View style={{ marginTop: 12 }}>
-              <PrimaryButton title="Change my vote" onPress={startEditing} />
-            </View>
-          </>
-        )}
-        {isCreator && !editing && <CancelRow clusterId={clusterId} meetupId={row.id} onError={setError} />}
-      </Card>
-    </View>
+          </View>
+        ) : null}
+      </View>
+      <ZoneNote note={phoneZoneNote(detail.slots.map((s) => s.starts_at), myZone)} />
+      <ErrorText message={error} />
+      <MeetupBallot
+        state={{ ...detail, quorum: detail.quorum ?? MEETUP_QUORUM }}
+        members={members}
+        selfId={userId}
+        picked={pickedSlot?.id ?? null}
+        disabled={voting}
+        onPick={(slotId) => {
+          setVoteError(null)
+          setPicked(slotId)
+        }}
+      />
+      {isCreator && !pickedSlot ? <CancelRow clusterId={clusterId} meetupId={row.id} onError={setError} /> : null}
+    </MeetupsFrame>
+  )
+}
+
+function ZoneNote({ note, center = false }: { note: string | null; center?: boolean }) {
+  const t = useTheme()
+  if (!note) return null
+  return (
+    <Text style={{ marginBottom: center ? 0 : 12, fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant, textAlign: center ? 'center' : 'left' }}>
+      {note}
+    </Text>
   )
 }
 
 function CancelRow({ clusterId, meetupId, onError }: { clusterId: string; meetupId: string; onError: (m: string | null) => void }) {
   const t = useTheme()
+  const scheme = useResolvedScheme()
   const cancel = useCancelMeetup(clusterId, meetupId)
   const [confirming, setConfirming] = useState(false)
   if (!confirming) {
     return (
       <View style={{ marginTop: 16 }}>
-        <View style={{ height: 1, backgroundColor: t.outlineVariant, opacity: 0.4 }} />
         <Pressable
           onPress={() => setConfirming(true)}
           accessibilityRole="button"
           accessibilityLabel="Withdraw proposal"
-          hitSlop={8}
-          style={{ marginTop: 4, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}
+          style={({ pressed }) => ({
+            minHeight: 48,
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 8,
+            // The light tonal fills look muddy on the cream page.
+            backgroundColor: scheme === 'light' ? t.surfaceRaised : t.surfaceHighest,
+            borderRadius: radii.pill,
+            paddingHorizontal: 20,
+            paddingVertical: 12,
+            opacity: pressed ? 0.6 : 1,
+            ...shadowShape,
+            shadowColor: t.shadowColor,
+          })}
         >
-          <TrashIcon size={16} color={t.onSurfaceVariant} />
-          <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurfaceVariant }}>
+          <TrashIcon size={20} color={t.onSurface} />
+          <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>
             Withdraw proposal
           </Text>
         </Pressable>

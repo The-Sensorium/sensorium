@@ -22,6 +22,22 @@ import {
   resolveClusterPalette,
   setClusterAppearance,
 } from './cluster-appearance'
+import { colors, darkColors } from './theme-tokens'
+
+const THEMED = ['lavender', 'sage', 'ocean'] as const
+
+function luminance(hex: string): number {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  }) as [number, number, number]
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b
+}
+
+function contrast(a: string, b: string): number {
+  const [light, dark] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number]
+  return (light + 0.05) / (dark + 0.05)
+}
 
 beforeEach(() => {
   store.clear()
@@ -48,80 +64,81 @@ describe('cluster-appearance', () => {
     expect(clusterAppearanceKey('user-1', 'cluster-a')).not.toBe(clusterAppearanceKey('user-2', 'cluster-a'))
   })
 
-  it('resolves Default from the base tokens, with a white message box in light', () => {
-    const base = { background: '#fff8f6', surfaceContainer: '#faebe6', chatOutgoing: '#B5573A', primary: '#9d3d1c', onPrimary: '#ffffff', surface: '#fff8f6', surfaceRaised: '#ffffff', outlineVariant: '#ddc0b8' }
-    expect(resolveClusterPalette('default', 'light', base)).toEqual({
-      background: '#fff8f6',
-      incoming: '#faebe6',
-      sent: '#B5573A',
-      accent: '#9d3d1c',
-      accentText: '#9d3d1c',
-      onAccent: '#ffffff',
-      surface: '#fff8f6',
-      composerSurface: '#ffffff',
-      border: '#ddc0b8',
-    })
+  it('resolves Default from the app theme in both schemes', () => {
+    for (const [scheme, base] of [['light', colors], ['dark', darkColors]] as const) {
+      expect(resolveClusterPalette('default', scheme, base)).toMatchObject({
+        background: base.background,
+        incoming: base.surfaceContainer,
+        sent: base.chatOutgoing,
+        accent: base.primary,
+        accentText: base.primary,
+        onAccent: base.onPrimary,
+        surface: base.surface,
+        raised: base.surfaceRaised,
+        card: base.surfaceCard,
+        composerSurface: base.surfaceRaised,
+        border: base.outlineVariant,
+        neutrals: { onSurface: base.onSurface, onSurfaceVariant: base.onSurfaceVariant, shadowColor: base.shadowColor },
+      })
+    }
   })
 
-  it('resolves Default dark from the base tokens, with a raised message box', () => {
-    const base = { background: '#181818', surfaceContainer: '#222222', chatOutgoing: '#3568C9', primary: '#3568C9', onPrimary: '#ffffff', surface: '#181818', surfaceRaised: '#111111', outlineVariant: '#404040' }
-    expect(resolveClusterPalette('default', 'dark', base)).toEqual({
-      background: '#181818',
-      incoming: '#222222',
-      sent: '#3568C9',
-      accent: '#3568C9',
-      accentText: '#3568C9',
-      onAccent: '#ffffff',
-      surface: '#181818',
-      composerSurface: '#111111',
-      border: '#404040',
-    })
+  it('changes only the accent, sent bubbles and Home card in dark mode', () => {
+    const app = resolveClusterPalette('default', 'dark', darkColors)
+    for (const id of THEMED) {
+      const { sent, accent, accentText, onAccent, card } = resolveClusterPalette(id, 'dark', darkColors)
+      expect(resolveClusterPalette(id, 'dark', darkColors), id).toEqual({ ...app, sent, accent, accentText, onAccent, card })
+      expect(accent, id).not.toBe(app.accent)
+    }
   })
 
-  it('resolves the current-mode palette for non-default themes', () => {
-    const base = { background: '#fff8f6', surfaceContainer: '#faebe6', chatOutgoing: '#B5573A', primary: '#9d3d1c', onPrimary: '#ffffff', surface: '#fff8f6', surfaceRaised: '#ffffff', outlineVariant: '#ddc0b8' }
-    expect(resolveClusterPalette('lavender', 'light', base)).toEqual({
-      background: '#FAF8FF',
-      incoming: '#EDE7F7',
-      sent: '#7656B8',
-      accent: '#6D4CA8',
-      accentText: '#6D4CA8',
-      onAccent: '#ffffff',
-      surface: '#F8F5FD',
-      composerSurface: '#FBF9FF',
-      border: '#B6A2D5',
-    })
-    expect(resolveClusterPalette('lavender', 'dark', base)).toEqual({
-      background: '#111014',
-      incoming: '#252128',
-      sent: '#7656D6',
-      accent: '#9A86F0',
-      accentText: '#9A86F0',
-      onAccent: '#111014',
-      surface: '#1C1921',
-      composerSurface: '#17141C',
-      border: '#574C7B',
-    })
-    expect(resolveClusterPalette('ocean', 'dark', base)).toMatchObject({ border: '#366164' })
-    expect(resolveClusterPalette('sage', 'dark', base)).toMatchObject({ border: '#42624D' })
-    expect(resolveClusterPalette('ocean', 'light', base)).toMatchObject({ sent: '#2F767B', accent: '#216367', onAccent: '#ffffff' })
-    expect(resolveClusterPalette('ocean', 'dark', base)).toMatchObject({ sent: '#2A7B81', onAccent: '#0E1415' })
+  it('keeps dark theme fills visible and readable', () => {
+    for (const id of THEMED) {
+      const p = resolveClusterPalette(id, 'dark', darkColors)
+      const { surfaceLow, surfaceHigh } = p.neutrals
+      expect(contrast(surfaceLow, p.raised), `${id} row`).toBeGreaterThan(1.1)
+      for (const fill of [p.background, p.raised, p.incoming, p.card, surfaceLow, surfaceHigh]) {
+        for (const text of [p.neutrals.onSurface, p.neutrals.onSurfaceVariant, p.accentText]) {
+          expect(contrast(text, fill), `${id} ${text} on ${fill}`).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    }
   })
 
-  it('derives member strip and composer surfaces per theme in light mode', () => {
-    const base = { background: '#fff8f6', surfaceContainer: '#faebe6', chatOutgoing: '#B5573A', primary: '#9d3d1c', onPrimary: '#ffffff', surface: '#fff8f6', surfaceRaised: '#ffffff', outlineVariant: '#ddc0b8' }
-    expect(resolveClusterPalette('sage', 'light', base)).toMatchObject({
-      background: '#F7FAF7',
-      surface: '#EFF4EF',
-      composerSurface: '#F3F7F3',
-      border: '#95B09D',
-    })
-    expect(resolveClusterPalette('ocean', 'light', base)).toMatchObject({
-      background: '#F5FBFB',
-      surface: '#ECF5F5',
-      composerSurface: '#F0F8F8',
-      border: '#8BB4B6',
-    })
+  it('leaves none of the warm app colors in a light theme', () => {
+    const warm = resolveClusterPalette('default', 'light', colors).neutrals
+    for (const id of THEMED) {
+      const { neutrals } = resolveClusterPalette(id, 'light', colors)
+      for (const key of Object.keys(warm) as (keyof typeof warm)[]) {
+        expect(neutrals[key], `${id} ${key}`).not.toBe(warm[key])
+      }
+    }
+  })
+
+  it('raises white cards off the page in light themes', () => {
+    for (const id of THEMED) {
+      const palette = resolveClusterPalette(id, 'light', colors)
+      expect(palette.raised).toBe('#ffffff')
+      expect(palette.composerSurface).toBe('#ffffff')
+      expect(palette.background).not.toBe('#ffffff')
+      expect(palette.card).not.toBe(palette.raised)
+    }
+  })
+
+  it('keeps light theme text and input borders readable', () => {
+    for (const id of THEMED) {
+      const p = resolveClusterPalette(id, 'light', colors)
+      const surfaces = [p.background, p.incoming, p.raised, p.neutrals.surfaceLow, p.neutrals.surfaceHigh, p.neutrals.surfaceHighest]
+      for (const surface of surfaces) {
+        for (const text of [p.neutrals.onSurface, p.neutrals.onSurfaceVariant, p.accentText]) {
+          expect(contrast(text, surface), `${id} ${text} on ${surface}`).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+      expect(contrast('#ffffff', p.sent)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(p.onAccent, p.accent)).toBeGreaterThanOrEqual(4.5)
+      expect(contrast(p.neutrals.outline, p.background)).toBeGreaterThanOrEqual(3)
+      expect(contrast(p.neutrals.outline, p.raised)).toBeGreaterThanOrEqual(3)
+    }
   })
 
   it('persists per user and cluster and falls back to Default', async () => {

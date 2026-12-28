@@ -23,10 +23,6 @@ export function useClusterTheme(clusterId: string | null | undefined): {
   const t = useGlobalTheme()
   const scheme = useResolvedScheme()
   const { appearanceId, isLoading, refresh } = useStoredClusterAppearance(clusterId)
-  const tokens = resolveClusterPalette(
-    appearanceId,
-    scheme,
-    { background: t.background, surfaceContainer: t.surfaceContainer, chatOutgoing: t.chatOutgoing, primary: t.primary, onPrimary: t.onPrimary, surface: t.surface, surfaceRaised: t.surfaceRaised, outlineVariant: t.outlineVariant },
-  )
+  const tokens = resolveClusterPalette(appearanceId, scheme, t)
   return { appearanceId, tokens, isLoading, refresh }
 }

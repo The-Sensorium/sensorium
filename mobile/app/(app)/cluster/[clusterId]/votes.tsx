@@ -21,10 +21,11 @@ import { Modal } from '../../../../src/components/Modal'
 import { Avatar } from '../../../../src/components/Avatar'
 import { CountdownTimer } from '../../../../src/components/CountdownTimer'
 import { ClusterSectionHeader } from '../../../../src/components/ClusterMenu'
-import { ClusterThemeProvider, useClusterOnAccent, useProvidedAppearanceId } from '../../../../src/lib/cluster-theme'
+import { ClusterThemeProvider, useClusterOnAccent, useClusterQuietFill } from '../../../../src/lib/cluster-theme'
 import { mutateWithRetry } from '../../../../src/lib/mutate-retry'
 import { toErrorMessage } from '../../../../src/lib/error'
 import { radii, shadowShape, withAlpha } from '../../../../src/lib/theme-tokens'
+import { useResolvedScheme } from '../../../../src/lib/theme-choice'
 import { useTheme } from '../../../../src/lib/use-theme'
 import { pastVoteSummary } from '../../../../src/lib/vote-summary'
 import { Card, ErrorText, LoadingView, PrimaryButton, Screen } from '../../../../src/components/ui'
@@ -51,7 +52,8 @@ export default function VotesScreen() {
 
 function VotesScreenContent() {
   const t = useTheme()
-  const themed = useProvidedAppearanceId() !== 'default'
+  const light = useResolvedScheme() === 'light'
+  const quietFill = useClusterQuietFill() ?? t.surfaceContainer
   const { clusterId = '' } = useLocalSearchParams<{ clusterId: string }>()
   useClusterBack({ pathname: '/cluster/[clusterId]/room', params: { clusterId } })
   const auth = useAuth()
@@ -194,8 +196,7 @@ function VotesScreenContent() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 12,
-                borderWidth: 1,
-                borderColor: t.outlineVariant,
+                backgroundColor: light ? t.surfaceContainer : t.surfaceLow,
                 borderRadius: radii.md,
                 paddingHorizontal: 12,
                 paddingVertical: 12,
@@ -204,7 +205,7 @@ function VotesScreenContent() {
               })}
             >
               <View
-                style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: withAlpha(t.errorContainer, 0.4), alignItems: 'center', justifyContent: 'center' }}
+                style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: light ? t.surfaceRaised : withAlpha(t.errorContainer, 0.4), alignItems: 'center', justifyContent: 'center' }}
               >
                 <UsersIcon size={18} color={t.error} />
               </View>
@@ -227,8 +228,7 @@ function VotesScreenContent() {
                 flexDirection: 'row',
                 alignItems: 'center',
                 gap: 12,
-                borderWidth: 1,
-                borderColor: t.outlineVariant,
+                backgroundColor: light ? t.surfaceContainer : t.surfaceLow,
                 borderRadius: radii.md,
                 paddingHorizontal: 12,
                 paddingVertical: 12,
@@ -237,7 +237,7 @@ function VotesScreenContent() {
               })}
             >
               <View
-                style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: t.surfaceContainer, alignItems: 'center', justifyContent: 'center' }}
+                style={{ width: 40, height: 40, borderRadius: 12, backgroundColor: light ? t.surfaceRaised : t.surfaceHigh, alignItems: 'center', justifyContent: 'center' }}
               >
                 <TagIcon size={18} color={t.primary} />
               </View>
@@ -291,7 +291,7 @@ function VotesScreenContent() {
           <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface, marginTop: 20, marginBottom: 12 }}>
             Past votes
           </Text>
-          <View style={{ backgroundColor: themed ? t.surfaceContainer : t.surfaceCard, borderRadius: radii.xl, padding: 16, marginBottom: 16 }}>
+          <View style={{ backgroundColor: quietFill, borderRadius: radii.xl, padding: 16, marginBottom: 16 }}>
             {closedVotes.map((vote, i) => (
               <PastVoteRow
                 key={vote.id}
@@ -541,7 +541,6 @@ function PastVoteRow({
   first: boolean
 }) {
   const t = useTheme()
-  const themed = useProvidedAppearanceId() !== 'default'
   const chip = t.surfaceRaised
   const target = vote.target_member_id ? memberById.get(vote.target_member_id) : null
   const { title, status, outcome, yes, no, cast, tally } = pastVoteSummary(vote, parseVoteResult(vote.result), {
@@ -566,7 +565,7 @@ function PastVoteRow({
       }}
     >
       <View
-        style={{ width: 36, height: 36, borderRadius: radii.md, backgroundColor: chip, borderWidth: themed ? 1 : 0, borderColor: t.outlineVariant, alignItems: 'center', justifyContent: 'center' }}
+        style={{ width: 36, height: 36, borderRadius: radii.md, backgroundColor: chip, alignItems: 'center', justifyContent: 'center' }}
       >
         <Icon size={18} color={t.onSurfaceVariant} />
       </View>
@@ -575,7 +574,7 @@ function PastVoteRow({
           <Text style={{ flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '600', color: t.onSurface }} numberOfLines={1}>
             {title}
           </Text>
-          <View style={{ backgroundColor: chip, borderWidth: themed ? 1 : 0, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 3, ...shadowShape, shadowColor: t.shadowColor }}>
+          <View style={{ backgroundColor: chip, borderRadius: radii.pill, paddingHorizontal: 10, paddingVertical: 3, ...shadowShape, shadowColor: t.shadowColor }}>
             <Text style={{ fontSize: 12, fontWeight: '600', color: statusColor }}>{status}</Text>
           </View>
         </View>
