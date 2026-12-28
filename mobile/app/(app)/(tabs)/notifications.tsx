@@ -1,7 +1,8 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type ComponentType } from 'react'
 import { router } from 'expo-router'
-import { AtIcon, BellIcon, CalendarDotsIcon, ChatCenteredTextIcon, ChatCircleIcon, ChecksIcon, ConfettiIcon, DotsThreeVerticalIcon, EnvelopeOpenIcon, FlagIcon, HeartIcon, LockOpenIcon, MegaphoneIcon, PhoneIcon, ScalesIcon, ShieldCheckIcon, UserPlusIcon, UsersIcon, WarningCircleIcon } from 'phosphor-react-native'
+import { AtIcon, BellIcon, CalendarDotsIcon, ChatCenteredTextIcon, ChecksIcon, ConfettiIcon, DotsThreeVerticalIcon, EnvelopeOpenIcon, FlagIcon, HeartIcon, LockOpenIcon, MegaphoneIcon, PhoneIcon, ScalesIcon, ShieldCheckIcon, UserPlusIcon, UsersIcon, WarningCircleIcon } from 'phosphor-react-native'
 import { useQueryClient } from '@tanstack/react-query'
+import { CommentIcon } from '../../../src/components/CommentIcon'
 import { TrashIcon } from '../../../src/components/TrashIcon'
 import {
   timeAgo,
@@ -53,7 +54,7 @@ function menuPosition(anchor: { x: number; y: number; width: number; height: num
   return { left, top }
 }
 
-const ICONS: Record<NotificationType, typeof BellIcon> = {
+const ICONS: Record<NotificationType, ComponentType<{ size: number; color: string }>> = {
   message: ChatCenteredTextIcon,
   mention: AtIcon,
   reaction: HeartIcon,
@@ -68,7 +69,7 @@ const ICONS: Record<NotificationType, typeof BellIcon> = {
   unlocked: LockOpenIcon,
   queue_update: UsersIcon,
   moderation_notice: ShieldCheckIcon,
-  post_comment: ChatCircleIcon,
+  post_comment: CommentIcon,
   post_like: HeartIcon,
   report_new: FlagIcon,
   appeal_new: WarningCircleIcon,

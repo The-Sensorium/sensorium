@@ -11,7 +11,7 @@ export interface PickedPhoto extends AttachImage {
 
 const PICKER_OPTIONS: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.9 }
 
-/** The same choice chat, posts and comments show behind their photo button. */
+/** The choice behind the photo button of the post composer. */
 export function askPhotoSource(onChoose: (source: PhotoSource) => void): void {
   Alert.alert('Add photo', 'Take a photo or choose from your library.', [
     { text: 'Choose from library', onPress: () => onChoose('library') },

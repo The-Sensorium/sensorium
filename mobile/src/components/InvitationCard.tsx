@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { Link } from 'expo-router'
-import { EnvelopeOpenIcon } from 'phosphor-react-native'
-import { Modal } from './Modal'
+import { CaretRightIcon, ClockIcon, UsersIcon } from 'phosphor-react-native'
+import { Avatar } from './Avatar'
+import { ConfirmDialog } from './ConfirmDialog'
+import { CountdownTimer } from './CountdownTimer'
 import { Card, PrimaryButton } from './ui'
 import { useAcceptInvitation, useDeclineInvitation, useMyPendingInvitations } from '../features/votes'
 import { invitationErrorMessage } from '../lib/invitation-error'
@@ -25,60 +27,25 @@ export function InvitationCard({ invitation: inv }: { invitation: Invitation }) 
 
   return (
     <Card>
-      <View style={{ marginBottom: 12 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-          <View
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 12,
-              backgroundColor: t.primary,
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <EnvelopeOpenIcon size={20} color={t.onPrimary} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 18, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>
-              You’re invited to join a cluster
-            </Text>
-            {inv.origin === 'created' ? (
-              <Text style={{ fontSize: 14, color: t.onSurfaceVariant }} numberOfLines={1}>
-                Cluster name:{' '}
-                <Text style={{ fontWeight: '600', color: t.onSurface }}>
-                  {inv.cluster_name}
-                </Text>
-              </Text>
-            ) : (
-              <Text style={{ fontSize: 14, color: t.onSurfaceVariant }}>
-                {inv.cluster_name} · {inv.mode_label}
-              </Text>
-            )}
-            {inv.origin === 'created' && inv.inviter_name ? (
-              <Text style={{ fontSize: 14, color: t.onSurfaceVariant }}>
-                Created by {inv.inviter_name}
-              </Text>
-            ) : null}
-          </View>
-        </View>
-        {accept.error ? (
-          <Text accessibilityRole="alert" style={{ marginTop: 12, fontSize: 14, lineHeight: 20, color: t.error }}>
-            {invitationErrorMessage(accept.error, 'accept')}
-          </Text>
-        ) : null}
-        <View style={{ marginTop: 12, flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <PrimaryButton
-              title="Accept"
-              loadingTitle="Accepting…"
-              loading={accepting}
-              disabled={declining}
-              onPress={() => accept.mutate(inv.id)}
-            />
-          </View>
+      {inv.origin === 'created' ? (
+        <Link href={{ pathname: '/invites/[invitationId]', params: { invitationId: inv.id } }} asChild>
+          <Pressable accessibilityRole="button" accessibilityHint="Shows who’s in the cluster">
+            <InvitationSummary invitation={inv} />
+          </Pressable>
+        </Link>
+      ) : (
+        <InvitationSummary invitation={inv} />
+      )}
+      {accept.error ? (
+        <Text accessibilityRole="alert" style={{ marginTop: 12, fontSize: 14, lineHeight: 20, color: t.error }}>
+          {invitationErrorMessage(accept.error, 'accept')}
+        </Text>
+      ) : null}
+      <View style={{ marginTop: 16, flexDirection: 'row', gap: 8 }}>
+        <View style={{ flex: 1 }}>
           <Pressable
             accessibilityRole="button"
+            accessibilityState={{ disabled: busy }}
             disabled={busy}
             onPress={() => {
               // A decline is final for that cluster, so confirm first.
@@ -86,12 +53,11 @@ export function InvitationCard({ invitation: inv }: { invitation: Invitation }) 
               setConfirmingDecline(true)
             }}
             style={{
-              flex: 1,
               borderWidth: 1,
               borderColor: t.outlineVariant,
               borderRadius: radii.pill,
               paddingHorizontal: 20,
-              paddingVertical: 12,
+              paddingVertical: 11,
               minHeight: 48,
               alignItems: 'center',
               justifyContent: 'center',
@@ -101,62 +67,127 @@ export function InvitationCard({ invitation: inv }: { invitation: Invitation }) 
             <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>Decline</Text>
           </Pressable>
         </View>
-        {inv.origin === 'created' ? (
-          <Link
-            href={{ pathname: '/invites/[invitationId]', params: { invitationId: inv.id } }}
-            asChild
-          >
-            <Pressable
-              hitSlop={8}
-              style={{ marginTop: 8, paddingVertical: 8, minHeight: 44, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <Text style={{ fontSize: 13, fontWeight: '600', color: t.primary }}>
-                View invitation details
-              </Text>
-            </Pressable>
-          </Link>
-        ) : null}
+        <View style={{ flex: 1 }}>
+          <PrimaryButton
+            title="Accept"
+            loadingTitle="Accepting…"
+            loading={accepting}
+            disabled={declining}
+            onPress={() => accept.mutate(inv.id)}
+          />
+        </View>
       </View>
-      <Modal open={confirmingDecline} onClose={() => setConfirmingDecline(false)} title="Decline invitation?">
-        <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
-          You won’t be invited to {inv.cluster_name} again. You can still be invited to other clusters.
-        </Text>
-        {decline.error ? (
-          <Text accessibilityRole="alert" style={{ marginTop: 12, fontSize: 14, lineHeight: 20, color: t.error }}>
-            {invitationErrorMessage(decline.error, 'decline')}
-          </Text>
-        ) : null}
-        <View style={{ marginTop: 20, flexDirection: 'row', gap: 8 }}>
-          <View style={{ flex: 1 }}>
-            <Pressable
-              onPress={() => setConfirmingDecline(false)}
-              accessibilityRole="button"
+      <DeclineInvitationDialog
+        open={confirmingDecline}
+        clusterName={inv.cluster_name}
+        error={decline.error}
+        loading={declining}
+        onClose={() => setConfirmingDecline(false)}
+        onConfirm={() => decline.mutate(inv.id, { onSuccess: () => setConfirmingDecline(false) })}
+      />
+    </Card>
+  )
+}
+
+/** Who the invitation is from, how long it stays open, and the cluster. */
+function InvitationSummary({ invitation: inv }: { invitation: Invitation }) {
+  const t = useTheme()
+  const created = inv.origin === 'created'
+  const inviter = inv.inviter_name || 'A member'
+  return (
+    <View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {created ? (
+            <Avatar name={inviter} size={44} />
+          ) : (
+            <View
               style={{
-                borderWidth: 1,
-                borderColor: t.outlineVariant,
-                borderRadius: radii.pill,
-                paddingHorizontal: 20,
-                paddingVertical: 12,
-                minHeight: 48,
+                width: 44,
+                height: 44,
+                borderRadius: 22,
+                backgroundColor: t.surfaceContainer,
                 alignItems: 'center',
                 justifyContent: 'center',
               }}
             >
-              <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>
-                Keep invitation
-              </Text>
-            </Pressable>
-          </View>
-          <View style={{ flex: 1 }}>
-            <PrimaryButton
-              title="Decline"
-              loadingTitle="Declining…"
-              loading={declining}
-              onPress={() => decline.mutate(inv.id, { onSuccess: () => setConfirmingDecline(false) })}
-            />
-          </View>
+              <UsersIcon size={22} color={t.primary} />
+            </View>
+          )}
         </View>
-      </Modal>
-    </Card>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.onSurface }} numberOfLines={2}>
+            {created ? inviter : inv.mode_label}
+          </Text>
+          <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
+            {created ? 'invited you to join' : 'A spot opened up for you'}
+          </Text>
+        </View>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 4,
+            alignSelf: 'flex-start',
+            backgroundColor: t.surfaceContainer,
+            borderRadius: radii.pill,
+            paddingHorizontal: 10,
+            paddingVertical: 6,
+          }}
+        >
+          <ClockIcon size={14} color={t.onSurfaceVariant} />
+          <Text style={{ fontSize: 12, lineHeight: 16, color: t.onSurfaceVariant }} maxFontSizeMultiplier={1.4}>
+            <CountdownTimer deadline={inv.expires_at} compact />
+          </Text>
+        </View>
+      </View>
+      <View style={{ marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontSize: 20, lineHeight: 28, fontWeight: '600', color: t.onSurface }} numberOfLines={2}>
+            {inv.cluster_name}
+          </Text>
+          {created ? (
+            <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>See who’s in it</Text>
+          ) : null}
+        </View>
+        {created ? <CaretRightIcon size={20} color={t.onSurfaceVariant} /> : null}
+      </View>
+    </View>
+  )
+}
+
+/** The confirm step before declining, shared by the card and the details page. */
+export function DeclineInvitationDialog({
+  open,
+  clusterName,
+  error,
+  loading,
+  onClose,
+  onConfirm,
+}: {
+  open: boolean
+  clusterName: string
+  error: unknown
+  loading: boolean
+  onClose: () => void
+  onConfirm: () => void
+}) {
+  return (
+    <ConfirmDialog
+      open={open}
+      // The answer is on its way: closing now would hide whether it failed.
+      onClose={() => {
+        if (!loading) onClose()
+      }}
+      title="Decline invitation?"
+      body={`You won’t be invited to ${clusterName} again. You can still be invited to other clusters.`}
+      error={error ? invitationErrorMessage(error, 'decline') : null}
+      confirmTitle="Decline"
+      confirmLoadingTitle="Declining…"
+      cancelTitle="Keep invitation"
+      tone="error"
+      loading={loading}
+      onConfirm={onConfirm}
+    />
   )
 }

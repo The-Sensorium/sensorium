@@ -210,6 +210,9 @@ export function useDeclineInvitation() {
   const queryClient = useQueryClient()
 
   return useMutation({
+    // Fail at once when offline. Waiting for a connection would hold the
+    // confirm dialog open and send a final answer at some later moment.
+    networkMode: 'always',
     mutationFn: async (invitationId: string) => {
       const supabase = requireSupabase()
       const { error } = await supabase.rpc('decline_invitation', {

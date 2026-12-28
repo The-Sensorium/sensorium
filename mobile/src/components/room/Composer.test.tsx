@@ -22,9 +22,10 @@ vi.mock('phosphor-react-native', () => {
   const Icon = () => null
   return {
     ArrowBendUpLeftIcon: Icon, CameraIcon: Icon, CheckIcon: Icon, ImageSquareIcon: Icon, MicrophoneIcon: Icon,
-    PaperPlaneTiltIcon: Icon, PencilSimpleIcon: Icon, PlusIcon: Icon, XIcon: Icon,
+    PaperPlaneTiltIcon: Icon, PlusIcon: Icon, XIcon: Icon,
   }
 })
+vi.mock('../PencilIcon', () => ({ PencilIcon: () => null }))
 vi.mock('./VoiceRecorder', () => ({
   VoiceRecorder: ({ held, onSend }: { held: boolean; onSend: (recording: unknown) => Promise<void> }) => {
     recorder.send = () => onSend({})

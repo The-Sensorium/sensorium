@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { ActivityIndicator, Pressable, Text, TextInput, View, type TextInputInstance } from 'react-native'
-import { ArrowBendUpLeftIcon, CheckIcon, GifIcon, ImageSquareIcon, PaperPlaneTiltIcon, PencilSimpleIcon, XIcon } from 'phosphor-react-native'
-import { Avatar } from './Avatar'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { ActivityIndicator, BackHandler, Pressable, Text, TextInput, View, type TextInputInstance } from 'react-native'
+import { useFocusEffect } from 'expo-router'
+import { ArrowBendUpLeftIcon, CheckIcon, GifIcon, PaperPlaneTiltIcon, PlusIcon, XIcon } from 'phosphor-react-native'
+import { AttachMenu } from './AttachMenu'
+import { PencilIcon } from './PencilIcon'
 import { CollapsibleChrome } from './CollapsibleChrome'
 import { GifPicker } from './room/GifPicker'
 import { GifBadge } from './GifBadge'
@@ -29,7 +31,7 @@ import { useTheme } from '../lib/use-theme'
 import { resolveParentCommentId, type ReplyTarget } from './comment-helpers'
 import { canCrop, type AttachImage } from '../lib/attach-image'
 import { requestCrop } from '../lib/crop-session'
-import { askPhotoSource, pickAttachPhoto, pickFailedMessage, type PhotoSource } from '../lib/pick-attach-photo'
+import { pickAttachPhoto, pickFailedMessage, type PhotoSource } from '../lib/pick-attach-photo'
 
 export function CommentComposer({
   clusterId,
@@ -39,7 +41,6 @@ export function CommentComposer({
   editing,
   members,
   selfId,
-  selfAvatar,
   onCancelReply,
   onEditDone,
   onPosted,
@@ -51,7 +52,6 @@ export function CommentComposer({
   editing?: { id: string; content: string } | null
   members: MentionMember[]
   selfId: string | null
-  selfAvatar: { display_name: string; avatar_url: string | null; avatar_thumb_url?: string | null }
   onCancelReply(): void
   onEditDone?(): void
   onPosted(commentId: string): void
@@ -61,6 +61,7 @@ export function CommentComposer({
   const [image, setImage] = useState<AttachImage | null>(null)
   const [gif, setGif] = useState<Gif | null>(null)
   const [gifOpen, setGifOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [mention, setMention] = useState<{ start: number; end: number; query: string } | null>(null)
   // onChangeText fires before onSelectionChange, so a caret state lags one
@@ -86,6 +87,7 @@ export function CommentComposer({
     setEditText(editing?.content ?? '')
     if (editingIdNow) {
       setGifOpen(false)
+      setMenuOpen(false)
       setMention(null)
     }
   }
@@ -97,6 +99,20 @@ export function CommentComposer({
     }
     if (!editing) focusedEditId.current = null
   })
+
+  // Android Back closes an open photo menu or GIF picker before it leaves the post.
+  const panelOpen = menuOpen || gifOpen
+  useFocusEffect(
+    useCallback(() => {
+      if (!panelOpen) return
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        setMenuOpen(false)
+        setGifOpen(false)
+        return true
+      })
+      return () => sub.remove()
+    }, [panelOpen]),
+  )
 
   const mentionMembers = useMemo(
     () => (selfId ? members.filter((m) => m.id !== selfId) : members),
@@ -185,6 +201,7 @@ export function CommentComposer({
   }, [comments, replyTo, onCancelReply])
 
   async function pickPhoto(source: PhotoSource) {
+    setMenuOpen(false)
     setError(null)
     try {
       const photo = await pickAttachPhoto(source)
@@ -194,11 +211,6 @@ export function CommentComposer({
     } catch (e) {
       setError(toErrorMessage(e, pickFailedMessage(source)))
     }
-  }
-
-  function handlePickImage() {
-    setError(null)
-    askPhotoSource((source) => void pickPhoto(source))
   }
 
   async function handleCrop() {
@@ -215,6 +227,7 @@ export function CommentComposer({
   async function handleComment() {
     const content = draft.trim()
     if ((!content && !image && !gif) || create.isPending) return
+    setMenuOpen(false)
     setError(null)
     const parentCommentId = resolveParentCommentId(comments, replyTo)
     try {
@@ -259,7 +272,7 @@ export function CommentComposer({
   const hasContent = Boolean(draft.trim() || image || gif)
   const sendDisabled = !hasContent || create.isPending
   const gifActive = Boolean(gif) || gifOpen
-  // While typing, the avatar and media buttons hide so the text gets the
+  // While typing, the photo and GIF buttons hide so the text gets the
   // full width; Send stays visible outside the input container.
   // Whitespace alone keeps the chrome: hiding for a lone space would serve
   // nothing since send stays disabled until there is real content.
@@ -268,9 +281,12 @@ export function CommentComposer({
   function handleDraftChange(value: string) {
     setDraft(value)
     draftRef.current = value
-    // The GIF toggle hides while typing, so a stranded open picker must not
-    // linger above the composer without its trigger visible.
-    if (value.trim().length > 0) setGifOpen(false)
+    // Both toggles hide while typing, so neither the menu nor the GIF picker
+    // may linger above the composer without its trigger visible.
+    if (value.trim().length > 0) {
+      setGifOpen(false)
+      setMenuOpen(false)
+    }
   }
 
   function handleEditChange(value: string) {
@@ -287,7 +303,7 @@ export function CommentComposer({
     <View>
       {isEditing ? (
         <View style={{ marginBottom: 6, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: t.surfaceRaised, borderRadius: radii.md, paddingHorizontal: 12, paddingVertical: 4 }}>
-          <PencilSimpleIcon size={14} color={t.onSurfaceVariant} />
+          <PencilIcon size={14} color={t.onSurfaceVariant} />
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurface }}>Editing comment</Text>
             <Text style={{ fontSize: 12, color: t.onSurfaceVariant }} numberOfLines={1}>
@@ -358,6 +374,7 @@ export function CommentComposer({
           />
         </View>
       ) : null}
+      {!isEditing && menuOpen ? <AttachMenu onPick={(source) => void pickPhoto(source)} /> : null}
       {mentionOpen ? (
         <MentionSuggestions
           options={mentionOptions}
@@ -379,11 +396,27 @@ export function CommentComposer({
             borderRadius: radii.md,
             paddingStart: 6,
             paddingEnd: 4,
-            paddingVertical: 4,
+            paddingVertical: 2,
           }}
         >
-          <CollapsibleChrome shown={!isTyping && !isEditing} width={32}>
-            <Avatar name={selfAvatar.display_name} src={selfAvatar.avatar_url} thumbSrc={selfAvatar.avatar_thumb_url ?? selfAvatar.avatar_url} size={32} />
+          <CollapsibleChrome shown={!isTyping && !isEditing} width={48} height={48}>
+            <Pressable
+              accessibilityLabel="Add a photo"
+              accessibilityRole="button"
+              accessibilityState={{ expanded: menuOpen }}
+              onPress={() => {
+                setGifOpen(false)
+                setMenuOpen((o) => !o)
+              }}
+              hitSlop={8}
+              style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' }}
+            >
+              {menuOpen ? (
+                <XIcon size={20} color={t.onSurfaceVariant} />
+              ) : (
+                <PlusIcon size={20} color={image ? t.primary : t.onSurfaceVariant} />
+              )}
+            </Pressable>
           </CollapsibleChrome>
           <TextInput
             ref={inputRef}
@@ -406,7 +439,7 @@ export function CommentComposer({
             accessibilityLabel={isEditing ? 'Edit comment' : 'Add a comment'}
             style={{
               flex: 1,
-              paddingHorizontal: 8,
+              paddingHorizontal: 12,
               paddingVertical: 10,
               fontSize: 16,
               lineHeight: 22,
@@ -415,30 +448,22 @@ export function CommentComposer({
               color: t.onSurface,
             }}
           />
-          <CollapsibleChrome shown={!isTyping && !isEditing} width={44}>
-            <Pressable
-              accessibilityLabel="Attach image"
-              accessibilityRole="button"
-              onPress={handlePickImage}
-              hitSlop={8}
-              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
-            >
-              <ImageSquareIcon size={22} color={image ? t.primary : t.onSurfaceVariant} />
-            </Pressable>
-          </CollapsibleChrome>
-          <CollapsibleChrome shown={!isTyping && !isEditing} width={44}>
+          <CollapsibleChrome shown={!isTyping && !isEditing} width={48} height={48}>
             <Pressable
               accessibilityLabel="Add a GIF"
               accessibilityRole="button"
-              onPress={() => setGifOpen((o) => !o)}
+              onPress={() => {
+                setMenuOpen(false)
+                setGifOpen((o) => !o)
+              }}
               hitSlop={8}
-              style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+              style={{ width: 48, height: 48, alignItems: 'center', justifyContent: 'center' }}
             >
               <GifBadge color={gifActive ? t.primary : t.onSurfaceVariant} />
             </Pressable>
           </CollapsibleChrome>
         </View>
-        <CollapsibleChrome shown={isEditing || !gifOpen} width={44} gap={8} trailing>
+        <CollapsibleChrome shown={isEditing || !gifOpen} width={48} height={48} gap={8} trailing>
         <Pressable
           disabled={isEditing ? !canSave : sendDisabled}
           accessibilityRole="button"
@@ -446,9 +471,9 @@ export function CommentComposer({
           accessibilityState={{ disabled: isEditing ? !canSave : sendDisabled }}
           onPress={() => (isEditing ? void handleSaveEdit() : void handleComment())}
           style={{
-            width: 44,
-            height: 44,
-            borderRadius: 22,
+            width: 48,
+            height: 48,
+            borderRadius: 24,
             backgroundColor: t.primary,
             alignItems: 'center',
             justifyContent: 'center',
@@ -460,7 +485,7 @@ export function CommentComposer({
           ) : isEditing ? (
             <CheckIcon size={20} color={t.onPrimary} weight="bold" />
           ) : (
-            <PaperPlaneTiltIcon size={20} color={t.onPrimary} />
+            <PaperPlaneTiltIcon size={22} color={t.onPrimary} />
           )}
         </Pressable>
         </CollapsibleChrome>

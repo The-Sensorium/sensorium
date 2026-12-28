@@ -182,11 +182,6 @@ export default function PostDetailScreen() {
           editing={editingComment ? { id: editingComment.id, content: editingComment.content ?? '' } : null}
           members={mentionMembers}
           selfId={userId}
-          selfAvatar={{
-            display_name: memberById.get(userId!)?.display_name ?? 'Member',
-            avatar_url: memberById.get(userId!)?.avatar_url ?? null,
-            avatar_thumb_url: memberById.get(userId!)?.avatar_thumb_url ?? null,
-          }}
           onCancelReply={clearReply}
           onEditDone={finishEdit}
           onPosted={(commentId) => {
