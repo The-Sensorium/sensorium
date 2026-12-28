@@ -38,7 +38,7 @@ export interface RenderedEmail {
   html: string
 }
 
-const SITE_URL = 'https://thesensorium.online'
+const SITE_URL = 'https://www.thesensoriumapp.com'
 const TAGLINE = 'A new way to make friends.'
 const FONT = "font-family:'Plus Jakarta Sans',-apple-system,'Segoe UI',Arial,sans-serif;"
 const MUTED = '#8a726b'
@@ -78,7 +78,7 @@ function email(subject: string, preheader: string, card: string): RenderedEmail 
                 <p style="margin:0;${FONT}font-size:12px;line-height:18px;color:${MUTED};">
                   Sent by <a href="${SITE_URL}" style="color:#9d3d1c;text-decoration:none;font-weight:600;">Sensorium</a>
                   &nbsp;&#183;&nbsp; ${TAGLINE}<br />
-                  <a href="${SITE_URL}" style="color:${MUTED};text-decoration:underline;">thesensorium.online</a>
+                  <a href="${SITE_URL}" style="color:${MUTED};text-decoration:underline;">thesensoriumapp.com</a>
                 </p>
               </td>
             </tr>
