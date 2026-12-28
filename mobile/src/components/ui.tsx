@@ -30,7 +30,7 @@ import { Link, router, type Href } from 'expo-router'
 import { radii, shadowShape, spacing } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { useResolvedScheme } from '../lib/theme-choice'
-import { useClusterOnAccent, useProvidedAppearanceId } from '../lib/cluster-theme'
+import { useClusterOnAccent, useClusterQuietFill } from '../lib/cluster-theme'
 import { lightHaptic } from '../lib/haptics'
 import { BrandMark } from './BrandMark'
 import { BrandWordmark } from './BrandWordmark'
@@ -527,18 +527,17 @@ export function Screen({
 }
 
 /** Content cards and panels share one raised role (white in light, near-black
- * in dark). A cluster appearance tints that role, so those cards keep a
- * hairline border to stay defined against the tinted page. `plain` is the
- * dashed tonal card for empty and low-emphasis states. */
+ * in dark), the same in every cluster theme. `plain` is the dashed tonal card
+ * for empty and low-emphasis states. */
 export function Card({ children, plain }: { children: ReactNode; plain?: boolean }) {
   const t = useTheme()
-  const themed = useProvidedAppearanceId() !== 'default'
+  const quietFill = useClusterQuietFill() ?? t.surfaceContainer
   return (
     <View
       style={
         plain
           ? {
-              backgroundColor: t.surfaceContainer,
+              backgroundColor: quietFill,
               borderWidth: 1,
               borderStyle: 'dashed',
               borderColor: t.outlineVariant,
@@ -548,8 +547,6 @@ export function Card({ children, plain }: { children: ReactNode; plain?: boolean
             }
           : {
               backgroundColor: t.surfaceRaised,
-              borderWidth: themed ? 1 : 0,
-              borderColor: t.outlineVariant,
               borderRadius: radii.xl,
               padding: 16,
               marginBottom: 16,

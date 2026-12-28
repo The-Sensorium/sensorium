@@ -4,7 +4,7 @@ import { Image } from 'expo-image'
 import { router, usePreventRemove } from 'expo-router'
 import { KeyboardAvoidingView, useKeyboardState } from 'react-native-keyboard-controller'
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
-import { CropIcon, ImageSquareIcon, XIcon } from 'phosphor-react-native'
+import { CameraIcon, CropIcon, ImageSquareIcon, XIcon } from 'phosphor-react-native'
 import { GifPicker } from './room/GifPicker'
 import { GifBadge } from './GifBadge'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -25,7 +25,7 @@ import { radii, spacing } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
 import { canCrop } from '../lib/attach-image'
 import { requestCrop } from '../lib/crop-session'
-import { askPhotoSource, pickAttachPhoto, pickFailedMessage, type PhotoSource } from '../lib/pick-attach-photo'
+import { pickAttachPhoto, pickFailedMessage, type PhotoSource } from '../lib/pick-attach-photo'
 
 /** Full-screen post composer: plain title and body fields, the media shown in
  * the same square frame the feed uses, and a toolbar that rides the keyboard.
@@ -64,6 +64,7 @@ export function PostComposer({
   const [pendingLeave, setPendingLeave] = useState<(() => void) | null>(null)
   const { publish } = usePublishActions()
   const published = useRef(false)
+  const picking = useRef(false)
   const edit = useEditPost(clusterId)
   const storedImage = usePostImageUrl(post?.image_url ?? null)
   const pending = edit.isPending
@@ -90,6 +91,9 @@ export function PostComposer({
   }
 
   async function pickPhoto(source: PhotoSource) {
+    // Both buttons stay touchable while the first picker is still opening.
+    if (picking.current) return
+    picking.current = true
     setError(null)
     try {
       const photo = await pickAttachPhoto(source)
@@ -99,12 +103,9 @@ export function PostComposer({
       setImage(photo)
     } catch (e) {
       setError(toErrorMessage(e, pickFailedMessage(source)))
+    } finally {
+      picking.current = false
     }
-  }
-
-  function handlePickImage() {
-    setError(null)
-    askPhotoSource((source) => void pickPhoto(source))
   }
 
   async function handleCrop() {
@@ -361,15 +362,20 @@ export function PostComposer({
           {editing ? null : (
           <>
           <ToolbarButton
-            accessibilityLabel="Attach image"
-            active={Boolean(image)}
+            accessibilityLabel="Gallery"
             disabled={pending}
             icon={(color) => <ImageSquareIcon size={24} color={color} />}
-            onPress={handlePickImage}
+            onPress={() => void pickPhoto('library')}
+          />
+          <ToolbarButton
+            accessibilityLabel="Camera"
+            disabled={pending}
+            icon={(color) => <CameraIcon size={24} color={color} />}
+            onPress={() => void pickPhoto('camera')}
           />
           <ToolbarButton
             accessibilityLabel={gifOpen ? 'Close GIF picker' : 'Add a GIF'}
-            active={Boolean(gif) || gifOpen}
+            active={gifOpen}
             disabled={pending}
             icon={(color) => <GifBadge color={color} />}
             onPress={() => {
@@ -415,13 +421,13 @@ export function PostComposer({
  * text label beside it would read twice. */
 function ToolbarButton({
   accessibilityLabel,
-  active,
+  active = false,
   disabled,
   icon,
   onPress,
 }: {
   accessibilityLabel: string
-  active: boolean
+  active?: boolean
   disabled: boolean
   icon: (color: string) => ReactNode
   onPress: () => void

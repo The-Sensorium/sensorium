@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { FlatList, Modal, Pressable, Text, View } from 'react-native'
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context'
-import { CaretDownIcon } from 'phosphor-react-native'
+import { CaretDownIcon, GlobeIcon } from 'phosphor-react-native'
 import { timeZoneList } from '../lib/timezones'
 import { radii, spacing } from '../lib/theme-tokens'
 import { useTheme } from '../lib/use-theme'
@@ -12,10 +12,13 @@ export function TimezonePicker({
   value,
   onChange,
   placeholder = 'Select your timezone…',
+  inline = false,
 }: {
   value: string
   onChange: (tz: string) => void
   placeholder?: string
+  /** A quiet "Times in ..." line instead of a form field. */
+  inline?: boolean
 }) {
   const t = useTheme()
   const [open, setOpen] = useState(false)
@@ -36,7 +39,7 @@ export function TimezonePicker({
         }}
         accessibilityRole="button"
         accessibilityLabel={value ? `Timezone, ${value}, double tap to change` : placeholder}
-        style={{
+        style={inline ? { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 48 } : {
           flexDirection: 'row',
           alignItems: 'center',
           gap: 8,
@@ -50,10 +53,22 @@ export function TimezonePicker({
           justifyContent: 'center',
         }}
       >
-        <Text style={{ flex: 1, fontSize: 16, lineHeight: 24, color: value ? t.onSurface : t.onSurfaceVariant }}>
-          {value || placeholder}
-        </Text>
-        <CaretDownIcon size={18} color={t.onSurfaceVariant} />
+        {inline ? (
+          <>
+            <GlobeIcon size={18} color={t.onSurfaceVariant} />
+            <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }} numberOfLines={1}>
+              Times in {value}
+            </Text>
+            <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '600', color: t.primary }}>Change</Text>
+          </>
+        ) : (
+          <>
+            <Text style={{ flex: 1, fontSize: 16, lineHeight: 24, color: value ? t.onSurface : t.onSurfaceVariant }}>
+              {value || placeholder}
+            </Text>
+            <CaretDownIcon size={18} color={t.onSurfaceVariant} />
+          </>
+        )}
       </Pressable>
       <Modal visible={open} animationType="slide" onRequestClose={() => setOpen(false)}>
         <SafeAreaProvider>

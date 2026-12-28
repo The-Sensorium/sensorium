@@ -8,13 +8,13 @@ import { useClusterSignals, useSignalReplyCounts, useRaiseSignal, type Signal } 
 import { useAuth } from '../../../../src/auth-context'
 import { Avatar } from '../../../../src/components/Avatar'
 import { ClusterSectionHeader } from '../../../../src/components/ClusterMenu'
-import { ClusterThemeProvider, useClusterOnAccent, useProvidedAppearanceId } from '../../../../src/lib/cluster-theme'
+import { ClusterThemeProvider, useClusterOnAccent } from '../../../../src/lib/cluster-theme'
 import { RaiseSignalModal } from '../../../../src/components/room/RaiseSignalModal'
 import { isMutedAuthor, mutedIds, toggleRevealedId, useMyMutes } from '../../../../src/features/moderation'
 import { useClusterChannel } from '../../../../src/features/realtime'
 import { MutedHideBar, MutedPlaceholder } from '../../../../src/components/MutedPlaceholder'
 import { dateTimeFormatter } from '../../../../src/components/room/format'
-import { radii } from '../../../../src/lib/theme-tokens'
+import { radii, shadowShape } from '../../../../src/lib/theme-tokens'
 import { useTheme } from '../../../../src/lib/use-theme'
 import { Card, ErrorText, LoadingView, Screen } from '../../../../src/components/ui'
 import { CreatedPendingGate } from '../../../../src/components/created/CreatedPendingGate'
@@ -235,7 +235,6 @@ function SignalCard({
   compact?: boolean
 }) {
   const t = useTheme()
-  const themed = useProvidedAppearanceId() !== 'default'
   const meta = SIGNAL_STATUS_META[signal.status]
   const author = memberById.get(signal.author_id)
   return (
@@ -244,7 +243,7 @@ function SignalCard({
       asChild
     >
       <Pressable
-        style={{ backgroundColor: t.surfaceRaised, borderWidth: 1, borderColor: themed ? t.outlineVariant : 'transparent', borderRadius: radii.xl, padding: compact ? 12 : 16, marginBottom: 12 }}
+        style={{ backgroundColor: t.surfaceRaised, borderRadius: radii.xl, padding: compact ? 12 : 16, marginBottom: 12, ...shadowShape, shadowColor: t.shadowColor }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <Avatar name={author?.display_name ?? 'Member'} src={author?.avatar_url} thumbSrc={author?.avatar_thumb_url ?? author?.avatar_url} size={24} />
