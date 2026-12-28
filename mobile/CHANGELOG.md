@@ -11,6 +11,8 @@ release) for the release ritual.
 
 ## [Unreleased]
 
+## [1.6.0]
+
 ### Changed
 
 - Before you join a birthday queue (Exact Birthdate, Birth Year + Month, Birth Year), it now says it can take a long time to fill, since 8 people have to share the same birthday, month or year.
