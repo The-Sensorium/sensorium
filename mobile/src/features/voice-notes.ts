@@ -77,8 +77,11 @@ export function stopActiveVoicePlayback(): void {
   }
 }
 
+/** The stored levels, or null for notes without real ones: mobile 1.5.1 and earlier sent the same level throughout. */
 export function waveformForMessage(raw: unknown): number[] | null {
-  return decodeStoredWaveform(raw)
+  const levels = decodeStoredWaveform(raw)
+  if (!levels || Math.max(...levels) - Math.min(...levels) < 0.01) return null
+  return levels
 }
 
 export function replyPreviewForMessage(message: {

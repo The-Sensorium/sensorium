@@ -38,7 +38,7 @@ import {
   type Reaction,
 } from '../../../../src/features/cluster'
 import { useCluster } from '../../../../src/features/introductions'
-import { useClusterSignals, useSignalReplyCounts, useRaiseSignal } from '../../../../src/features/signals'
+import { useClusterSignals, useSignalReplyCounts } from '../../../../src/features/signals'
 import { useClusterVotes } from '../../../../src/features/votes'
 import { clearClusterPushNotifications } from '../../../../src/lib/push'
 import { getSuppressedPushCluster, setSuppressedPushCluster } from '../../../../src/lib/push-suppress'
@@ -58,7 +58,6 @@ import { MessageItem } from '../../../../src/components/room/MessageItem'
 import { MessageActionsSheet } from '../../../../src/components/room/MessageActionsSheet'
 import { MessageInfoModal } from '../../../../src/components/room/MessageInfoModal'
 import { notSeenByMembers, seenByMembers } from '../../../../src/components/room/seen-by'
-import { RaiseSignalModal } from '../../../../src/components/room/RaiseSignalModal'
 import { SignalRow, VoteRow } from '../../../../src/components/room/TimelineRows'
 import { RoomHeader } from '../../../../src/components/room/RoomHeader'
 import { CallBanner } from '../../../../src/components/room/CallBanner'
@@ -100,7 +99,7 @@ function RoomScreenContent() {
   // while the chat scroll view extends its scroll range via contentInset.
   // Multiline input growth is reported through extraContentPadding so the
   // newest messages never clip under a taller input. Inline panels (GIF
-  // picker, actions menu) stay pure flex changes with no freeze: freezing
+  // picker, photo menu) stay pure flex changes with no freeze: freezing
   // across a panel collapse stranded a gap where the panel had been.
   const extraContentPadding = useSharedValue(0)
   const [gifPickerOpen, setGifPickerOpen] = useState(false)
@@ -214,7 +213,6 @@ function RoomScreenContent() {
   const toggleReaction = useToggleReaction(clusterId || null)
   const editMessage = useEditMessage(clusterId || null)
   const deleteMessage = useDeleteMessage(clusterId || null)
-  const raise = useRaiseSignal(clusterId || null)
   const myMutes = useMyMutes(authedClusterId !== null)
   const mutedSet = useMemo(() => mutedIds(myMutes.data), [myMutes.data])
   const [revealed, setRevealed] = useState<Set<string>>(new Set())
@@ -231,8 +229,6 @@ function RoomScreenContent() {
   const [deleteFor, setDeleteFor] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [replyTo, setReplyTo] = useState<Message | null>(null)
-  const [signalOpen, setSignalOpen] = useState(false)
-  const [signalPrompt, setSignalPrompt] = useState('')
 
   const scroll = useRoomScroll(clusterId)
   const call = useRoomCall(clusterId, authedClusterId, userId, setError)
@@ -247,8 +243,6 @@ function RoomScreenContent() {
     setInfoFor(null)
     setDeleteFor(null)
     setDeleteError(null)
-    setSignalOpen(false)
-    setSignalPrompt('')
     setRevealed(new Set())
     setGifPickerOpen(false)
     setMenuOpen(false)
@@ -572,21 +566,6 @@ function RoomScreenContent() {
     }
   }
 
-  async function handleRaise() {
-    const prompt = signalPrompt.trim()
-    if (!prompt) return
-    setError(null)
-    try {
-      await raise.mutateAsync(prompt)
-      setSignalOpen(false)
-      setSignalPrompt('')
-      successHaptic()
-    } catch (e) {
-      errorHaptic()
-      setError(toErrorMessage(e, 'Could not raise your signal. Try again.'))
-    }
-  }
-
   // Clusters open at formation: every active member enters the room directly.
   // Introductions are an optional in-cluster checklist and never gate access.
   // Only a successful null means "not available" (RLS-filtered): a plain
@@ -627,7 +606,7 @@ function RoomScreenContent() {
   return (
     <SafeAreaView edges={['top', 'left', 'right']} style={{ flex: 1, backgroundColor: t.background }}>
       <View style={{ flex: 1 }}>
-        <RoomHeader clusterId={clusterId} name={cluster.data.name} subtitle={`${memberCount} members`} accentText={accentText} />
+        <RoomHeader clusterId={clusterId} name={cluster.data.name} subtitle={`${memberCount} members`} accentText={accentText} call={call} />
 
         <View style={{ paddingHorizontal: 16 }}>
           <IntroChecklistBanner key={clusterId} clusterId={clusterId} />
@@ -857,7 +836,6 @@ function RoomScreenContent() {
             onMenuOpenChange={setMenuOpen}
             onInputLayout={handleComposerInputLayout}
             pending={send.isPending}
-            raisePending={raise.isPending}
             error={error}
             replyTo={replyParentInfo ?? null}
             editing={editingState}
@@ -868,24 +846,11 @@ function RoomScreenContent() {
             onSendImage={persistSendImage}
             onSendGif={persistSendGif}
             onSendVoice={persistSendVoice}
-            onOpenSignal={() => setSignalOpen(true)}
-            onStartCall={call.start}
-            callActive={call.active}
             onCancelReply={() => setReplyTo(null)}
             onCancelEdit={() => setEditingId(null)}
           />
         </KeyboardStickyView>
         </KeyboardGestureArea>
-
-        <RaiseSignalModal
-          open={signalOpen}
-          error={error}
-          prompt={signalPrompt}
-          pending={raise.isPending}
-          onPromptChange={setSignalPrompt}
-          onClose={() => setSignalOpen(false)}
-          onRaise={() => void handleRaise()}
-        />
 
         <MessageActionsSheet
           open={menuMessage !== null}

@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { router } from 'expo-router'
-import { AtIcon, BellIcon, CalendarDotsIcon, ChatCenteredTextIcon, ChatCircleIcon, ChecksIcon, ConfettiIcon, DotsThreeVerticalIcon, EnvelopeOpenIcon, FlagIcon, HeartIcon, LockOpenIcon, MegaphoneIcon, PhoneIcon, ScalesIcon, ShieldCheckIcon, TrashIcon, UserPlusIcon, UsersIcon, WarningCircleIcon } from 'phosphor-react-native'
+import { AtIcon, BellIcon, CalendarDotsIcon, ChatCenteredTextIcon, ChatCircleIcon, ChecksIcon, ConfettiIcon, DotsThreeVerticalIcon, EnvelopeOpenIcon, FlagIcon, HeartIcon, LockOpenIcon, MegaphoneIcon, PhoneIcon, ScalesIcon, ShieldCheckIcon, UserPlusIcon, UsersIcon, WarningCircleIcon } from 'phosphor-react-native'
 import { useQueryClient } from '@tanstack/react-query'
+import { TrashIcon } from '../../../src/components/TrashIcon'
 import {
   timeAgo,
   useClearAllNotifications,

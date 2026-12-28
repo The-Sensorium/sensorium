@@ -16,6 +16,20 @@ release) for the release ritual.
 - Before you join a birthday queue (Exact Birthdate, Birth Year + Month, Birth Year), it now says it can take a long time to fill, since 8 people have to share the same birthday, month or year.
 - Choosing how to match at signup now says birth modes can take a long time to fill.
 - The card for joining a queue no longer lists "What happens next". That list now appears only after you join.
+- Cluster chat has a call button at the top, next to the menu. During a live call it takes you to that call.
+- When the message box is empty, the send button is now a microphone for recording a voice note. It turns back into send as soon as you type or attach a photo.
+- The + button in chat now holds Gallery and Camera, and the photo button is gone from the message box. Raise a signal is on the Signals page in the cluster menu.
+- Recording a voice note now happens in the message box, with moving bars that show the microphone hears you. You can pause, stop to listen first, or send straight away. The screen stays on while you record.
+- Discarding a voice note of 5 seconds or more, or leaving the chat with one, now asks first.
+- The last 10 seconds of a voice note count down before it stops at 2 minutes.
+- If the microphone is blocked, tapping it offers a shortcut to Settings.
+- Voice notes in chat show their sound as bars that fill in as they play. Tap or drag the bars to skip, and tap the speed while playing for 1.5x or 2x. Notes sent from version 1.5.1 or earlier show a plain line instead.
+- Your own voice notes now have the same color as your messages.
+- Delete buttons have a new, softer trash icon.
+
+### Fixed
+
+- Opening a call while recording a voice note stops the recording and keeps it, so you can send it afterwards.
 
 ## [1.5.1]
 
