@@ -11,6 +11,8 @@ release) for the release ritual.
 
 ## [Unreleased]
 
+## [1.6.1]
+
 ### Changed
 
 - When you introduce yourself to a new cluster, your answers from your last cluster are filled in for you. Change anything you like before you save. The question about what you hope to get from this cluster stays blank, since that depends on the cluster.
