@@ -129,7 +129,7 @@ function VotesScreenContent() {
             accessibilityRole="button"
             accessibilityLabel="Try loading votes again"
             hitSlop={8}
-            onPress={() => refetchFailed([votes, counts, members])}
+            onPress={() => refetchFailed([votes, counts, round, members, cluster])}
             style={{ marginTop: 4, paddingVertical: 8, minHeight: 44, alignItems: 'flex-start', justifyContent: 'center' }}
           >
             <Text style={{ fontSize: 14, fontWeight: '600', color: t.primary }}>Try again</Text>
