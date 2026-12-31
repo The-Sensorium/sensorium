@@ -24,6 +24,7 @@ release) for the release ritual.
 - When chat, Clusters, Members or Signals can't load, they now say so and offer Try again instead of looking empty. Chat no longer loads forever when its cluster can't be reached.
 - The button on a member's profile now says "Open cluster chat" instead of "Message" and their name, because everyone in the cluster can read what you write there.
 - "Your cluster is ready" now shows members' photos instead of only their initials.
+- When you search for an emoji to react with in chat, the results now stay above the keyboard instead of behind it. The emoji view also has more room, and it remembers the skin tone you chose.
 
 ## [1.6.0]
 

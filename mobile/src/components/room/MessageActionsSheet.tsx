@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import Animated, { FadeIn, FadeOut, SlideInDown, SlideOutDown } from 'react-native-reanimated'
+import { useKeyboardState } from 'react-native-keyboard-controller'
+import Animated, { FadeIn, FadeOut, SlideOutDown } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ArrowBendUpLeftIcon, ArrowLeftIcon, CopyIcon, FlagIcon, InfoIcon, PlusIcon } from 'phosphor-react-native'
 import { createEmojiPicker, FlatListEngine } from 'rn-expo-emoji-picker/flatlist'
 import type { EmojiSelection } from 'rn-expo-emoji-picker/flatlist'
+import { readSkinTone, saveSkinTone } from '../../lib/emoji-skin-tone'
 import { lightHaptic } from '../../lib/haptics'
 import { radii } from '../../lib/theme-tokens'
 import { useResolvedScheme } from '../../lib/theme-choice'
 import { useTheme } from '../../lib/use-theme'
+import { KeyboardSheet } from '../FormSheet'
 import { PreciseEmojiRow } from './PreciseEmojiRow'
 import { PencilIcon } from '../PencilIcon'
 import { TrashIcon } from '../TrashIcon'
@@ -56,7 +59,6 @@ export function MessageActionsSheet({
   onReport: () => void
 }) {
   const t = useTheme()
-  const scheme = useResolvedScheme()
   const { bottom } = useSafeAreaInsets()
   const [emojiOpen, setEmojiOpen] = useState(false)
   const closeRef = useRef(onClose)
@@ -100,15 +102,8 @@ export function MessageActionsSheet({
           style={{ flex: 1 }}
         />
       </Animated.View>
-      <Animated.View
-        entering={SlideInDown.duration(200)}
-        exiting={SlideOutDown.duration(200)}
-        accessibilityLabel="Message actions"
-        style={[
-          styles.panel,
-          { backgroundColor: t.surfaceRaised, paddingBottom: bottom + 16 },
-        ]}
-      >
+      <KeyboardSheet exiting={SlideOutDown.duration(200)}>
+        <View accessibilityLabel="Message actions" style={[styles.panel, { paddingBottom: bottom + 16 }]}>
           <View
             style={{
               alignSelf: 'center',
@@ -120,7 +115,7 @@ export function MessageActionsSheet({
             }}
           />
           {emojiOpen ? (
-            <View accessibilityLabel="Choose a reaction">
+            <View accessibilityLabel="Choose a reaction" style={{ flexShrink: 1 }}>
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Back to message actions"
@@ -131,32 +126,8 @@ export function MessageActionsSheet({
                 <ArrowLeftIcon size={18} color={t.onSurface} />
                 <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>All reactions</Text>
               </Pressable>
-              <View style={{ height: 360 }}>
-                <FullEmojiPicker
-                  onEmojiSelected={handlePick}
-                  colorScheme={scheme}
-                  storage={AsyncStorage}
-                  enableSearch
-                  enableRecentlyUsed
-                  enableSkinToneSelector
-                  categoryBarPosition="top"
-                  theme={{
-                    colors: {
-                      background: t.surfaceRaised,
-                      text: t.onSurface,
-                      secondaryText: t.onSurfaceVariant,
-                      accent: t.primary,
-                      searchBackground: t.surfaceContainer,
-                      searchText: t.onSurface,
-                      searchPlaceholder: t.onSurfaceVariant,
-                      divider: t.outlineVariant,
-                      categoryBarBackground: t.surfaceRaised,
-                      categoryActiveBackground: t.surfaceContainer,
-                      overlayBackdrop: t.scrim,
-                      overlaySurface: t.surfaceRaised,
-                    },
-                  }}
-                />
+              <View style={{ height: 360, flexShrink: 1 }}>
+                <ReactionPicker onPick={handlePick} />
               </View>
             </View>
           ) : (
@@ -251,18 +222,57 @@ export function MessageActionsSheet({
                   <FlagIcon size={18} color={t.destructive} />
                 </SheetRow>
               )}
+              <Pressable
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel="Close menu"
+                style={{ marginTop: 8, backgroundColor: t.surfaceContainer, borderRadius: radii.md, paddingVertical: 14, minHeight: 48, justifyContent: 'center', alignItems: 'center' }}
+              >
+                <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>Cancel</Text>
+              </Pressable>
             </>
           )}
-          <Pressable
-            onPress={onClose}
-            accessibilityRole="button"
-            accessibilityLabel="Close menu"
-            style={{ marginTop: 8, backgroundColor: t.surfaceContainer, borderRadius: radii.md, paddingVertical: 14, minHeight: 48, justifyContent: 'center', alignItems: 'center' }}
-          >
-            <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>Cancel</Text>
-          </Pressable>
-      </Animated.View>
+        </View>
+      </KeyboardSheet>
     </View>
+  )
+}
+
+/** Category tabs do nothing during a search, so they make way for results while
+ * the keyboard is open. */
+function ReactionPicker({ onPick }: { onPick: (selection: EmojiSelection) => void }) {
+  const t = useTheme()
+  const scheme = useResolvedScheme()
+  const keyboardOpen = useKeyboardState((k) => k.isVisible)
+  const [savedTone] = useState(readSkinTone)
+  return (
+    <FullEmojiPicker
+      onEmojiSelected={onPick}
+      colorScheme={scheme}
+      storage={AsyncStorage}
+      enableSearch
+      enableRecentlyUsed
+      enableSkinToneSelector
+      defaultSkinTone={savedTone}
+      onSkinToneChange={saveSkinTone}
+      categoryBarPosition={keyboardOpen ? 'hidden' : 'top'}
+      theme={{
+        colors: {
+          background: t.surfaceRaised,
+          text: t.onSurface,
+          secondaryText: t.onSurfaceVariant,
+          accent: t.primary,
+          searchBackground: t.surfaceContainer,
+          searchText: t.onSurface,
+          searchPlaceholder: t.onSurfaceVariant,
+          divider: t.outlineVariant,
+          categoryBarBackground: t.surfaceRaised,
+          categoryActiveBackground: t.surfaceContainer,
+          overlayBackdrop: t.scrim,
+          overlaySurface: t.surfaceRaised,
+        },
+      }}
+    />
   )
 }
 
@@ -275,7 +285,6 @@ const styles = StyleSheet.create({
     bottom: 0,
     zIndex: 50,
     elevation: 50,
-    justifyContent: 'flex-end',
   },
   backdrop: {
     position: 'absolute',
@@ -285,8 +294,7 @@ const styles = StyleSheet.create({
     bottom: 0,
   },
   panel: {
-    borderTopLeftRadius: radii.xl,
-    borderTopRightRadius: radii.xl,
+    flexShrink: 1,
     paddingHorizontal: 8,
     paddingTop: 8,
   },
