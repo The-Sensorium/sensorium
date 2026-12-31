@@ -6,6 +6,7 @@ import {
   useCluster,
   useMyMembership,
   useIntroQuestions,
+  usePreviousIntroAnswers,
   useSubmitIntroAnswers,
 } from '../../../../src/features/introductions'
 import { useMemberIntroAnswers } from '../../../../src/features/cluster'
@@ -41,8 +42,12 @@ function IntroductionsScreenContent() {
   const membership = useMyMembership(clusterId || null)
   const questions = useIntroQuestions(clusterId !== '')
   const ownAnswers = useMemberIntroAnswers(clusterId || null, authUserId)
+  const previousAnswers = usePreviousIntroAnswers(clusterId || null, ownAnswers.data?.length === 0)
 
   const [answers, setAnswers] = useState<Record<number, string>>({})
+  const [prefilled, setPrefilled] = useState(false)
+  const [savedArrivedLate, setSavedArrivedLate] = useState(false)
+  const [formShown, setFormShown] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const submit = useSubmitIntroAnswers()
   const seededRef = useRef(false)
@@ -52,15 +57,34 @@ function IntroductionsScreenContent() {
     seededRef.current = false
     touchedRef.current = false
     setAnswers({})
+    setPrefilled(false)
+    setSavedArrivedLate(false)
+    setFormShown(false)
   }, [clusterId])
 
   useEffect(() => {
-    if (seededRef.current || touchedRef.current) return
-    const rows = ownAnswers.data ?? []
+    if (seededRef.current) return
+    const own = ownAnswers.data ?? []
+    if (touchedRef.current) {
+      if (own.length > 0) setSavedArrivedLate(true)
+      return
+    }
+    const previous = previousAnswers.data ?? []
+    const rows = own.length > 0 ? own : previous
     if (rows.length === 0) return
     setAnswers(Object.fromEntries(rows.map((r) => [r.question_id, r.answer])))
-    seededRef.current = true
-  }, [ownAnswers.data])
+    setPrefilled(own.length === 0)
+    // Only this cluster's answers settle the form, so they still win if they arrive late.
+    seededRef.current = own.length > 0
+  }, [ownAnswers.data, previousAnswers.data])
+
+  const loading = cluster.isLoading || membership.isLoading || questions.isLoading || ownAnswers.isLoading
+
+  // Earlier answers are optional: once the form is on screen, a late fetch
+  // (such as after a reconnect) must not swap it for the loader mid-typing.
+  useEffect(() => {
+    if (!loading && !previousAnswers.isLoading) setFormShown(true)
+  }, [clusterId, loading, previousAnswers.isLoading])
 
   const isEdit = (ownAnswers.data ?? []).length > 0
 
@@ -77,7 +101,7 @@ function IntroductionsScreenContent() {
     </Pressable>
   )
 
-  if (cluster.isLoading || membership.isLoading || questions.isLoading || ownAnswers.isLoading) {
+  if (loading || (previousAnswers.isLoading && !formShown)) {
     return (
       <Screen>
         <LoadingView />
@@ -102,6 +126,15 @@ function IntroductionsScreenContent() {
   const answeredCount = (questions.data ?? []).filter((q) => (answers[q.id] ?? '').trim().length > 0).length
   const allAnswered = questionCount > 0 && answeredCount === questionCount
 
+  function restoreSaved() {
+    setAnswers(Object.fromEntries((ownAnswers.data ?? []).map((r) => [r.question_id, r.answer])))
+    seededRef.current = true
+    setSavedArrivedLate(false)
+  }
+
+  // Saving refetches this cluster's answers too; those are not a conflict.
+  const offerSaved = savedArrivedLate && !submit.isPending && !submit.isSuccess
+
   async function handleSubmit() {
     if (!allAnswered || !clusterId) return
     setError(null)
@@ -115,6 +148,21 @@ function IntroductionsScreenContent() {
 
   const saveBar = (
     <View>
+      {offerSaved ? (
+        <View accessibilityLiveRegion="polite">
+          <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
+            You already answered these for this cluster. Saving now replaces those answers.
+          </Text>
+          <Pressable
+            onPress={restoreSaved}
+            accessibilityRole="button"
+            accessibilityLabel="Use my saved answers"
+            style={{ alignSelf: 'flex-start', justifyContent: 'center', minHeight: 48 }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: '600', color: t.primary }}>Use my saved answers</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {error ? (
         <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ fontSize: 14, color: t.error, marginBottom: 8 }}>{error}</Text>
       ) : null}
@@ -141,6 +189,7 @@ function IntroductionsScreenContent() {
       <Text style={{ marginTop: 6, marginBottom: 20, fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
         Your answers show on your profile in your cluster{' '}
         <Text style={{ fontWeight: '700', color: t.primary }}>{cluster.data.name}</Text>. Answer all {questionCount} to finish.
+        {prefilled && !isEdit ? ' We filled in your answers from another cluster. Change anything you like before you save.' : ''}
       </Text>
 
       {(questions.data ?? []).map((q, i) => (

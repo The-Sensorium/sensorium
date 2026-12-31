@@ -13,6 +13,7 @@ release) for the release ritual.
 
 ### Changed
 
+- When you introduce yourself to a new cluster, your answers from your last cluster are filled in for you. Change anything you like before you save. The question about what you hope to get from this cluster stays blank, since that depends on the cluster.
 - Voting in Governance now takes two steps: pick Yes or No, then tap the button to cast it. You can change your vote until the vote closes.
 - Replacing a member and suggesting a cluster name now open as a sheet from the bottom of the screen. The start button stays off until you pick a member or type a name.
 
