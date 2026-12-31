@@ -70,6 +70,8 @@ import { useRoomCall } from '../../../../src/components/room/use-room-call'
 import { buildTimeline } from '../../../../src/lib/room-timeline'
 import { openReport } from '../../../../src/lib/report-navigation'
 import { ConfirmDialog } from '../../../../src/components/ConfirmDialog'
+import { refetchFailed } from '../../../../src/lib/refetch-failed'
+import { LoadError } from '../../../../src/components/LoadError'
 import { CreatedPendingGate } from '../../../../src/components/created/CreatedPendingGate'
 import { ClusterThemeProvider, useClusterComposerSurface, useClusterOnAccent, useClusterAccentText } from '../../../../src/lib/cluster-theme'
 import { radii } from '../../../../src/lib/theme-tokens'
@@ -569,7 +571,7 @@ function RoomScreenContent() {
   // Clusters open at formation: every active member enters the room directly.
   // Introductions are an optional in-cluster checklist and never gate access.
   // Only a successful null means "not available" (RLS-filtered): a plain
-  // error keeps the spinner instead of discarding room state for home.
+  // error offers a retry instead of discarding room state for home.
   const clusterMissing = cluster.isSuccess && !cluster.data
   useFocusEffect(
     useCallback(() => {
@@ -578,6 +580,18 @@ function RoomScreenContent() {
       }
     }, [clusterMissing]),
   )
+
+  function retryFailedLoads() {
+    refetchFailed([cluster, messages, members, reactions, signals, signalReplyCounts, votes, myMutes])
+  }
+
+  if (!cluster.data && cluster.isError) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: t.background, justifyContent: 'center', padding: 16 }}>
+        <LoadError what="this cluster" onRetry={retryFailedLoads} />
+      </SafeAreaView>
+    )
+  }
 
   if (!cluster.data) {
     return (
@@ -631,9 +645,13 @@ function RoomScreenContent() {
           textInputNativeID={CHAT_INPUT_NATIVE_ID}
         >
         <View style={{ flex: 1 }}>
-          {messages.isLoading || myMutes.isLoading ? (
+          {messages.isPending || myMutes.isLoading ? (
             <View style={{ padding: 16 }}>
               <ActivityIndicator color={t.primary} />
+            </View>
+          ) : !messages.data ? (
+            <View style={{ padding: 16 }}>
+              <LoadError what="the messages" onRetry={retryFailedLoads} />
             </View>
           ) : rows.length === 0 ? (
             <View style={{ margin: 16, padding: 32, alignItems: 'center' }}>

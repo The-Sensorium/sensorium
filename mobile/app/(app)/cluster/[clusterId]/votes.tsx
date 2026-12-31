@@ -25,6 +25,7 @@ import { ActiveVoteCard, type VoteChoice } from '../../../../src/components/vote
 import { Card, ErrorText, LoadingView, Screen } from '../../../../src/components/ui'
 import { CreatedPendingGate } from '../../../../src/components/created/CreatedPendingGate'
 import { usePullToRefresh } from '../../../../src/lib/use-pull-to-refresh'
+import { refetchFailed } from '../../../../src/lib/refetch-failed'
 import { useClusterBack } from '../../../../src/lib/use-cluster-back'
 
 type MemberCard = { id: string; display_name: string; avatar_url: string | null }
@@ -128,7 +129,7 @@ function VotesScreenContent() {
             accessibilityRole="button"
             accessibilityLabel="Try loading votes again"
             hitSlop={8}
-            onPress={() => pull.onRefresh()}
+            onPress={() => refetchFailed([votes, counts, members])}
             style={{ marginTop: 4, paddingVertical: 8, minHeight: 44, alignItems: 'flex-start', justifyContent: 'center' }}
           >
             <Text style={{ fontSize: 14, fontWeight: '600', color: t.primary }}>Try again</Text>

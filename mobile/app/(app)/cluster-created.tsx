@@ -13,6 +13,8 @@ import {
 import { useCluster } from '../../src/features/introductions'
 import { radii } from '../../src/lib/theme-tokens'
 import { useTheme } from '../../src/lib/use-theme'
+import { Avatar } from '../../src/components/Avatar'
+import { LoadError } from '../../src/components/LoadError'
 import { Card, LoadingView, PrimaryButton, Screen } from '../../src/components/ui'
 import { useClusterBack } from '../../src/lib/use-cluster-back'
 
@@ -104,22 +106,18 @@ export default function ClusterCreatedScreen() {
       <Text style={{ fontSize: 20, lineHeight: 28, fontWeight: '600', color: t.onSurface, marginTop: 24, marginBottom: 12 }}>
         Your new cluster
       </Text>
-      {members.isLoading ? (
+      {members.isPending ? (
         <LoadingView label="Loading members…" />
+      ) : !members.data ? (
+        <LoadError what="the members" onRetry={() => void members.refetch()} />
       ) : (
         <View style={{ backgroundColor: t.surfaceRaised, borderRadius: radii.xl, overflow: 'hidden' }}>
-          {(members.data ?? []).map((member) => (
+          {members.data.map((member) => (
             <View
               key={member.id}
               style={{ flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 14 }}
             >
-              <View
-                style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: t.surfaceContainer, alignItems: 'center', justifyContent: 'center' }}
-              >
-                <Text style={{ fontSize: 16, fontWeight: '600', color: t.primary }}>
-                  {member.display_name.charAt(0).toUpperCase()}
-                </Text>
-              </View>
+              <Avatar name={member.display_name} src={member.avatar_url} thumbSrc={member.avatar_thumb_url ?? member.avatar_url} size={40} />
               <View style={{ flex: 1 }}>
                 <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }} numberOfLines={1}>
                   {member.display_name}
