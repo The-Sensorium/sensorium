@@ -115,6 +115,12 @@ export default function AppStack() {
           name="settings/delete-account"
           options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }}
         />
+        {/* Singular: a double tap must not stack two sheets. */}
+        <Stack.Screen
+          name="cluster/[clusterId]/votes/new"
+          dangerouslySingular
+          options={{ presentation: 'transparentModal', animation: 'fade', contentStyle: { backgroundColor: 'transparent' } }}
+        />
       </Stack>
       <IncomingCallOverlay />
     </View>
