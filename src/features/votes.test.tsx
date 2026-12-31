@@ -308,6 +308,48 @@ describe('votes', () => {
     expect(spy).toHaveBeenCalledWith({ queryKey: ['vote-counts', 'c1'] })
   })
 
+  it.each([
+    ['useStartReplaceVote', useStartReplaceVote],
+    ['useStartNameVote', useStartNameVote],
+  ])('%s fails at once when offline instead of waiting', async (_name, useStart) => {
+    onlineManager.setOnline(false)
+    try {
+      mockResult.value = asError('Failed to fetch')
+      const { result } = renderHook(() => useStart('c1'), { wrapper })
+      await expect(result.current.mutateAsync('x')).rejects.toThrow('Failed to fetch')
+      await waitFor(() => expect(result.current.isPending).toBe(false))
+    } finally {
+      onlineManager.setOnline(true)
+    }
+  })
+
+  it('useVoteOn shows the new choice even when refreshing the counts fails', async () => {
+    rpcResult([
+      { vote_id: 'v1', cast_count: 2, my_choice: 'yes' },
+      { vote_id: 'v2', cast_count: 0, my_choice: null },
+    ])
+    const { result } = renderHook(() => ({ counts: useVoteCounts('c1'), voteOn: useVoteOn('c1') }), { wrapper })
+    await waitFor(() => expect(result.current.counts.isSuccess).toBe(true))
+    const rpc = vi.fn(async (name: string) =>
+      name === 'vote_on' ? { data: null, error: null } : { data: null, error: new Error('counts down') },
+    )
+    requireSupabaseMock.mockReturnValue({ rpc } as unknown as SupabaseClient)
+
+    await result.current.voteOn.mutateAsync({ voteId: 'v1', choice: 'no' })
+    await result.current.voteOn.mutateAsync({ voteId: 'v2', choice: 'yes' })
+    await waitFor(() => expect(result.current.counts.isError).toBe(true))
+    expect(result.current.counts.data).toEqual([
+      { vote_id: 'v1', cast_count: 2, my_choice: 'no' },
+      { vote_id: 'v2', cast_count: 1, my_choice: 'yes' },
+    ])
+
+    // v3 arrived over realtime, so the loaded counts have no row for it.
+    await result.current.voteOn.mutateAsync({ voteId: 'v3', choice: 'no' })
+    await waitFor(() =>
+      expect(result.current.counts.data).toContainEqual({ vote_id: 'v3', cast_count: 1, my_choice: 'no' }),
+    )
+  })
+
   it('useVoteOn propagates an RPC error', async () => {
     mockResult.value = asError('vote closed')
     const { result } = renderHook(() => useVoteOn('c1'), { wrapper })

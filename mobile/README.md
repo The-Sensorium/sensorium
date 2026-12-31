@@ -52,7 +52,7 @@ mobile/
 │  ├─ (app)/               # member shell: native Stack above the tabs
 │  │  ├─ (tabs)/           # home, posts, notifications, clusters, settings
 │  │  ├─ cluster-created.tsx, crop.tsx, mode/, posts/, profile/, queue/, report.tsx, settings/
-│  │  └─ cluster/[clusterId]/   # room, members, meetups (+ meetups/new), signals (+ signals/[signalId]), votes, settings, call, introductions, waiting
+│  │  └─ cluster/[clusterId]/   # room, members, meetups (+ meetups/new), signals (+ signals/[signalId]), votes (+ votes/new), settings, call, introductions, waiting
 │  ├─ appeal.tsx           # restricted-account appeal
 │  ├─ restricted.tsx       # suspended/banned landing
 │  ├─ index.tsx, privacy-policy.tsx, terms.tsx

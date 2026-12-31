@@ -94,6 +94,9 @@ export function useStartReplaceVote(clusterId: string | null) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    // Fail at once when offline. Waiting for a connection would hold the form
+    // open and start the vote at some later moment.
+    networkMode: 'always',
     mutationFn: async (targetMemberId: string) => {
       if (!clusterId) throw new Error('No cluster')
       const supabase = requireSupabase()
@@ -118,6 +121,9 @@ export function useStartNameVote(clusterId: string | null) {
   const queryClient = useQueryClient()
 
   return useMutation({
+    // Fail at once when offline. Waiting for a connection would hold the form
+    // open and start the vote at some later moment.
+    networkMode: 'always',
     mutationFn: async (name: string) => {
       if (!clusterId) throw new Error('No cluster')
       const supabase = requireSupabase()
@@ -151,8 +157,16 @@ export function useVoteOn(clusterId: string | null) {
       })
       if (error) throw error
     },
-    onSuccess: () => {
+    onSuccess: (_data, { voteId, choice }) => {
       if (clusterId) {
+        // The server has the vote, so show it even if the refresh below fails.
+        // A vote that just arrived over realtime may not have a counts row yet.
+        queryClient.setQueryData<VoteCount[]>(['vote-counts', clusterId], (cur) => {
+          if (!cur) return cur
+          const mine = cur.find((c) => c.vote_id === voteId) ?? { vote_id: voteId, cast_count: 0, my_choice: null }
+          const cast_count = mine.cast_count + (mine.my_choice === null ? 1 : 0)
+          return [...cur.filter((c) => c.vote_id !== voteId), { ...mine, cast_count, my_choice: choice }]
+        })
         void queryClient.invalidateQueries({ queryKey: ['cluster-votes', clusterId] })
         void queryClient.invalidateQueries({ queryKey: ['vote-responses', clusterId] })
         void queryClient.invalidateQueries({ queryKey: ['vote-counts', clusterId] })
