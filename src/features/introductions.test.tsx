@@ -10,6 +10,7 @@ import {
   useIntroProgress,
   useIntroQuestions,
   useMyMembership,
+  usePreviousIntroAnswers,
   useSubmitIntroAnswers,
 } from './introductions'
 
@@ -78,6 +79,36 @@ describe('introductions', () => {
     const { result } = renderHook(() => useIntroQuestions(), { wrapper })
     await waitFor(() => expect(result.current.data).toHaveLength(2))
     expect(requireSupabaseMock.mock.results[0].value.rpc).toHaveBeenCalledWith('get_intro_questions')
+  })
+
+  it('usePreviousIntroAnswers keeps the latest answer per question from other clusters', async () => {
+    mockResult.value = {
+      data: [
+        { question_id: 1, answer: 'new job' },
+        { question_id: 2, answer: 'chess' },
+        { question_id: 1, answer: 'old job' },
+      ],
+      error: null,
+    }
+    const { result } = renderHook(() => usePreviousIntroAnswers('c1'), { wrapper })
+    await waitFor(() =>
+      expect(result.current.data).toEqual([
+        { question_id: 1, answer: 'new job' },
+        { question_id: 2, answer: 'chess' },
+      ]),
+    )
+    const chain = requireSupabaseMock.mock.results[0].value.from('intro_answers')
+    expect(chain.eq).toHaveBeenCalledWith('user_id', 'u1')
+    expect(chain.neq).toHaveBeenCalledWith('cluster_id', 'c1')
+    expect(chain.neq).toHaveBeenCalledWith('question_id', 5)
+    expect(chain.order).toHaveBeenCalledWith('created_at', { ascending: false })
+  })
+
+  it('usePreviousIntroAnswers is disabled when turned off or signed out', () => {
+    renderHook(() => usePreviousIntroAnswers('c1', false), { wrapper })
+    useAuthMock.mockReturnValue({ state: 'signedOut' } as never)
+    renderHook(() => usePreviousIntroAnswers('c1'), { wrapper })
+    expect(requireSupabaseMock).not.toHaveBeenCalled()
   })
 
   it('useIntroProgress fetches progress per cluster', async () => {
