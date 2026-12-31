@@ -43,14 +43,17 @@ test.beforeAll(async () => {
   if (!user) throw new Error(`Demo user ${EMAIL} not found; run seed:demo`)
   userId = user.id
 
+  // Pick Aurora by name: created-cluster.spec.ts leaves the demo user in a
+  // cluster with no other member, and an unordered pick can land on it.
   const { data: memberships, error: mErr } = await admin
     .from('cluster_members')
-    .select('cluster_id')
+    .select('cluster_id, clusters!inner(name)')
     .eq('user_id', userId)
+    .eq('clusters.name', 'Aurora')
     .is('left_at', null)
     .limit(1)
   if (mErr) throw mErr
-  if (!memberships || memberships.length === 0) throw new Error('Demo user has no cluster; run seed:demo')
+  if (!memberships || memberships.length === 0) throw new Error('Demo user is not in Aurora; run seed:demo')
   clusterId = memberships[0].cluster_id
 
   const { data: others, error: oErr } = await admin
