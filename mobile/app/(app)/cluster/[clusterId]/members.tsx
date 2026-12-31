@@ -21,9 +21,11 @@ import { isValidTimeZone } from '../../../../src/lib/timezones'
 import { radii, shadowShape } from '../../../../src/lib/theme-tokens'
 import { useTheme } from '../../../../src/lib/use-theme'
 import { ErrorText, LoadingView, Screen } from '../../../../src/components/ui'
+import { LoadError } from '../../../../src/components/LoadError'
 import { IntroChecklistBanner } from '../../../../src/components/IntroChecklistBanner'
 import { CreatedPendingSection } from '../../../../src/components/created/CreatedPendingSection'
 import { usePullToRefresh } from '../../../../src/lib/use-pull-to-refresh'
+import { refetchFailed } from '../../../../src/lib/refetch-failed'
 import { useClusterBack } from '../../../../src/lib/use-cluster-back'
 
 export default function MembersScreen() {
@@ -47,10 +49,10 @@ function MembersScreenContent() {
   // taps (join notices, vote starts) must not render stale screens.
   useClusterChannel(clusterId || null)
   const replacement = useReplacementRound(clusterId || null)
-  const pull = usePullToRefresh([() => members.refetch(), () => replacement.refetch()])
+  const pull = usePullToRefresh([() => members.refetch(), () => replacement.refetch(), () => cluster.refetch()])
   const [menuFor, setMenuFor] = useState<MemberMenuTarget | null>(null)
 
-  if (members.isLoading) {
+  if (members.isPending) {
     return (
       <Screen>
         <ClusterSectionHeader title="Members" clusterId={clusterId} section="members" />
@@ -59,7 +61,16 @@ function MembersScreenContent() {
     )
   }
 
-  const list = members.data ?? []
+  if (!members.data) {
+    return (
+      <Screen onRefresh={pull.onRefresh} refreshing={pull.refreshing}>
+        <ClusterSectionHeader title="Members" clusterId={clusterId} section="members" />
+        <LoadError what="the members" onRetry={() => refetchFailed([members, replacement, cluster])} />
+      </Screen>
+    )
+  }
+
+  const list = members.data
 
   return (
     <Screen onRefresh={pull.onRefresh} refreshing={pull.refreshing}>

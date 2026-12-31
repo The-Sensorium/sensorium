@@ -13,6 +13,8 @@ import { liftShadow, radii, shadowShape } from '../../../src/lib/theme-tokens'
 import { useTheme } from '../../../src/lib/use-theme'
 import { EmptyState, ErrorText, LoadingView, Screen } from '../../../src/components/ui'
 import { usePullToRefresh } from '../../../src/lib/use-pull-to-refresh'
+import { refetchFailed } from '../../../src/lib/refetch-failed'
+import { LoadError } from '../../../src/components/LoadError'
 import { ClusterCard } from '../../../src/components/ClusterCard'
 import { useUnreadChatCounts } from '../../../src/features/notifications'
 
@@ -35,7 +37,7 @@ export default function ClustersScreen() {
   return (
     <Screen onRefresh={pull.onRefresh} refreshing={pull.refreshing}>
       <Text style={{ fontSize: 24, lineHeight: 30, letterSpacing: -0.2, fontWeight: '600', color: t.onSurface }} accessibilityRole="header">Clusters</Text>
-      {(clusters.isLoading || clusters.isError || (clusters.data ?? []).length > 0) && (
+      {clusters.data?.length !== 0 && (
         <>
           <Pressable
             accessibilityRole="button"
@@ -67,21 +69,23 @@ export default function ClustersScreen() {
           </Text>
         </>
       )}
-      <ErrorText message={pull.error} />
+      <ErrorText message={clusters.data ? pull.error : null} />
 
       <Text style={{ fontSize: 20, lineHeight: 28, fontWeight: '600', color: t.onSurface, marginBottom: 12 }}>
         Your clusters
       </Text>
-      {clusters.isLoading ? (
+      {clusters.isPending ? (
         <LoadingView />
-      ) : (clusters.data ?? []).length === 0 ? (
+      ) : !clusters.data ? (
+        <LoadError what="your clusters" onRetry={() => refetchFailed([clusters, counts, status])} />
+      ) : clusters.data.length === 0 ? (
         <EmptyState
           icon={UsersIcon}
           title="You’re not in a cluster yet"
           body={`Pick how you want to be matched below and we’ll find ${CLUSTER_SIZE - 1} people for you.`}
         />
       ) : (
-        <ClusterList items={clusters.data ?? []} unreadByCluster={unreadByCluster} />
+        <ClusterList items={clusters.data} unreadByCluster={unreadByCluster} />
       )}
 
       <Text style={{ fontSize: 20, lineHeight: 28, fontWeight: '600', color: t.onSurface, marginTop: 24, marginBottom: 12 }}>
@@ -94,8 +98,9 @@ export default function ClustersScreen() {
           label={mode.label}
           detail={mode.detail}
           icon={mode.icon}
-          count={counts.isLoading ? undefined : (countByMode.get(mode.value) ?? 0)}
+          count={counts.data ? (countByMode.get(mode.value) ?? 0) : undefined}
           status={status.data?.find((r) => r.mode === mode.value)}
+          statusKnown={status.data !== undefined}
         />
       ))}
     </Screen>
@@ -138,6 +143,7 @@ function ModeTile({
   icon: Icon,
   count,
   status,
+  statusKnown,
 }: {
   value: string
   label: string
@@ -145,6 +151,7 @@ function ModeTile({
   icon: PhosphorIcon
   count: number | undefined
   status: { cluster_id: string | null; joined: boolean; waiting: number } | undefined
+  statusKnown: boolean
 }) {
   const t = useTheme()
   const stateLine = status
@@ -153,7 +160,9 @@ function ModeTile({
       : status.joined
         ? queueCountLabel(value, status.waiting)
         : 'No queue yet'
-    : 'No queue yet'
+    : statusKnown
+      ? 'No queue yet'
+      : '…'
 
   return (
     <Link href={{ pathname: '/mode/[modeId]', params: { modeId: value } }} asChild>

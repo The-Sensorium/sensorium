@@ -17,8 +17,10 @@ import { dateTimeFormatter } from '../../../../src/components/room/format'
 import { radii, shadowShape } from '../../../../src/lib/theme-tokens'
 import { useTheme } from '../../../../src/lib/use-theme'
 import { Card, ErrorText, LoadingView, Screen } from '../../../../src/components/ui'
+import { LoadError } from '../../../../src/components/LoadError'
 import { CreatedPendingGate } from '../../../../src/components/created/CreatedPendingGate'
 import { usePullToRefresh } from '../../../../src/lib/use-pull-to-refresh'
+import { refetchFailed } from '../../../../src/lib/refetch-failed'
 import { useClusterBack } from '../../../../src/lib/use-cluster-back'
 import { SIGNAL_STATUS_META } from '../../../../src/lib/signal-status'
 
@@ -57,6 +59,7 @@ function SignalsScreenContent() {
     () => signals.refetch(),
     () => replyCounts.refetch(),
     () => members.refetch(),
+    () => cluster.refetch(),
     () => myMutes.refetch(),
   ])
   const [revealed, setRevealed] = useState<Set<string>>(new Set())
@@ -86,7 +89,7 @@ function SignalsScreenContent() {
   return (
     <Screen onRefresh={pull.onRefresh} refreshing={pull.refreshing}>
       <ClusterSectionHeader title="Signals" clusterId={clusterId} section="signals" />
-      <ErrorText message={pull.error} />
+      <ErrorText message={signals.data ? pull.error : null} />
       {cluster.data?.origin === 'created' && (members.isPending || (members.data ?? []).length < 3) && !members.isError ? (
         <CreatedPendingGate clusterId={clusterId} confirmedCount={(members.data ?? []).length} loading={members.isPending} />
       ) : (
@@ -106,8 +109,10 @@ function SignalsScreenContent() {
         </Pressable>
       </View>
 
-      {signals.isLoading || myMutes.isLoading ? (
+      {signals.isPending || myMutes.isLoading ? (
         <LoadingView label="Loading signals…" />
+      ) : !signals.data ? (
+        <LoadError what="the signals" onRetry={() => refetchFailed([signals, replyCounts, members, cluster, myMutes])} />
       ) : active.length === 0 && resolved.length === 0 ? (
         <Card plain>
           <Text style={{ fontSize: 14, lineHeight: 20, textAlign: 'center', color: t.onSurfaceVariant }}>
