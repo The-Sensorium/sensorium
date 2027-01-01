@@ -199,7 +199,7 @@ function ProfileScreenContent() {
                 style={{ marginTop: 16, backgroundColor: t.primary, borderRadius: radii.pill, paddingVertical: 12, minHeight: 48, justifyContent: 'center', alignItems: 'center' }}
               >
                 <Text style={{ fontSize: 16, lineHeight: 24, fontWeight: '600', color: onAccent }}>
-                  Message {member.display_name}
+                  Open cluster chat
                 </Text>
               </Pressable>
             </Link>

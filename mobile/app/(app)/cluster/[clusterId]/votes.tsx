@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react'
-import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native'
-import { useLocalSearchParams } from 'expo-router'
+import { useMemo } from 'react'
+import { ActivityIndicator, Pressable, Text, View } from 'react-native'
+import { router, useLocalSearchParams } from 'expo-router'
 import { ArrowRightIcon, HourglassIcon, TagIcon, UsersIcon } from 'phosphor-react-native'
-import { useAuth } from '../../../../src/auth-context'
 import { useClusterMembers } from '../../../../src/features/matching'
 import { useCluster } from '../../../../src/features/introductions'
 import { useClusterChannel } from '../../../../src/features/realtime'
@@ -10,27 +9,23 @@ import {
   useClusterVotes,
   useVoteCounts,
   useReplacementRound,
-  useStartReplaceVote,
-  useStartNameVote,
   useVoteOn,
   parseVoteResult,
   type ReplacementRound,
   type Vote as VoteRow,
 } from '../../../../src/features/votes'
-import { Modal } from '../../../../src/components/Modal'
-import { Avatar } from '../../../../src/components/Avatar'
-import { CountdownTimer } from '../../../../src/components/CountdownTimer'
 import { ClusterSectionHeader } from '../../../../src/components/ClusterMenu'
 import { ClusterThemeProvider, useClusterOnAccent, useClusterQuietFill } from '../../../../src/lib/cluster-theme'
 import { mutateWithRetry } from '../../../../src/lib/mutate-retry'
-import { toErrorMessage } from '../../../../src/lib/error'
 import { radii, shadowShape, withAlpha } from '../../../../src/lib/theme-tokens'
 import { useResolvedScheme } from '../../../../src/lib/theme-choice'
 import { useTheme } from '../../../../src/lib/use-theme'
 import { pastVoteSummary } from '../../../../src/lib/vote-summary'
-import { Card, ErrorText, LoadingView, PrimaryButton, Screen } from '../../../../src/components/ui'
+import { ActiveVoteCard, type VoteChoice } from '../../../../src/components/votes/ActiveVoteCard'
+import { Card, ErrorText, LoadingView, Screen } from '../../../../src/components/ui'
 import { CreatedPendingGate } from '../../../../src/components/created/CreatedPendingGate'
 import { usePullToRefresh } from '../../../../src/lib/use-pull-to-refresh'
+import { refetchFailed } from '../../../../src/lib/refetch-failed'
 import { useClusterBack } from '../../../../src/lib/use-cluster-back'
 
 type MemberCard = { id: string; display_name: string; avatar_url: string | null }
@@ -56,8 +51,6 @@ function VotesScreenContent() {
   const quietFill = useClusterQuietFill() ?? t.surfaceContainer
   const { clusterId = '' } = useLocalSearchParams<{ clusterId: string }>()
   useClusterBack({ pathname: '/cluster/[clusterId]/room', params: { clusterId } })
-  const auth = useAuth()
-  const userId = auth.state === 'signedIn' ? auth.userId : null
 
   const votes = useClusterVotes(clusterId || null)
   const counts = useVoteCounts(clusterId || null)
@@ -70,15 +63,8 @@ function VotesScreenContent() {
   const createdPending =
     created === true && (members.isPending || (members.data ?? []).length < 3) && !members.isError
 
-  const startReplace = useStartReplaceVote(clusterId || null)
-  const startName = useStartNameVote(clusterId || null)
   const voteOn = useVoteOn(clusterId || null)
 
-  const [modal, setModal] = useState<'replace' | 'name' | null>(null)
-  const [targetId, setTargetId] = useState<string | null>(null)
-  const [nameSuggestion, setNameSuggestion] = useState('')
-  const [pendingVoteId, setPendingVoteId] = useState<string | null>(null)
-  const [voteError, setVoteError] = useState<string | null>(null)
   const pull = usePullToRefresh([
     () => votes.refetch(),
     () => counts.refetch(),
@@ -112,51 +98,43 @@ function VotesScreenContent() {
     return map
   }, [counts.data])
 
-  async function castVote(voteId: string, choice: string) {
-    setVoteError(null)
-    setPendingVoteId(voteId)
-    try {
-      // Retries transient network failures; permanent RLS/validation
-      // errors throw immediately. The generated useVoteOn hook itself is
-      // owned by sync:db-types and must not be hand-edited.
-      await mutateWithRetry(() => voteOn.mutateAsync({ voteId, choice }))
-    } catch (err) {
-      setVoteError(toErrorMessage(err, 'Could not cast your vote'))
-    } finally {
-      setPendingVoteId(null)
-    }
+  async function castVote(voteId: string, choice: VoteChoice) {
+    await mutateWithRetry(() => voteOn.mutateAsync({ voteId, choice }))
   }
 
-  async function confirmReplace() {
-    if (!targetId) return
-    setVoteError(null)
-    try {
-      await startReplace.mutateAsync(targetId)
-      setModal(null)
-      setTargetId(null)
-    } catch (err) {
-      setVoteError(toErrorMessage(err, 'Could not start the vote'))
-    }
+  function startVote(type: 'replace' | 'name') {
+    router.push({ pathname: '/cluster/[clusterId]/votes/new', params: { clusterId, type } })
   }
 
-  async function confirmName() {
-    const name = nameSuggestion.trim()
-    if (!name) return
-    setVoteError(null)
-    try {
-      await startName.mutateAsync(name)
-      setModal(null)
-      setNameSuggestion('')
-    } catch (err) {
-      setVoteError(toErrorMessage(err, 'Could not start the vote'))
-    }
-  }
-
-  if (votes.isLoading || counts.isLoading || members.isLoading) {
+  if (votes.isPending || counts.isPending || members.isPending) {
     return (
       <Screen>
         <ClusterSectionHeader title="Governance" clusterId={clusterId} section="votes" />
         <LoadingView label="Loading votes…" />
+      </Screen>
+    )
+  }
+
+  // Without all three, the page would show a false "No open votes" or offer a
+  // ballot that hides the vote already cast.
+  if (!votes.data || !counts.data || !members.data) {
+    return (
+      <Screen onRefresh={pull.onRefresh} refreshing={pull.refreshing}>
+        <ClusterSectionHeader title="Governance" clusterId={clusterId} section="votes" />
+        <Card>
+          <Text accessibilityRole="alert" style={{ fontSize: 14, lineHeight: 20, color: t.error }}>
+            Couldn’t load votes. Please try again.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Try loading votes again"
+            hitSlop={8}
+            onPress={() => refetchFailed([votes, counts, round, members, cluster])}
+            style={{ marginTop: 4, paddingVertical: 8, minHeight: 44, alignItems: 'flex-start', justifyContent: 'center' }}
+          >
+            <Text style={{ fontSize: 14, fontWeight: '600', color: t.primary }}>Try again</Text>
+          </Pressable>
+        </Card>
       </Screen>
     )
   }
@@ -172,12 +150,6 @@ function VotesScreenContent() {
         <CreatedPendingGate clusterId={clusterId} confirmedCount={(members.data ?? []).length} loading={members.isPending} />
       ) : (
       <>
-      {voteError ? (
-        <Card>
-          <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={{ fontSize: 14, color: t.error }}>{voteError}</Text>
-        </Card>
-      ) : null}
-
       <Card>
         <View style={{ marginBottom: 12 }}>
           <Text style={{ fontSize: 18, fontWeight: '600', color: t.onSurface }}>
@@ -189,7 +161,7 @@ function VotesScreenContent() {
           <View style={{ marginTop: 16, gap: 8 }}>
             {!created ? (
             <Pressable
-              onPress={() => setModal('replace')}
+              onPress={() => startVote('replace')}
               accessibilityRole="button"
               accessibilityLabel="Replace a member, put a member up for a community vote"
               style={({ pressed }) => ({
@@ -221,7 +193,7 @@ function VotesScreenContent() {
             </Pressable>
             ) : null}
             <Pressable
-              onPress={() => setModal('name')}
+              onPress={() => startVote('name')}
               accessibilityRole="button"
               accessibilityLabel="Suggest a cluster name, propose a new name for everyone"
               style={({ pressed }) => ({
@@ -277,8 +249,7 @@ function VotesScreenContent() {
             key={vote.id}
             vote={vote}
             myChoice={myChoiceByVote.get(vote.id) ?? null}
-            memberById={memberById}
-            pending={pendingVoteId === vote.id}
+            targetName={(vote.target_member_id && memberById.get(vote.target_member_id)?.display_name) || null}
             onVote={castVote}
             castCount={castCountByVote.get(vote.id) ?? 0}
             quorum={quorum}
@@ -306,87 +277,6 @@ function VotesScreenContent() {
       ) : null}
       </>
       )}
-
-      <Modal open={modal === 'replace'} onClose={() => setModal(null)} title="Replace a member">
-        <View style={{ marginTop: 12, gap: 12 }}>
-          <Text style={{ fontSize: 14, lineHeight: 20, color: t.onSurfaceVariant }}>
-            Pick who you’d like to put up for a community vote. Passing starts a replacement search.
-          </Text>
-          {(members.data ?? [])
-            .filter((m) => m.id !== userId)
-            .map((m) => {
-              const active = targetId === m.id
-              return (
-                <Pressable
-                  key={m.id}
-                  onPress={() => setTargetId(m.id)}
-                  accessibilityRole="radio"
-                  accessibilityLabel={m.display_name}
-                  accessibilityState={{ checked: active }}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    gap: 12,
-                    borderWidth: 1,
-                    borderColor: active ? t.primary : t.outlineVariant,
-                    backgroundColor: active ? t.surfaceContainer : 'transparent',
-                    borderRadius: radii.md,
-                    paddingHorizontal: 12,
-                    paddingVertical: 10,
-                  }}
-                >
-                  <Avatar name={m.display_name} src={m.avatar_url} thumbSrc={m.avatar_thumb_url ?? m.avatar_url} size={36} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }} numberOfLines={1}>
-                      {m.display_name}
-                    </Text>
-                    <Text style={{ fontSize: 12, color: t.onSurfaceVariant }} numberOfLines={1}>
-                      {m.current_status || 'Cluster member'}
-                    </Text>
-                  </View>
-                </Pressable>
-              )
-            })}
-          <PrimaryButton
-            title="Start replacement vote"
-            loadingTitle="Starting…"
-            loading={startReplace.isPending}
-            tone="error"
-            onPress={() => void confirmReplace()}
-          />
-        </View>
-      </Modal>
-
-      <Modal open={modal === 'name'} onClose={() => setModal(null)} title="Suggest a cluster name">
-        <View style={{ marginTop: 12, gap: 12 }}>
-          <Text style={{ fontSize: 14, color: t.onSurfaceVariant }}>
-            Propose a new name for this cluster. Passing renames it for everyone.
-          </Text>
-          <TextInput
-            value={nameSuggestion}
-            onChangeText={setNameSuggestion}
-            maxLength={60}
-            placeholder="New cluster name"
-            placeholderTextColor={t.onSurfaceVariant}
-            style={{
-              backgroundColor: t.surfaceContainer,
-              borderWidth: 1,
-              borderColor: t.outline,
-              borderRadius: radii.md,
-              paddingHorizontal: 14,
-              paddingVertical: 10,
-              fontSize: 14,
-              color: t.onSurface,
-            }}
-          />
-          <PrimaryButton
-            title="Start name vote"
-            loadingTitle="Starting…"
-            loading={startName.isPending}
-            onPress={() => void confirmName()}
-          />
-        </View>
-      </Modal>
     </Screen>
   )
 }
@@ -449,82 +339,6 @@ function ReplacementBanner({
           </View>
         </View>
       </View>
-    </Card>
-  )
-}
-
-function ActiveVoteCard({
-  vote,
-  myChoice,
-  memberById,
-  pending,
-  onVote,
-  castCount,
-  quorum,
-}: {
-  vote: VoteRow
-  myChoice: string | null
-  memberById: Map<string, MemberCard>
-  pending: boolean
-  onVote: (voteId: string, choice: string) => void
-  castCount: number
-  quorum: number
-}) {
-  const t = useTheme()
-  const target = vote.target_member_id ? memberById.get(vote.target_member_id) : null
-
-  return (
-    <Card>
-      <View style={{ marginBottom: 12 }}>
-        <Text style={{ fontSize: 12, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 1, color: t.primary }}>
-          {VOTE_TYPE_LABEL[vote.type as GovernableVoteType]}
-        </Text>
-        <Text style={{ marginTop: 2, fontSize: 16, lineHeight: 24, fontWeight: '600', color: t.onSurface }}>
-          {vote.type === 'replace_member' ? (
-            <>Replace {target ? target.display_name : 'a member'}</>
-          ) : (
-            <>Rename cluster to “{vote.name_suggestion}”</>
-          )}
-        </Text>
-        <View style={{ marginTop: 8, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: t.surfaceContainer, borderRadius: radii.pill, paddingHorizontal: 12, paddingVertical: 6, alignSelf: 'flex-start' }}>
-          <HourglassIcon size={14} color={t.onSurfaceVariant} />
-          <Text style={{ fontSize: 12, fontWeight: '600', color: t.onSurfaceVariant }}>
-            Ends in <CountdownTimer deadline={vote.closes_at} />
-          </Text>
-        </View>
-      </View>
-
-      <Text style={{ marginTop: 8, fontSize: 12, fontWeight: '500', color: t.onSurfaceVariant }}>
-        {`${castCount} of ${quorum} votes cast.`}
-      </Text>
-      {myChoice ? (
-        <Text style={{ marginTop: 16, fontSize: 14, fontWeight: '600', color: t.onSurface }}>
-          You voted: <Text style={{ color: t.primary }}>{myChoice}</Text>
-        </Text>
-      ) : (
-        <View style={{ marginTop: 16, flexDirection: 'row', gap: 8 }}>
-          <Pressable
-            disabled={pending}
-            onPress={() => onVote(vote.id, 'yes')}
-            accessibilityRole="button"
-            accessibilityLabel="Vote yes"
-            accessibilityState={{ disabled: pending }}
-            style={{ flex: 1, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingVertical: 12, minHeight: 48, justifyContent: 'center', alignItems: 'center', opacity: pending ? 0.6 : 1 }}
-          >
-            <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>Yes</Text>
-          </Pressable>
-          <Pressable
-            disabled={pending}
-            onPress={() => onVote(vote.id, 'no')}
-            accessibilityRole="button"
-            accessibilityLabel="Vote no"
-            accessibilityState={{ disabled: pending }}
-            style={{ flex: 1, borderWidth: 1, borderColor: t.outlineVariant, borderRadius: radii.pill, paddingVertical: 12, minHeight: 48, justifyContent: 'center', alignItems: 'center', opacity: pending ? 0.6 : 1 }}
-          >
-            <Text style={{ fontSize: 14, fontWeight: '600', color: t.onSurface }}>No</Text>
-          </Pressable>
-        </View>
-      )}
     </Card>
   )
 }

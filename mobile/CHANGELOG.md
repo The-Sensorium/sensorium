@@ -11,6 +11,24 @@ release) for the release ritual.
 
 ## [Unreleased]
 
+## [1.6.1]
+
+### Changed
+
+- When you introduce yourself to a new cluster, your answers from your last cluster are filled in for you. Change anything you like before you save. The question about what you hope to get from this cluster stays blank, since that depends on the cluster.
+- Voting in Governance now takes two steps: pick Yes or No, then tap the button to cast it. You can change your vote until the vote closes.
+- Replacing a member and suggesting a cluster name now open as a sheet from the bottom of the screen. The start button stays off until you pick a member or type a name.
+
+### Fixed
+
+- If a Governance vote can't be started, the reason now shows on the form you're using, in plain words, instead of on the page behind it.
+- Suggested cluster names are now limited to 50 characters, the most a cluster name can have, so longer names no longer fail when you start the vote.
+- When Governance can't load, it now says so and offers Try again instead of showing "No open votes right now."
+- When chat, Clusters, Members or Signals can't load, they now say so and offer Try again instead of looking empty. Chat no longer loads forever when its cluster can't be reached.
+- The button on a member's profile now says "Open cluster chat" instead of "Message" and their name, because everyone in the cluster can read what you write there.
+- "Your cluster is ready" now shows members' photos instead of only their initials.
+- When you search for an emoji to react with in chat, the results now stay above the keyboard instead of behind it. The emoji view also has more room, and it remembers the skin tone you chose.
+
 ## [1.6.0]
 
 ### Changed

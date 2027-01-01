@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { Pressable, Text, View, useWindowDimensions } from 'react-native'
 import Animated, { FadeIn, SlideInDown, useAnimatedStyle } from 'react-native-reanimated'
 import { useKeyboardState, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller'
@@ -62,7 +62,13 @@ export function FormSheet({
  * point gap above the keyboard. A sheet-colored skirt fills the space below
  * the lifted sheet, and the height cap keeps a tall sheet below the status bar
  * once lifted; only the scrolling content shrinks. */
-function KeyboardSheet({ children }: { children: ReactNode }) {
+export function KeyboardSheet({
+  children,
+  exiting,
+}: {
+  children: ReactNode
+  exiting?: ComponentProps<typeof Animated.View>['exiting']
+}) {
   const t = useTheme()
   const { top, bottom } = useSafeAreaInsets()
   const { height: windowHeight } = useWindowDimensions()
@@ -87,6 +93,7 @@ function KeyboardSheet({ children }: { children: ReactNode }) {
       >
         <Animated.View
           entering={SlideInDown.duration(250)}
+          exiting={exiting}
           style={{
             flexShrink: 1,
             backgroundColor: t.surfaceRaised,

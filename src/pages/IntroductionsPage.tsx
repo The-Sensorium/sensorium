@@ -9,6 +9,7 @@ import {
   useCluster,
   useMyMembership,
   useIntroQuestions,
+  usePreviousIntroAnswers,
   useSubmitIntroAnswers,
 } from '../features/introductions'
 
@@ -21,8 +22,12 @@ export function IntroductionsPage() {
   const membership = useMyMembership(clusterId)
   const questions = useIntroQuestions(clusterId !== '')
   const ownAnswers = useMemberIntroAnswers(clusterId || null, authUserId)
+  const previousAnswers = usePreviousIntroAnswers(clusterId || null, ownAnswers.data?.length === 0)
 
   const [answers, setAnswers] = useState<Record<number, string>>({})
+  const [prefilled, setPrefilled] = useState(false)
+  const [savedArrivedLate, setSavedArrivedLate] = useState(false)
+  const [formShown, setFormShown] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const submit = useSubmitIntroAnswers()
   const navigate = useNavigate()
@@ -33,17 +38,36 @@ export function IntroductionsPage() {
     seededRef.current = false
     touchedRef.current = false
     setAnswers({})
+    setPrefilled(false)
+    setSavedArrivedLate(false)
+    setFormShown(false)
   }, [clusterId])
 
   useEffect(() => {
-    if (seededRef.current || touchedRef.current) return
-    const rows = ownAnswers.data ?? []
+    if (seededRef.current) return
+    const own = ownAnswers.data ?? []
+    if (touchedRef.current) {
+      if (own.length > 0) setSavedArrivedLate(true)
+      return
+    }
+    const previous = previousAnswers.data ?? []
+    const rows = own.length > 0 ? own : previous
     if (rows.length === 0) return
     setAnswers(Object.fromEntries(rows.map((r) => [r.question_id, r.answer])))
-    seededRef.current = true
-  }, [ownAnswers.data])
+    setPrefilled(own.length === 0)
+    // Only this cluster's answers settle the form, so they still win if they arrive late.
+    seededRef.current = own.length > 0
+  }, [ownAnswers.data, previousAnswers.data])
 
-  if (cluster.isLoading || membership.isLoading || questions.isLoading || ownAnswers.isLoading) {
+  const loading = cluster.isLoading || membership.isLoading || questions.isLoading || ownAnswers.isLoading
+
+  // Earlier answers are optional: once the form is on screen, a late fetch
+  // (such as after a reconnect) must not swap it for the loader mid-typing.
+  useEffect(() => {
+    if (!loading && !previousAnswers.isLoading) setFormShown(true)
+  }, [clusterId, loading, previousAnswers.isLoading])
+
+  if (loading || (previousAnswers.isLoading && !formShown)) {
     return (
       <div className="flex items-center gap-2 text-sm text-on-surface-variant">
         <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Loading…
@@ -67,6 +91,15 @@ export function IntroductionsPage() {
     (questions.data?.length ?? 0) > 0 &&
     (questions.data ?? []).every((q) => (answers[q.id] ?? '').trim().length > 0)
 
+  function restoreSaved() {
+    setAnswers(Object.fromEntries((ownAnswers.data ?? []).map((r) => [r.question_id, r.answer])))
+    seededRef.current = true
+    setSavedArrivedLate(false)
+  }
+
+  // Saving refetches this cluster's answers too; those are not a conflict.
+  const offerSaved = savedArrivedLate && !submit.isPending && !submit.isSuccess
+
   async function handleSubmit() {
     if (!allAnswered || !clusterId) return
     setError(null)
@@ -87,6 +120,11 @@ export function IntroductionsPage() {
         <h1 className="mt-1 font-display text-3xl font-semibold text-on-surface">
           {isEdit ? 'Edit your introductions' : 'Tell your cluster who you are'}
         </h1>
+        {prefilled && !isEdit && (
+          <p className="mt-2 text-sm text-on-surface-variant">
+            We filled in your answers from another cluster. Change anything you like before you save.
+          </p>
+        )}
       </header>
 
       <form
@@ -128,6 +166,19 @@ export function IntroductionsPage() {
             </p>
           </div>
         ))}
+
+        {offerSaved && (
+          <div role="status" className="text-sm text-on-surface-variant">
+            <p>You already answered these for this cluster. Saving now replaces those answers.</p>
+            <button
+              type="button"
+              onClick={restoreSaved}
+              className="min-h-[44px] font-semibold text-primary hover:underline"
+            >
+              Use my saved answers
+            </button>
+          </div>
+        )}
 
         {error && (
           <p role="alert" className="text-sm text-error">

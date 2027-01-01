@@ -7,6 +7,9 @@ type Cluster = Database['public']['Tables']['clusters']['Row']
 export type IntroProgressRow = Database['public']['Functions']['get_intro_progress']['Returns'][number]
 export type IntroQuestion = Database['public']['Functions']['get_intro_questions']['Returns'][number]
 
+/** "What are you hoping to get from this cluster?" only makes sense per cluster, so it is never carried over. */
+const CLUSTER_SPECIFIC_QUESTION_ID = 5
+
 /** Reads a cluster row (RLS: caller must be an active member). */
 export function useCluster(clusterId: string | null, enabled = true) {
   return useQuery({
@@ -64,6 +67,40 @@ export function useIntroQuestions(enabled = true) {
       const { data, error } = await supabase.rpc('get_intro_questions')
       if (error) throw error
       return (data ?? []) as IntroQuestion[]
+    },
+  })
+}
+
+/**
+ * The signed-in user's latest answers from their other clusters, to prefill a
+ * first-time intro form (RLS: members can always read their own answers).
+ * Never cached past unmount, so a form always starts from the latest edits.
+ */
+export function usePreviousIntroAnswers(clusterId: string | null, enabled = true) {
+  const auth = useAuth()
+  const userId = auth.state === 'signedIn' ? auth.userId : null
+
+  return useQuery({
+    queryKey: ['previous-intro-answers', clusterId ?? 'none', userId ?? 'signed-out'],
+    enabled: enabled && clusterId !== null && userId !== null,
+    gcTime: 0,
+    retry: false,
+    queryFn: async () => {
+      if (!clusterId || !userId) throw new Error('No cluster or user')
+      const supabase = requireSupabase()
+      const { data, error } = await supabase
+        .from('intro_answers')
+        .select('question_id, answer')
+        .eq('user_id', userId)
+        .neq('cluster_id', clusterId)
+        .neq('question_id', CLUSTER_SPECIFIC_QUESTION_ID)
+        .order('created_at', { ascending: false })
+      if (error) throw error
+      const latest = new Map<number, string>()
+      for (const row of data ?? []) {
+        if (!latest.has(row.question_id)) latest.set(row.question_id, row.answer)
+      }
+      return [...latest].map(([question_id, answer]) => ({ question_id, answer }))
     },
   })
 }

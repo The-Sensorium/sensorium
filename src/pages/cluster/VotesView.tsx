@@ -53,6 +53,7 @@ export function VotesView() {
   const [nameSuggestion, setNameSuggestion] = useState('')
   const [pendingVoteId, setPendingVoteId] = useState<string | null>(null)
   const [voteError, setVoteError] = useState<string | null>(null)
+  const [startError, setStartError] = useState<string | null>(null)
 
   const memberById = useMemo(
     () =>
@@ -92,28 +93,33 @@ export function VotesView() {
     }
   }
 
+  function showModal(next: 'replace' | 'name' | null) {
+    setStartError(null)
+    setModal(next)
+  }
+
   async function confirmReplace() {
     if (!targetId) return
-    setVoteError(null)
+    setStartError(null)
     try {
       await startReplace.mutateAsync(targetId)
       setModal(null)
       setTargetId(null)
     } catch (err) {
-      setVoteError(rateLimitMessage(err, 'Could not start the vote'))
+      setStartError(rateLimitMessage(err, 'Could not start the vote'))
     }
   }
 
   async function confirmName() {
     const name = nameSuggestion.trim()
     if (!name) return
-    setVoteError(null)
+    setStartError(null)
     try {
       await startName.mutateAsync(name)
       setModal(null)
       setNameSuggestion('')
     } catch (err) {
-      setVoteError(rateLimitMessage(err, 'Could not start the vote'))
+      setStartError(rateLimitMessage(err, 'Could not start the vote'))
     }
   }
 
@@ -137,11 +143,14 @@ export function VotesView() {
   const openVotes = (votes.data ?? []).filter((v) => v.status === 'open' && v.type !== 'select_candidate')
   const closedVotes = (votes.data ?? []).filter((v) => v.status === 'closed' && v.type !== 'select_candidate')
 
+  // A start that fails after its dialog was closed is reported on the page.
+  const pageError = voteError ?? (modal === null ? startError : null)
+
   return (
     <section aria-label="Governance" className="space-y-5">
-      {voteError && (
+      {pageError && (
         <p role="alert" className="rounded-xl border border-error/30 bg-error/10 px-4 py-2.5 text-sm text-error">
-          {voteError}
+          {pageError}
         </p>
       )}
 
@@ -155,7 +164,7 @@ export function VotesView() {
           {!created && (
             <button
               type="button"
-              onClick={() => setModal('replace')}
+              onClick={() => showModal('replace')}
               className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-pill border border-outline-variant/60 px-5 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container"
             >
               Replace a member <ArrowRight className="h-4 w-4" aria-hidden />
@@ -163,7 +172,7 @@ export function VotesView() {
           )}
           <button
             type="button"
-            onClick={() => setModal('name')}
+            onClick={() => showModal('name')}
             className="inline-flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-pill border border-outline-variant/60 px-5 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:bg-surface-container"
           >
             Suggest a cluster name <ArrowRight className="h-4 w-4" aria-hidden />
@@ -220,7 +229,7 @@ export function VotesView() {
       )}
 
       {/* Modals */}
-      <Modal open={modal === 'replace'} onClose={() => setModal(null)} title="Replace a member">
+      <Modal open={modal === 'replace'} onClose={() => showModal(null)} title="Replace a member">
         <div className="space-y-3">
           <p className="text-sm text-on-surface-variant">
             Pick who you’d like to put up for a community vote. Passing starts a replacement search.
@@ -253,6 +262,11 @@ export function VotesView() {
                 </li>
               ))}
           </ul>
+          {startError && (
+            <p role="alert" className="text-sm text-error">
+              {startError}
+            </p>
+          )}
           <button
             type="button"
             disabled={!targetId || startReplace.isPending}
@@ -264,7 +278,7 @@ export function VotesView() {
         </div>
       </Modal>
 
-      <Modal open={modal === 'name'} onClose={() => setModal(null)} title="Suggest a cluster name">
+      <Modal open={modal === 'name'} onClose={() => showModal(null)} title="Suggest a cluster name">
         <div className="space-y-3">
           <p className="text-sm text-on-surface-variant">
             Propose a new name for this cluster. Passing renames it for everyone.
@@ -277,6 +291,11 @@ export function VotesView() {
             placeholder="New cluster name"
             className="w-full rounded-xl border border-outline-variant/60 bg-surface-container/40 px-3.5 py-2.5 text-base leading-6 text-on-surface outline-none transition-colors placeholder:text-on-surface-variant/60 focus:border-primary sm:text-sm"
           />
+          {startError && (
+            <p role="alert" className="text-sm text-error">
+              {startError}
+            </p>
+          )}
           <button
             type="button"
             disabled={!nameSuggestion.trim() || startName.isPending}

@@ -206,6 +206,34 @@ describe('VotesView', () => {
     await waitFor(() => expect(startName.mutateAsync).toHaveBeenCalledWith('Aurora'))
   })
 
+  it('shows why a vote could not start inside the dialog, and clears it on reopening', async () => {
+    startName.mutateAsync.mockRejectedValueOnce(new Error('Failed to fetch'))
+    renderPage()
+    const open = () => fireEvent.click(screen.getByRole('button', { name: /Suggest a cluster name/ }))
+    open()
+    fireEvent.change(screen.getByPlaceholderText('New cluster name'), { target: { value: 'Orion' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start name vote' }))
+    const alert = await within(screen.getByRole('dialog')).findByRole('alert')
+    expect(alert).toHaveTextContent('Could not start the vote')
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    fireEvent.keyDown(document, { key: 'Escape' })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    open()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('reports a start that fails after its dialog was closed on the page', async () => {
+    let fail = () => {}
+    startName.mutateAsync.mockReturnValueOnce(new Promise((_, reject) => { fail = () => reject(new Error('Failed to fetch')) }))
+    renderPage()
+    fireEvent.click(screen.getByRole('button', { name: /Suggest a cluster name/ }))
+    fireEvent.change(screen.getByPlaceholderText('New cluster name'), { target: { value: 'Orion' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Start name vote' }))
+    fireEvent.keyDown(document, { key: 'Escape' })
+    fail()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not start the vote')
+  })
+
   it('shows a passed replace-member vote in the past votes list', () => {
     hooks.useClusterVotes.mockReturnValue(
       queryStub([
